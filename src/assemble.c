@@ -42,3 +42,29 @@ pandev_shader_assemble(uint32_t *dst, const char *src)
 	fread(dst, 1, sz, fp1);
 	fclose(fp1);
 }
+
+/* Eventually, takes the GLSL source code in *src, calls out to the shader
+ * compiler, and sticks it in dst */
+
+/* TODO: Actually interface with Mesa here */
+
+void
+pandev_shader_compile(uint32_t *dst, const char *src)
+{
+	FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
+	fwrite(src, 1, strlen(src), fp0);
+	fclose(fp0);
+
+	/* TODO interface with compiler */
+
+	FILE *fp1 = fopen("/dev/shm/fragment.bin", "rb");
+
+	fseek(fp1, 0, SEEK_END);
+	size_t sz = ftell(fp1);
+	fseek(fp1, 0, SEEK_SET);
+
+	fread(dst, 1, sz, fp1);
+	fclose(fp1);
+}
+
+
