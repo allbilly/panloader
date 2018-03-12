@@ -71,8 +71,9 @@ struct mali_shader_meta {
 	u16 varying_count;
 
 	/* Format here is very weird and only partially understood, but in a 32-bit hex word:
-	 * .XX..... is the known format, where X is the whole number of uniform
-	 * registers used, times two. The other bits are unknown but nonzero.
+	 * .XXY.... is the known format, where X is the whole number of uniform
+	 * registers used, times two. Y is the number of work registers used
+	 * (no scale). The other bits are unknown but nonzero.
 	 */
 
 	u32 uniform_registers;

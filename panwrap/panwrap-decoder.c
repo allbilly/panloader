@@ -278,8 +278,9 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 		varying_count = s->varying_count;
 		uniform_count = (s->uniform_registers >> 20) & 0xFF;
 
-		/* Structure is still mostly unknown, unfortunately */
-		panwrap_prop("uniform_registers = (%d << 20) | 0x%" PRIx32, uniform_count, s->uniform_registers & ~0x0FF00000);
+		/* Structure is still somewhat unknown, unfortunately */
+		int work_register_count = (s->uniform_registers >> 16) & 0xF;
+		panwrap_prop("uniform_registers = (%d << 20) | (%d << 16) | 0x%" PRIx32, uniform_count, work_register_count, s->uniform_registers & ~0x0FFF0000);
 
 		/* WTF? */
 		panwrap_prop("unknown2_0 = 0x%" PRIx32, s->unknown2_0);
