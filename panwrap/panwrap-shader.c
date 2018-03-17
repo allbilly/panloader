@@ -30,9 +30,7 @@
 
 #ifdef SHADER_MIDGARD
 
-/* TODO: Cleanup dependency mess with cwabbotts-open-gpu-tools fork */
-
-#include <ogt.h>
+void DisassembleMidgard(uint8_t *code, uint32_t size);
 
 /* Disassemble the shader itself. */
 
@@ -46,16 +44,7 @@ panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no)
 	/* Disassemble it at trace time... */
 
 	panwrap_log("const char shader_src_%d[] = R\"(\n", shader_no);
-
-	if (!ogt_arch_disassemble(ogt_arch_lima_t600,
-				  shaders->addr + offset,
-				  shaders->length - offset,
-				  NULL,
-				  ogt_asm_type_fragment, ogt_asm_syntax_explicit, 1)) {
-		panwrap_msg("Error disassembling shader\n");
-		return;
-	}
-
+	DisassembleMidgard(shaders->addr + offset, shaders->length - offset);
 	panwrap_log(")\";\n\n");
 
 	/* ...but reassemble at runtime! */
