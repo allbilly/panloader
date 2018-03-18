@@ -10,6 +10,9 @@ shared_library(
     'panwrap',
     srcs,
     include_directories: inc,
-    dependencies: common_dep,
+    dependencies: [
+        common_dep,
+        spd_dep
+    ],
     install: true,
 )

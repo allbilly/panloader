@@ -17,6 +17,7 @@
 #include <mali-job.h>
 #include <stdio.h>
 #include <memory.h>
+#include <Disasm.h>
 
 /* Routines for handling shader assembly, calling out to external assembler and
  * disassemblers. Currently only implemented under Midgard; Bifrost code should
@@ -30,40 +31,26 @@
 
 #ifdef SHADER_MIDGARD
 
-/* TODO: Cleanup dependency mess with cwabbotts-open-gpu-tools fork */
-
-#include <ogt.h>
-
 /* Disassemble the shader itself. */
 
 void
 panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no)
 {
 	struct panwrap_mapped_memory *shaders = panwrap_find_mapped_gpu_mem_containing(shader_ptr);
-
-	int offset = shader_ptr - shaders->gpu_va;
+	ptrdiff_t offset = shader_ptr - shaders->gpu_va;
 
 	/* Disassemble it at trace time... */
 
 	panwrap_log("const char shader_src_%d[] = R\"(\n", shader_no);
-
-	if (!ogt_arch_disassemble(ogt_arch_lima_t600,
-				  shaders->addr + offset,
-				  shaders->length - offset,
-				  NULL,
-				  ogt_asm_type_fragment, ogt_asm_syntax_explicit, 1)) {
-		panwrap_msg("Error disassembling shader\n");
-		return;
-	}
-
+	DisassembleMidgard(shaders->addr + offset, shaders->length - offset);
 	panwrap_log(")\";\n\n");
 
 	/* ...but reassemble at runtime! */
 
 	panwrap_log("pandev_shader_assemble(%s + %d, shader_src_%d);\n\n",
-			shaders->name,
-			offset / sizeof(uint32_t),
-			shader_no);
+		    shaders->name,
+		    offset / sizeof(uint32_t),
+		    shader_no);
 }
 
 #else
