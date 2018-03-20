@@ -15,6 +15,7 @@
 #ifndef __PANDEV_H__
 #define __PANDEV_H__
 
+#include <stdbool.h>
 #include <mali-ioctl.h>
 #include <mali-job.h>
 #include <linux/ioctl.h>
@@ -36,7 +37,8 @@ void pandev_shader_assemble(uint32_t *dst, const char *src, int type);
 void pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
 off_t pandev_allocate_offset(off_t *stack, size_t sz);
-mali_ptr pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz);
+mali_ptr pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad);
+mali_ptr pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz);
 
 #include <math.h>
 #define inff INFINITY

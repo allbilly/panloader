@@ -32,14 +32,15 @@ pandev_allocate_offset(off_t *stack, size_t sz)
 
 
 mali_ptr
-pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz)
+pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
 {
 	off_t offset;
 
 	/* We're not positive about the sizes of all objects, but we don't want
-	 * them to crash against each other either */
+	 * them to crash against each other either. Let the caller disable
+	 * padding if they so choose, though. */
 
-	size_t padded_size = sz * 2;
+	size_t padded_size = no_pad ? sz * 2 : sz;
 
 	/* Allocate space for the new GPU object, if required */
 
@@ -58,3 +59,14 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	return base + offset;
 }
 
+/* Upload immediately after the last allocation */
+
+mali_ptr
+pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
+	mali_ptr dest = base + stack_bottom;
+
+	memcpy(base_map + stack_bottom, data, sz);
+	stack_bottom += sz;
+
+	return dest;
+}
