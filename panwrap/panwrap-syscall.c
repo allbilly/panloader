@@ -915,7 +915,7 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 	return ret;
 }
 
-#ifdef IS_OPEN64_SEPERATE_SYMBOL
+//#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
 open(const char *path, int flags, ...)
 {
@@ -926,7 +926,7 @@ open(const char *path, int flags, ...)
 	va_end(args);
 	return o;
 }
-#endif
+//#endif
 
 int
 open64(const char *path, int flags, ...)
@@ -1149,7 +1149,7 @@ void *mmap64(void *addr, size_t length, int prot, int flags, int fd,
 				 offset);
 }
 
-#ifdef IS_MMAP64_SEPERATE_SYMBOL
+//#ifdef IS_MMAP64_SEPERATE_SYMBOL
 void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 {
 #ifdef __LP64__
@@ -1161,7 +1161,7 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 	return mmap64(addr, length, prot, flags, fd, (loff_t) offset);
 #endif
 }
-#endif
+//#endif
 
 int munmap(void *addr, size_t length)
 {
