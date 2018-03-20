@@ -277,20 +277,20 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 		panwrap_prop("shader = (%s) | %d", a, (int) (s->shader & 15));
 		free(a);
 
-		if (s->zero)
-			panwrap_msg("XXX shader zero tripped");
+		if (s->zero1)
+			panwrap_msg("XXX shader zero tripped\n");
 
 		panwrap_prop("attribute_count = %" PRId16, s->attribute_count);
 		panwrap_prop("varying_count = %" PRId16, s->varying_count);
+		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
+		panwrap_prop("work_count = %" PRId16, s->work_count);
+		panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
+		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
 		/* Save for dumps */
 		attribute_count = s->attribute_count;
 		varying_count = s->varying_count;
-		uniform_count = (s->uniform_registers >> 20) & 0xFF;
-
-		/* Structure is still somewhat unknown, unfortunately */
-		int work_register_count = (s->uniform_registers >> 16) & 0xF;
-		panwrap_prop("uniform_registers = (%d << 20) | (%d << 16) | 0x%" PRIx32, uniform_count, work_register_count, s->uniform_registers & ~0x0FFF0000);
+		uniform_count = s->uniform_count; 
 
 		/* WTF? */
 		panwrap_prop("unknown2_0 = 0x%" PRIx32, s->unknown2_0);
@@ -385,7 +385,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	/* XXX: This entire block is such a hack... where are uniforms configured exactly? */
 
 	if (v->uniforms) {
-		int rows = uniform_count >> 1, width = 4;
+		int rows = uniform_count, width = 4;
 		size_t sz = rows * width * sizeof(float);
 
 		struct panwrap_mapped_memory *uniform_mem = panwrap_find_mapped_gpu_mem_containing(v->uniforms);

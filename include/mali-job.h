@@ -64,19 +64,22 @@ enum mali_gl_mode {
 
 struct mali_shader_meta {
 	mali_ptr shader;
-	u32 zero;
+	u32 zero1;
 
 	/* Counted as number of address slots (i.e. half-precision vec4's) */
 	u16 attribute_count;
 	u16 varying_count;
 
-	/* Format here is very weird and only partially understood, but in a 32-bit hex word:
-	 * .XXY.... is the known format, where X is the whole number of uniform
-	 * registers used, times two. Y is the number of work registers used
-	 * (no scale). The other bits are unknown but nonzero.
+	/* 0x20000600, 0x20000001, etc... not sure */
+	u16 unknown1; 
+
+	 /* Whole number of uniform registers used, times two; whole number of
+	  * work registers used (no scale). 
 	 */
 
-	u32 uniform_registers;
+	unsigned work_count : 5;
+	unsigned uniform_count : 5;
+	unsigned unknown2 : 6;
 
 	/* TODO: Is this a different data structure I don't yet know about? */
 	u32 unknown2_0;
@@ -89,7 +92,7 @@ struct mali_shader_meta {
 	u32 unknown2_7;
 	u32 unknown2_8;
 	u32 unknown2_9;
-};
+} __attribute__((packed));
 
 /* This only concerns hardware jobs */
 
