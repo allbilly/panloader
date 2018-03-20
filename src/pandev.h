@@ -32,8 +32,8 @@ int pandev_ioctl(int fd, unsigned long request, void *args);
 int pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out);
 int pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, int flags, u64 *out);
 
-void pandev_shader_assemble(uint32_t *dst, const char *src);
-void pandev_shader_compile(uint32_t *dst, const char *src, int fragment);
+void pandev_shader_assemble(uint32_t *dst, const char *src, int type);
+void pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
 off_t pandev_allocate_offset(off_t *stack, size_t sz);
 mali_ptr pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz);
