@@ -118,23 +118,33 @@ static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 
 	panwrap_property_u32_list("weights", s->weights, MALI_FBD_HIERARCHY_WEIGHTS);
 
-	panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);
-	panwrap_prop("depth_buffer_enable = %s", DS_ENABLE(s->depth_buffer_enable));
+	if (s->depth_buffer | s->depth_buffer_enable) {
+		panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		panwrap_prop("depth_buffer_enable = %s", DS_ENABLE(s->depth_buffer_enable));
+	}
 
-	panwrap_prop("stencil_buffer = " MALI_PTR_FMT, s->depth_buffer);
-	panwrap_prop("stencil_buffer_enable = %s", DS_ENABLE(s->stencil_buffer_enable));
+	if (s->stencil_buffer | s->stencil_buffer_enable) {
+		panwrap_prop("stencil_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		panwrap_prop("stencil_buffer_enable = %s", DS_ENABLE(s->stencil_buffer_enable));
+	}
 
-	panwrap_prop("clear_color_1 = 0x%" PRIx32, s->clear_color_1);
-	panwrap_prop("clear_color_2 = 0x%" PRIx32, s->clear_color_2);
-	panwrap_prop("clear_color_3 = 0x%" PRIx32, s->clear_color_3);
-	panwrap_prop("clear_color_4 = 0x%" PRIx32, s->clear_color_4);
+	if (s->clear_color_1 | s->clear_color_2 | s->clear_color_3 | s->clear_color_4) {
+		panwrap_prop("clear_color_1 = 0x%" PRIx32, s->clear_color_1);
+		panwrap_prop("clear_color_2 = 0x%" PRIx32, s->clear_color_2);
+		panwrap_prop("clear_color_3 = 0x%" PRIx32, s->clear_color_3);
+		panwrap_prop("clear_color_4 = 0x%" PRIx32, s->clear_color_4);
+	}
 
-	panwrap_prop("clear_depth_1 = %f", s->clear_depth_1);
-	panwrap_prop("clear_depth_2 = %f", s->clear_depth_2);
-	panwrap_prop("clear_depth_3 = %f", s->clear_depth_3);
-	panwrap_prop("clear_depth_4 = %f", s->clear_depth_4);
+	if (s->clear_depth_1 || s->clear_depth_2 || s->clear_depth_3 || s->clear_depth_4) {
+		panwrap_prop("clear_depth_1 = %f", s->clear_depth_1);
+		panwrap_prop("clear_depth_2 = %f", s->clear_depth_2);
+		panwrap_prop("clear_depth_3 = %f", s->clear_depth_3);
+		panwrap_prop("clear_depth_4 = %f", s->clear_depth_4);
+	}
 
-	panwrap_prop("clear_stencil = 0x%x", s->clear_stencil);
+	if (s->clear_stencil) {
+		panwrap_prop("clear_stencil = 0x%x", s->clear_stencil);
+	}
 
 	MEMORY_PROP(s, unknown_address_0);
 	MEMORY_PROP(s, unknown_address_1);
@@ -683,10 +693,12 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 		panwrap_indent++;
 
 		panwrap_prop("job_type = %s", panwrap_job_type_name(h->job_type));
-		panwrap_prop("job_descriptor_size = %d", h->job_descriptor_size);
 
 		/* Save for next job fixing */
 		last_size = h->job_descriptor_size;
+
+		if (h->job_descriptor_size)
+			panwrap_prop("job_descriptor_size = %d", h->job_descriptor_size);
 
 		if (h->exception_status)
 			panwrap_prop("exception_status = %d", h->exception_status);
@@ -705,11 +717,11 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 		if (h->unknown_flags)
 			panwrap_prop("unknown_flags = %d", h->unknown_flags);
 
-		if (h->job_dependency_index_1 | h->job_dependency_index_2) {
+		if (h->job_dependency_index_1)
 			panwrap_prop("job_dependency_index_1 = %d", h->job_dependency_index_1);
-			panwrap_prop("job_dependency_index_2 = %d", h->job_dependency_index_2);
-		} 
 
+		if (h->job_dependency_index_2)
+			panwrap_prop("job_dependency_index_2 = %d", h->job_dependency_index_2);
 
 		panwrap_indent--;
 		panwrap_log("};\n");
