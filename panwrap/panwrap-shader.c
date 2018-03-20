@@ -13,6 +13,7 @@
  */
 
 #include "panwrap.h"
+#include "panwrap-shader.h"
 #include <mali-ioctl.h>
 #include <mali-job.h>
 #include <stdio.h>
@@ -34,7 +35,7 @@
 /* Disassemble the shader itself. */
 
 void
-panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no)
+panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type)
 {
 	struct panwrap_mapped_memory *shaders = panwrap_find_mapped_gpu_mem_containing(shader_ptr);
 	ptrdiff_t offset = shader_ptr - shaders->gpu_va;
@@ -47,16 +48,18 @@ panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no)
 
 	/* ...but reassemble at runtime! */
 
-	panwrap_log("pandev_shader_assemble(%s + %d, shader_src_%d);\n\n",
+	panwrap_log("pandev_shader_%s(%s + %d, shader_src_%d, %d);\n\n",
+		    type == SHADER_FRAGMENT ? "compile" : "assemble",
 		    shaders->name,
 		    offset / sizeof(uint32_t),
-		    shader_no);
+		    shader_no,
+		    type);
 }
 
 #else
 
 void
-panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no)
+panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type)
 {
 	panwrap_msg("Shader decoding is not yet supported on non-Midgard platforms\n");
 	panwrap_msg("No disassembly performed for shader at " MALI_PTR_FMT, shader_ptr);

@@ -19,6 +19,9 @@
 #include <mali-job.h>
 #include "panwrap.h"
 
-void panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no);
+#define SHADER_VERTEX   JOB_TYPE_VERTEX
+#define SHADER_FRAGMENT JOB_TYPE_TILER
+
+void panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type);
 
 #endif /* !PANWRAP_SHADER_H */

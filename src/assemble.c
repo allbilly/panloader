@@ -25,7 +25,7 @@
 /* TODO: Interface with Python C API directly? */
 
 void
-pandev_shader_assemble(uint32_t *dst, const char *src)
+pandev_shader_assemble(uint32_t *dst, const char *src, int type)
 {
 	FILE *fp0 = fopen("/dev/shm/shader.asm", "w");
 	fwrite(src, 1, strlen(src), fp0);
@@ -49,7 +49,7 @@ pandev_shader_assemble(uint32_t *dst, const char *src)
 /* TODO: Actually interface with Mesa here */
 
 void
-pandev_shader_compile(uint32_t *dst, const char *src, int fragment)
+pandev_shader_compile(uint32_t *dst, const char *src, int type)
 {
 	FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
 	fwrite(src, 1, strlen(src), fp0);
@@ -57,7 +57,7 @@ pandev_shader_compile(uint32_t *dst, const char *src, int fragment)
 
 	/* TODO interface with compiler */
 
-	FILE *fp1 = fopen(fragment ? "/dev/shm/fragment.bin" : "/dev/shm/vertex.bin", "rb");
+	FILE *fp1 = fopen(type == JOB_TYPE_TILER ? "/dev/shm/fragment.bin" : "/dev/shm/vertex.bin", "rb");
 
 	fseek(fp1, 0, SEEK_END);
 	size_t sz = ftell(fp1);
