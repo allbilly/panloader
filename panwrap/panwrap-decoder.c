@@ -246,7 +246,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 	panwrap_indent--;
 	panwrap_log("};\n");
 
-	TOUCH_LEN(mem, addr, sizeof(*attr) * count, prefix, job_no, false);
+	TOUCH_LEN(mem, addr, sizeof(*attr) * count, prefix, job_no, true);
 }
 
 static int
