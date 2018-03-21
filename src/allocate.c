@@ -66,7 +66,7 @@ pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
 	mali_ptr dest = base + stack_bottom;
 
 	memcpy(base_map + stack_bottom, data, sz);
-	stack_bottom += sz;
+	stack_bottom += sz * 2;
 
 	return dest;
 }
