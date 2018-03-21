@@ -284,7 +284,6 @@ void main(void) {
     mali_ptr unknown6_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &unknown6_1, sizeof(unknown6_1), false);
 
     struct mali_payload_vertex_tiler payload_1 = {
-      .line_width = 0.000000f,
       .vertex_count = MALI_POSITIVE(3),
       .unk1 = 0x28000000,
       .draw_mode = 0x14000000,
@@ -352,7 +351,6 @@ void main(void) {
     mali_ptr unknown6_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &unknown6_2, sizeof(unknown6_2), false);
 
     struct mali_payload_vertex_tiler payload_2 = {
-      .line_width = 1.000000f,
       .vertex_count = MALI_POSITIVE(3),
       .unk1 = 0x28000000,
       .draw_mode = 0x18030000 | MALI_GL_TRIANGLES,
@@ -366,6 +364,8 @@ void main(void) {
       .flags = 0,
       .unknown6 = (unknown6_2_p) | 0x8,
     };
+
+    trans_vt_line_width(&payload_2, 1.0);
     
     mali_ptr job_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_2, sizeof(job_2) - 4, true);
 

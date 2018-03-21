@@ -70,6 +70,14 @@ trans_nfv_default(int width, int height) {
 	return ret;
 }
 
+/* Vertex/tiler payload */
+
+void
+trans_vt_line_width(struct mali_payload_vertex_tiler *vt, float line_width)
+{
+	vt->line_width = line_width;
+}
+
 /* Fragment payload */
 
 struct mali_payload_fragment

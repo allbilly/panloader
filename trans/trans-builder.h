@@ -22,7 +22,9 @@ void trans_fbd_clear_color(struct mali_tentative_sfbd *sfbd, float r, float g, f
 
 struct nullForVertex trans_nfv_default(int width, int height);
 
+void trans_vt_line_width(struct mali_payload_vertex_tiler *vt, float line_width);
 
 struct mali_payload_fragment trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type);
+
 
 #endif
