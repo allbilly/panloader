@@ -21,7 +21,7 @@
 // TODO: Multiple stacks for multiple bases?
 
 off_t stack_bottom = 4096; /* Don't interfere with constant offsets */
-off_t last_offset = 0;
+int last_offset = 0;
 
 off_t
 pandev_allocate_offset(off_t *stack, size_t sz)
@@ -40,7 +40,7 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	 * them to crash against each other either. Let the caller disable
 	 * padding if they so choose, though. */
 
-	size_t padded_size = no_pad ? sz * 2 : sz;
+	size_t padded_size = no_pad ? sz : sz * 2;
 
 	/* Allocate space for the new GPU object, if required */
 
