@@ -249,7 +249,8 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 	TOUCH_LEN(mem, addr, sizeof(*attr) * count, prefix, job_no, false);
 }
 
-void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
+static int
+panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					const struct panwrap_mapped_memory *mem,
 					mali_ptr payload, int job_no)
 {
@@ -551,7 +552,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	}
 
 
-	panwrap_log("struct mali_payload_vertex_tiler vertex_tiler_%d = {\n", job_no);
+	panwrap_log("struct mali_payload_vertex_tiler payload_%d = {\n", job_no);
 	panwrap_indent++;
 
 	panwrap_prop("line_width = %ff", v->line_width);
@@ -621,17 +622,17 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	panwrap_indent--;
 	panwrap_log("};\n");
 
-	TOUCH(mem, payload, *v, "vertex_tiler", job_no, false);
+	return sizeof(*v);
 }
 
-static void panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
+static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 					mali_ptr payload, int job_no)
 {
 	const struct mali_payload_fragment *PANWRAP_PTR_VAR(s, mem, payload);
 
 	uintptr_t p = (uintptr_t) s->fbd & FBD_MASK;
 
-	panwrap_log("struct mali_payload_fragment fragment_%d = {\n", job_no);
+	panwrap_log("struct mali_payload_fragment payload_%d = {\n", job_no);
 	panwrap_indent++;
 
 	if (s->zero)
@@ -653,10 +654,11 @@ static void panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 	panwrap_prop("fbd = %s | MALI_%s", pointer_as_memory_reference(p), s->fbd & MALI_MFBD ? "MFBD" : "SFBD");
 	panwrap_indent--;
 	panwrap_log("};\n");
-	TOUCH(mem, payload, *s, "fragment", job_no, false);
 
 	if ((s->fbd & FBD_TYPE) == MALI_SFBD)
 		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
+
+	return sizeof(*s);
 }
 
 static int job_descriptor_number = 0;
@@ -726,8 +728,47 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		/* Touch the fields, careful about 32/64-bit */
-		TOUCH_OLEN(mem, jc_gpu_va, sizeof(*h), offset, "job", job_no, false);
+		/* Do not touch the field yet -- decode the payload first, and
+		 * don't touch that either. This is essential for the uploads
+		 * to occur in sequence and therefore be dynamically allocated
+		 * correctly. Do note the size, however, for that related
+		 * reason. */
+
+		int payload_size = 0;
+
+		switch (h->job_type) {
+		case JOB_TYPE_SET_VALUE:
+			{
+				struct mali_payload_set_value *s = payload;
+
+				panwrap_log("struct mali_payload_set_value payload_%d = {\n", job_no);
+				panwrap_indent++;
+				panwrap_prop("out = 0x%" PRIX64, s->out);
+				panwrap_prop("unknown = 0x%" PRIX64, s->unknown);
+				panwrap_indent--;
+				panwrap_log("};\n");
+
+				payload_size = sizeof(*s);
+
+				break;
+			}
+		case JOB_TYPE_TILER:
+		case JOB_TYPE_VERTEX:
+			payload_size = panwrap_replay_vertex_or_tiler_job(h, mem, payload_ptr, job_no);
+
+			break;
+		case JOB_TYPE_FRAGMENT:
+			payload_size = panwrap_replay_fragment_job(mem, payload_ptr, job_no);
+			break;
+		default:
+			break;
+		}
+
+		/* Touch the job descriptor fields, careful about 32/64-bit */
+		TOUCH_JOB_HEADER(mem, jc_gpu_va, sizeof(*h), offset, job_no);
+
+		/* Touch the payload immediately after, sequentially */
+		TOUCH_SEQUENTIAL(mem, payload_ptr, payload_size, "payload", job_no);
 
 		/* Handle linkage */
 
@@ -742,32 +783,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 
 		first = false;
 
-		switch (h->job_type) {
-		case JOB_TYPE_SET_VALUE:
-			{
-				struct mali_payload_set_value *s = payload;
 
-				panwrap_log("struct mali_payload_set_value set_value_%d = {\n", job_no);
-				panwrap_indent++;
-				panwrap_prop("out = 0x%" PRIX64, s->out);
-				panwrap_prop("unknown = 0x%" PRIX64, s->unknown);
-				panwrap_indent--;
-				panwrap_log("};\n");
-
-				TOUCH(mem, payload_ptr, *s, "set_value", job_no, false);
-
-				break;
-			}
-		case JOB_TYPE_TILER:
-		case JOB_TYPE_VERTEX:
-			panwrap_replay_vertex_or_tiler_job(h, mem, payload_ptr, job_no);
-			break;
-		case JOB_TYPE_FRAGMENT:
-			panwrap_replay_fragment_job(mem, payload_ptr, job_no);
-			break;
-		default:
-			break;
-		}
 	} while ((jc_gpu_va = h->job_descriptor_size ? h->next_job_64 : h->next_job_32));
 
 	return start_number;
