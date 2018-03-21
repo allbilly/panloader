@@ -340,16 +340,7 @@ void main(void) {
     const char shader_src_2[] = "--snip--";
     pandev_shader_compile(shader_12 + 320, shader_src_2, 7);
 
-    struct nullForVertex nullForVertex_2 = {
-      .floats = {
-        -inff, -inff,
-        inff, inff,
-        0.000000f, 1.000000f,
-      },
-      .width = MALI_POSITIVE(400),
-      .height = MALI_POSITIVE(240),
-    };
-    
+    struct nullForVertex nullForVertex_2 = trans_nfv_default(400, 240);
     mali_ptr nullForVertex_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &nullForVertex_2, sizeof(nullForVertex_2), false);
 
     mali_ptr varyings_2_p = varyings_1_p;

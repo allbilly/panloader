@@ -20,4 +20,6 @@
 void trans_fbd_dimensions(struct mali_tentative_sfbd *sfbd, int width, int height);
 void trans_fbd_clear_color(struct mali_tentative_sfbd *sfbd, float r, float g, float b, float a);
 
+struct nullForVertex trans_nfv_default(int width, int height);
+
 #endif

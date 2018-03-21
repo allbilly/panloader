@@ -52,3 +52,20 @@ trans_fbd_clear_color(struct mali_tentative_sfbd *sfbd, float r, float g, float 
 	sfbd->clear_color_3 = clear_color;
 	sfbd->clear_color_4 = clear_color;
 }
+
+/* nullForVertex */
+
+struct nullForVertex
+trans_nfv_default(int width, int height) {
+	struct nullForVertex ret = {
+		.floats = {
+			-inff, -inff,
+			inff, inff,
+			0.000000f, 1.000000f,
+		},
+		.width = MALI_POSITIVE(width),
+		.height = MALI_POSITIVE(height)
+	};
+
+	return ret;
+}
