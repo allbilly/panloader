@@ -101,8 +101,11 @@ static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	const struct mali_tentative_sfbd *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
 
 	/* FBDs are frequently duplicated, so watch for this */
-	/* TODO: Re-enable FBD deduplication */
-	//if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) return;
+	if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) {
+		/* XXX: Is this correct? */
+		panwrap_log("mali_ptr fbd_%d_p = fbd_%d_p;\n", job_no, job_no - 1);
+		return;
+	}
 
 	panwrap_log("struct mali_tentative_sfbd fbd_%d = {\n", job_no);
 	panwrap_indent++;
