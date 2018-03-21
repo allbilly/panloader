@@ -20,13 +20,13 @@
 // TODO: An actual allocator, perhaps
 // TODO: Multiple stacks for multiple bases?
 
-off_t stack_bottom = 4096; /* Don't interfere with constant offsets */
+int stack_bottom = 4096; /* Don't interfere with constant offsets */
 int last_offset = 0;
 
-off_t
-pandev_allocate_offset(off_t *stack, size_t sz)
+int
+pandev_allocate_offset(int *stack, size_t sz)
 {
-	off_t ret = *stack;
+	int ret = *stack;
 	*stack += sz;
 	return ret;
 }
@@ -34,7 +34,7 @@ pandev_allocate_offset(off_t *stack, size_t sz)
 mali_ptr
 pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
 {
-	off_t offset;
+	int offset;
 
 	/* We're not positive about the sizes of all objects, but we don't want
 	 * them to crash against each other either. Let the caller disable
@@ -49,6 +49,8 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	} else {
 		offset = cheating_offset;
 	}
+
+	printf("offset: %d\n", offset);
 
 	/* Save last offset for sequential uploads (job descriptors) */
 	last_offset = offset + padded_size;
@@ -66,5 +68,5 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 
 mali_ptr
 pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
-	return pandev_upload(last_offset, base, base_map, data, sz, true);
+	return pandev_upload(last_offset, base, base_map, data, sz, false);
 }
