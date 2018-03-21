@@ -73,9 +73,12 @@ trans_nfv_default(int width, int height) {
 /* Vertex/tiler payload */
 
 void
-trans_vt_line_width(struct mali_payload_vertex_tiler *vt, float line_width)
+trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
+		float line_width,
+		int front_face)
 {
 	vt->line_width = line_width;
+	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
 }
 
 /* Fragment payload */

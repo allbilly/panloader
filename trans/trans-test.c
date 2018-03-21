@@ -355,7 +355,7 @@ void main(void) {
       .unk1 = 0x28000000,
       .draw_mode = 0x18030000 | MALI_GL_TRIANGLES,
       .index_count = MALI_POSITIVE(3),
-      .gl_enables = MALI_GL_FRONT_FACE(MALI_GL_CW) | 0x45,
+      .gl_enables = 0x45,
       .varyings = varyings_2_p,
       .nullForVertex = nullForVertex_2_p,
       .fbd = fbd_2_p,
@@ -365,7 +365,7 @@ void main(void) {
       .unknown6 = (unknown6_2_p) | 0x8,
     };
 
-    trans_vt_line_width(&payload_2, 1.0);
+    trans_rasterizer_state(&payload_2, 1.0f, MALI_GL_CW);
     
     mali_ptr job_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_2, sizeof(job_2) - 4, true);
 
