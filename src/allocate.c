@@ -17,6 +17,9 @@
 #include <string.h>
 #include "pandev.h"
 
+/* TODO: What does this actually have to be? */
+#define ALIGNMENT 128
+
 // TODO: An actual allocator, perhaps
 // TODO: Multiple stacks for multiple bases?
 
@@ -26,7 +29,20 @@ int last_offset = 0;
 int
 pandev_allocate_offset(int *stack, size_t sz)
 {
+	/* First, align the stack bottom to something nice; it's not critical
+	 * at this point if we waste a little space to do so. */
+
+	int excess = *stack & (ALIGNMENT - 1);
+
+	/* Add the secret of my */
+	if (excess)
+		*stack += ALIGNMENT - excess;
+
+	/* Finally, use the new bottom for the allocation and move down the
+	 * stack */
+
 	int ret = *stack;
+	printf("Ret: %d\n", ret);
 	*stack += sz;
 	return ret;
 }
