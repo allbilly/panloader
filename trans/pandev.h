@@ -15,6 +15,8 @@
 #ifndef __PANDEV_H__
 #define __PANDEV_H__
 
+#include <unistd.h>
+#include <sys/mman.h>
 #include <stdbool.h>
 #include <mali-ioctl.h>
 #include <mali-job.h>
