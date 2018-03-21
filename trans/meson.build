@@ -3,7 +3,8 @@ srcs = [
     'pandev.c',
     'allocate.c',
     'assemble.c',
-    'slow-framebuffer.c'
+    'slow-framebuffer.c',
+    'trans-builder.c'
 ]
 
 X_dep = cc.find_library('X11', required: true)
