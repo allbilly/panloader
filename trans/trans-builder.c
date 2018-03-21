@@ -19,14 +19,7 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
-/* Framebuffer descriptor buildup */
-
-/* Helpers used by the below functions */
-
-/* Maps float 0.0-1.0 to int 0x00-0xFF */
-uint8_t normalised_float_to_u8(float f) {
-	return (uint8_t) (int) (f * 255.0f);
-}
+/* Framebuffer descriptor */
 
 /* Set dimensions of the framebuffer */
 
@@ -35,6 +28,13 @@ trans_fbd_dimensions(struct mali_tentative_sfbd *sfbd, int width, int height)
 {
 	sfbd->width = MALI_POSITIVE(width);
 	sfbd->height = MALI_POSITIVE(height);
+}
+
+/* Helpers used by the below functions */
+
+/* Maps float 0.0-1.0 to int 0x00-0xFF */
+uint8_t normalised_float_to_u8(float f) {
+	return (uint8_t) (int) (f * 255.0f);
 }
 
 void
@@ -65,6 +65,20 @@ trans_nfv_default(int width, int height) {
 		},
 		.width = MALI_POSITIVE(width),
 		.height = MALI_POSITIVE(height)
+	};
+
+	return ret;
+}
+
+/* Fragment payload */
+
+struct mali_payload_fragment
+trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type)
+{
+	struct mali_payload_fragment ret = {
+		._min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
+		._max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(width, height, 0),
+		.fbd = fbd | type,
 	};
 
 	return ret;

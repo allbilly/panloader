@@ -399,15 +399,9 @@ void main(void) {
     
     mali_ptr fbd_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &fbd_3, sizeof(fbd_3), false);
 
-    struct mali_payload_fragment payload_3 = {
-      ._min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
-      ._max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(400, 240, 0),
-      .fbd = fbd_3_p | MALI_SFBD,
-    };
-    
-    mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
+    struct mali_payload_fragment payload_3 = trans_fragment_payload(400, 240, fbd_3_p, MALI_SFBD);
 
-    
+    mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
     mali_ptr payload_3_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_3, sizeof(payload_3));
 
     mali_external_resource resources_0_1[] = {
