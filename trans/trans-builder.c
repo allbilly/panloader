@@ -21,6 +21,13 @@
 
 /* Framebuffer descriptor buildup */
 
+/* Helpers used by the below functions */
+
+/* Maps float 0.0-1.0 to int 0x00-0xFF */
+uint8_t normalised_float_to_u8(float f) {
+	return (uint8_t) (int) (f * 255.0f);
+}
+
 /* Set dimensions of the framebuffer */
 
 void
@@ -28,4 +35,20 @@ trans_fbd_dimensions(struct mali_tentative_sfbd *sfbd, int width, int height)
 {
 	sfbd->width = MALI_POSITIVE(width);
 	sfbd->height = MALI_POSITIVE(height);
+}
+
+void
+trans_fbd_clear_color(struct mali_tentative_sfbd *sfbd, float r, float g, float b, float a)
+{
+	uint32_t clear_color =
+		(normalised_float_to_u8(a) << 24) |
+		(normalised_float_to_u8(b) << 16) |
+		(normalised_float_to_u8(g) <<  8) |
+		(normalised_float_to_u8(r) <<  0);
+
+	/* Field duplicated 4x for unknown reasons*/
+	sfbd->clear_color_1 = clear_color;
+	sfbd->clear_color_2 = clear_color;
+	sfbd->clear_color_3 = clear_color;
+	sfbd->clear_color_4 = clear_color;
 }

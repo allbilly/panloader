@@ -394,10 +394,6 @@ void main(void) {
       .unknown2 = 0xb84e0281,
       .unknown3 = 0x10101100,
       .weights = { 0x0, 0x0, 0x0, 0x0, 0x20c75c0, 0x1, 0xfffff9c0, 0x0, },
-      .clear_color_1 = 0xff00f000,
-      .clear_color_2 = 0xff00f000,
-      .clear_color_3 = 0xff00f000,
-      .clear_color_4 = 0xff00f000,
       .unknown_address_0 = alloc_gpu_va_11 + 0,
       .unknown_address_1 = alloc_gpu_va_11 + 24576,
       .unknown_address_2 = alloc_gpu_va_11 + 25088,
@@ -408,6 +404,7 @@ void main(void) {
     };
 
     trans_fbd_dimensions(&fbd_3, 400, 240);
+    trans_fbd_clear_color(&fbd_3, 0.8, 1.0, 0.9, 1.0);
     
     mali_ptr fbd_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &fbd_3, sizeof(fbd_3), false);
 
