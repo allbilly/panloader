@@ -42,7 +42,6 @@ pandev_allocate_offset(int *stack, size_t sz)
 	 * stack */
 
 	int ret = *stack;
-	printf("Ret: %d\n", ret);
 	*stack += sz;
 	return ret;
 }
@@ -65,8 +64,6 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	} else {
 		offset = cheating_offset;
 	}
-
-	printf("offset: %d\n", offset);
 
 	/* Save last offset for sequential uploads (job descriptors) */
 	last_offset = offset + padded_size;
