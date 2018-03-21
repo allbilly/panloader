@@ -172,7 +172,7 @@ static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	if (zero_sum_pun)
 		panwrap_msg("Zero sum tripped (%d), replay may be wrong\n", zero_sum_pun);
 
-	TOUCH(mem, (mali_ptr) gpu_va, *s, "fbd", job_no, false);
+	TOUCH(mem, (mali_ptr) gpu_va, *s, "fbd", job_no, true);
 }
 
 void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
@@ -633,6 +633,21 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 {
 	const struct mali_payload_fragment *PANWRAP_PTR_VAR(s, mem, payload);
 
+	bool fbd_dumped = false;
+
+	if ((s->fbd & FBD_TYPE) == MALI_SFBD) {
+		/* Only SFBDs are understood, not MFBDs. We're speculating,
+		 * based on the versioning, kernel code, etc, that the
+		 * difference is between Single FrameBuffer Descriptor and
+		 * Multiple FrmaeBuffer Descriptor; the change apparently lines
+		 * up with multi-framebuffer support being added (T7xx onwards,
+		 * including Gxx). In any event, there's some field shuffling
+		 * that we haven't looked into yet. */
+
+		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
+		fbd_dumped = true;
+	}
+
 	uintptr_t p = (uintptr_t) s->fbd & FBD_MASK;
 
 	panwrap_log("struct mali_payload_fragment payload_%d = {\n", job_no);
@@ -654,12 +669,18 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 			(MALI_TILE_COORD_Y(s->_max_tile_coord) + 1) << MALI_TILE_SHIFT,
 			MALI_TILE_COORD_FLAGS(s->_max_tile_coord));
 
-	panwrap_prop("fbd = %s | MALI_%s", pointer_as_memory_reference(p), s->fbd & MALI_MFBD ? "MFBD" : "SFBD");
+	/* If the FBD was just decoded, we can refer to it by pointer. If not,
+	 * we have to fallback on offsets. */
+
+	const char *fbd_type = s->fbd & MALI_MFBD ? "MALI_MFBD" : "MALI_SFBD";
+
+	if (fbd_dumped)
+		panwrap_prop("fbd = fbd_%d_p | %s", job_no, fbd_type);
+	else
+		panwrap_prop("fbd = %s | %s", pointer_as_memory_reference(p), fbd_type);
+
 	panwrap_indent--;
 	panwrap_log("};\n");
-
-	if ((s->fbd & FBD_TYPE) == MALI_SFBD)
-		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
 
 	return sizeof(*s);
 }
