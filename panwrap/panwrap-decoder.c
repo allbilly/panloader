@@ -217,7 +217,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH_LEN(mem, raw_elements, attr[i].size, base, i, false);
+			TOUCH_LEN(mem, raw_elements, attr[i].size, base, i, true);
 		} else {
 			/* TODO: Allocate space for varyings dynamically? */
 
@@ -426,10 +426,10 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			 * anything out */
 			
 			panwrap_log("u32 inner_unknown1_%d = 0; /* XXX */\n", job_no);
-			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, false);
+			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, true);
 
 			panwrap_log("u64 unknown1_%d = ((inner_unknown1_%d_p) << 8) | %d;\n", job_no, job_no, flags);
-			TOUCH(umem, v->unknown1, u64, "unknown1", job_no, false);
+			TOUCH(umem, v->unknown1, u64, "unknown1", job_no, true);
 		}
 	}
 
@@ -449,7 +449,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
+			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, true);
 		}
 	}
 
@@ -465,7 +465,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_log("uint64_t texture_trampoline_%d = %s;", job_no, a);
 			free(a);
 
-			TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, false);
+			TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
 			struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
