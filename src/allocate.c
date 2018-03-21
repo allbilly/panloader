@@ -21,6 +21,7 @@
 // TODO: Multiple stacks for multiple bases?
 
 off_t stack_bottom = 4096; /* Don't interfere with constant offsets */
+off_t last_offset = 0;
 
 off_t
 pandev_allocate_offset(off_t *stack, size_t sz)
@@ -29,7 +30,6 @@ pandev_allocate_offset(off_t *stack, size_t sz)
 	*stack += sz;
 	return ret;
 }
-
 
 mali_ptr
 pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
@@ -50,6 +50,9 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 		offset = cheating_offset;
 	}
 
+	/* Save last offset for sequential uploads (job descriptors) */
+	last_offset = offset + padded_size;
+
 	/* Upload it, with a canary for safety */
 	if (cheating_offset == -1) memset(base_map + offset, 0, padded_size);
 	memcpy(base_map + offset, data, sz);
@@ -63,10 +66,5 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 
 mali_ptr
 pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
-	mali_ptr dest = base + stack_bottom;
-
-	memcpy(base_map + stack_bottom, data, sz);
-	stack_bottom += sz * 2;
-
-	return dest;
+	return pandev_upload(last_offset, base, base_map, data, sz, true);
 }
