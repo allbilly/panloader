@@ -197,7 +197,7 @@ struct mali_payload_vertex_tiler {
 	uintptr_t attribute_meta; /* attribute_meta[] */
 	uintptr_t varyings; /* struct attr */
 	uintptr_t unknown6; /* pointer */
-	uintptr_t nullForVertex;
+	uintptr_t viewport;
 	u32 zero6;
 	u64 fbd;
 } __attribute__((packed));
@@ -261,23 +261,19 @@ struct mali_sampler_descriptor {
 	uint32_t unknown2;
 } __attribute__((packed));
 
-/* TODO: What is this? In practice, it looks like { -inf, -inf, inf, inf, 0.0,
- * 1.0, }, followed by a hex thingy, and then zeroes, which suggests some kind
- * of bounds, perhaps mapping coordinate systems. But why only for tiler jobs?
+/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf, 0.0,
+ * 1.0 }
  *
- * Might the two combine together into a single u64?
- *
- * width and height fields are equal to those in the associated framebuffer
- * descriptor, for some reason.
+ * viewport0/viewport1 form the arguments to glViewport. viewport1 is modified
+ * by MALI_POSITIVE; viewport0 is as-is.
  */
 
-struct nullForVertex {
+struct mali_viewport {
 	float floats[6];
-	u32 zero0;
 
-	u16 width;
-	u16 height;
-};
+	u16 viewport0[2];
+	u16 viewport1[2];
+} __attribute__((packed));
 
 /* TODO: I have no idea what this could possibly be, whatsoever. */
 

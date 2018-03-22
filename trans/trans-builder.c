@@ -93,16 +93,20 @@ trans_fbd_clear(
 
 /* nullForVertex */
 
-struct nullForVertex
-trans_nfv_default(int width, int height) {
-	struct nullForVertex ret = {
+struct mali_viewport
+trans_viewport(int viewport_x0, int viewport_y0,
+		  int viewport_x1, int viewport_y1)
+{
+	/* Viewport encoding is asymmetric. Purpose of the floats is unknown? */
+
+	struct mali_viewport ret = {
 		.floats = {
 			-inff, -inff,
 			inff, inff,
 			0.000000f, 1.000000f,
 		},
-		.width = MALI_POSITIVE(width),
-		.height = MALI_POSITIVE(height)
+		.viewport0 = { viewport_x0, viewport_y0 },
+		.viewport1 = { MALI_POSITIVE(viewport_x1), MALI_POSITIVE(viewport_y1) },
 	};
 
 	return ret;

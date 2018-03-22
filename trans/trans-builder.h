@@ -25,7 +25,9 @@ void trans_fbd_clear(
 		bool clear_color, bool clear_depth, bool clear_stencil, 
 		float r, float g, float b, float a, float depth, u32 stencil);
 
-struct nullForVertex trans_nfv_default(int width, int height);
+struct mali_viewport
+trans_viewport(int viewport_x0, int viewport_y0,
+		int viewport_x1, int viewport_y1);
 
 void
 trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,

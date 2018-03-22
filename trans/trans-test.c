@@ -307,7 +307,7 @@ void main(void) {
       .attribute_count = 0,
       .varying_count = 1,
       .uniform_count = 0,
-      .work_count = 2,
+      .work_count = 4,
       .unknown1 = 0x600,
       .unknown2 = 0x8,
       .unknown2_0 = 0x0,
@@ -327,8 +327,8 @@ void main(void) {
     const char shader_src_2[] = "--snip--";
     pandev_shader_compile(shader_12 + 320, shader_src_2, 7);
 
-    struct nullForVertex nullForVertex_2 = trans_nfv_default(400, 240);
-    mali_ptr nullForVertex_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &nullForVertex_2, sizeof(nullForVertex_2), false);
+    struct mali_viewport viewport_2 = trans_viewport(0, 0, 400, 240);
+    mali_ptr viewport_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &viewport_2, sizeof(viewport_2), false);
 
     mali_ptr varyings_2_p = varyings_1_p;
     struct mali_unknown6 unknown6_2 = {
@@ -345,7 +345,7 @@ void main(void) {
       .index_count = MALI_POSITIVE(3),
       .gl_enables = 0x45,
       .varyings = varyings_2_p,
-      .nullForVertex = nullForVertex_2_p,
+      .viewport = viewport_2_p,
       .fbd = fbd_2_p,
       .unknown0 = alloc_gpu_va_20 + 64,
       ._shader_upper = (shader_meta_2_p) >> 4,

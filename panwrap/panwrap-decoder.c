@@ -346,14 +346,11 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	} else
 		panwrap_msg("<no shader>\n");
 	
-	if (v->nullForVertex) {
-		struct panwrap_mapped_memory *fmem = panwrap_find_mapped_gpu_mem_containing(v->nullForVertex);
-		struct nullForVertex *PANWRAP_PTR_VAR(f, fmem, v->nullForVertex);
+	if (v->viewport) {
+		struct panwrap_mapped_memory *fmem = panwrap_find_mapped_gpu_mem_containing(v->viewport);
+		struct mali_viewport *PANWRAP_PTR_VAR(f, fmem, v->viewport);
 
-		if (f->zero0)
-			panwrap_msg("zero tripped (%X)\n", f->zero0);
-
-		panwrap_log("struct nullForVertex nullForVertex_%d = {\n", job_no);
+		panwrap_log("struct mali_viewport viewport_%d = {\n", job_no);
 		panwrap_indent++;
 		panwrap_log(".floats = {\n");
 		panwrap_indent++;
@@ -363,12 +360,19 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 		panwrap_indent--;
 		panwrap_log("},\n");
-		panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", f->width + 1);
-		panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", f->height + 1);
+
+		/* Only the higher coordinates are MALI_POSITIVE scaled */
+
+		panwrap_prop("viewport0 = { %d, %d }",
+				f->viewport0[0], f->viewport0[1]);
+
+		panwrap_prop("viewport1 = { MALI_POSITIVE(%d), MALI_POSITIVE(%d) }",
+				f->viewport1[0] + 1, f->viewport1[1] + 1);
+
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		TOUCH(fmem, v->nullForVertex, *f, "nullForVertex", job_no, true);
+		TOUCH(fmem, v->viewport, *f, "viewport", job_no, true);
 	}
 
 	if (v->attribute_meta) {
@@ -640,7 +644,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	DYN_MEMORY_PROP(v, job_no, attribute_meta); 
 	DYN_MEMORY_PROP(v, job_no, varyings); 
 	//DYN_MEMORY_PROP(v, job_no, unknown6);
-	DYN_MEMORY_PROP(v, job_no, nullForVertex);
+	DYN_MEMORY_PROP(v, job_no, viewport);
 	DYN_MEMORY_PROP(v, job_no, fbd);
 
 	MEMORY_PROP(v, unknown0);
