@@ -27,6 +27,7 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 		float line_width,
 		int front_face);
 
+struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices);
 
 struct mali_payload_fragment trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type);
 

@@ -70,6 +70,23 @@ trans_nfv_default(int width, int height) {
 	return ret;
 }
 
+/* Shared descriptor for attributes as well as varyings, which can be
+ * considered like a matrix */
+
+struct mali_attr
+trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices)
+{
+	int stride = type_sz * columns;
+
+	struct mali_attr ret = {
+		.elements = data | 1,
+		.stride = stride,
+		.size = stride * vertices
+	};
+
+	return ret;
+}
+
 /* Vertex/tiler payload */
 
 void

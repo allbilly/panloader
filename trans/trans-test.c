@@ -230,33 +230,18 @@ void main(void) {
     mali_ptr attributes_data_1_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
 
     struct mali_attr attributes_1[] = {
-      {
-        .elements = (attributes_data_1_0_p) | 1,
-        .stride = 0xc,
-        .size = 0x24,
-      }, 
-      {
-        .elements = (attributes_data_1_1_p) | 1,
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
+	    trans_attr(attributes_data_1_0_p, sizeof(float), 3, 3),
+	    trans_attr(attributes_data_1_1_p, sizeof(float), 4, 3),
     };
     
     mali_ptr attributes_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_1, sizeof(attributes_1), false);
 
     mali_ptr varyings_data_1_0_p = alloc_gpu_va_20 + 0;
     mali_ptr varyings_data_1_1_p = alloc_gpu_va_20 + 64;
+
     struct mali_attr varyings_1[] = {
-      {
-        .elements = (varyings_data_1_0_p) | 1,
-        .stride = 0x8,
-        .size = 0x18,
-      }, 
-      {
-        .elements = (varyings_data_1_1_p) | 1,
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
+	    trans_attr(varyings_data_1_0_p, sizeof(float) / 2, 4, 3),
+	    trans_attr(varyings_data_1_1_p, sizeof(float),     4, 3),
     };
     
     mali_ptr varyings_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &varyings_1, sizeof(varyings_1), false);
