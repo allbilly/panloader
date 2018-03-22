@@ -792,7 +792,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 
 				panwrap_log("struct mali_payload_set_value payload_%d = {\n", job_no);
 				panwrap_indent++;
-				panwrap_prop("out = 0x%" PRIX64, s->out);
+				MEMORY_PROP(s, out);
 				panwrap_prop("unknown = 0x%" PRIX64, s->unknown);
 				panwrap_indent--;
 				panwrap_log("};\n");
