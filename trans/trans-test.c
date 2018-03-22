@@ -204,7 +204,7 @@ void main(void) {
       .unknown2_9 = 0x0,
     };
     
-    mali_ptr shader_meta_1_p = pandev_upload(3968, alloc_gpu_va_14, memory_14, &shader_meta_1, sizeof(shader_meta_1), false);
+    mali_ptr shader_meta_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &shader_meta_1, sizeof(shader_meta_1), false);
 
     const char shader_src_1[] = "--snip--";
     pandev_shader_compile(shader_12 + 240, shader_src_1, 5);
@@ -322,7 +322,7 @@ void main(void) {
       .unknown2_9 = 0xf0122122,
     };
     
-    mali_ptr shader_meta_2_p = pandev_upload(768, alloc_gpu_va_19, memory_19, &shader_meta_2, sizeof(shader_meta_2), false);
+    mali_ptr shader_meta_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &shader_meta_2, sizeof(shader_meta_2), false);
 
     const char shader_src_2[] = "--snip--";
     pandev_shader_compile(shader_12 + 320, shader_src_2, 7);
