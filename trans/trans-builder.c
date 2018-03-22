@@ -42,7 +42,7 @@ trans_fbd_clear(
 		struct mali_tentative_sfbd *sfbd,
 		mali_ptr depth_stencil_buffer, 
 		bool clear_color, bool clear_depth, bool clear_stencil, 
-		float r, float g, float b, float a, float depth)
+		float r, float g, float b, float a, float depth, u32 stencil)
 {
 	uint32_t packed_color =
 		(normalised_float_to_u8(a) << 24) |
@@ -50,26 +50,44 @@ trans_fbd_clear(
 		(normalised_float_to_u8(g) <<  8) |
 		(normalised_float_to_u8(r) <<  0);
 
-	/* Fields duplicated 4x for unknown reasons */
+	/* Fields duplicated 4x for unknown reasons. Same in Utgard, too, which
+	 * is doubly weird. */
 
-	sfbd->clear_color_1 = packed_color;
-	sfbd->clear_color_2 = packed_color;
-	sfbd->clear_color_3 = packed_color;
-	sfbd->clear_color_4 = packed_color;
-
-	/* If depth not cleared, depth is 0.0 anyway, so... */
-
-	sfbd->clear_depth_1 = depth;
-	sfbd->clear_depth_2 = depth;
-	sfbd->clear_depth_3 = depth;
-	sfbd->clear_depth_4 = depth;
+	if (clear_color) {
+		sfbd->clear_color_1 = packed_color;
+		sfbd->clear_color_2 = packed_color;
+		sfbd->clear_color_3 = packed_color;
+		sfbd->clear_color_4 = packed_color;
+	}
 
 	if (clear_depth) {
 		sfbd->depth_buffer = depth_stencil_buffer;
 		sfbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+
+		sfbd->clear_depth_1 = depth;
+		sfbd->clear_depth_2 = depth;
+		sfbd->clear_depth_3 = depth;
+		sfbd->clear_depth_4 = depth;
 	}
 
-	/* TODO: Stencil clear */
+	if (clear_stencil) {
+		sfbd->depth_buffer = depth_stencil_buffer;
+		sfbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+
+		sfbd->clear_stencil = stencil;
+	}
+
+	sfbd->unknown3 = 0x00101100;
+
+	/* Fast path? */
+	if (clear_color && clear_depth && clear_stencil) {
+		sfbd->unknown3 |= 0x00040000;
+	} else {
+		sfbd->unknown3 |= 0x10000000;
+
+		if (clear_stencil)
+			sfbd->unknown3 |= 0x80000000;
+	}
 }
 
 /* nullForVertex */

@@ -380,7 +380,7 @@ void main(void) {
     };
 
     trans_fbd_dimensions(&fbd_3, 400, 240);
-    trans_fbd_clear(&fbd_3, NULL, true, false, false, 0.8, 1.0, 0.9, 1.0, 0.0);
+    trans_fbd_clear(&fbd_3, NULL, true, false, false, 0.8, 1.0, 0.9, 1.0, 0.0, 0);
     
     mali_ptr fbd_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &fbd_3, sizeof(fbd_3), false);
 

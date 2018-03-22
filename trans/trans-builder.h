@@ -23,7 +23,7 @@ void trans_fbd_clear(
 		struct mali_tentative_sfbd *sfbd,
 		mali_ptr depth_stencil_buffer, 
 		bool clear_color, bool clear_depth, bool clear_stencil, 
-		float r, float g, float b, float a, float depth);
+		float r, float g, float b, float a, float depth, u32 stencil);
 
 struct nullForVertex trans_nfv_default(int width, int height);
 
