@@ -38,6 +38,17 @@ static const struct panwrap_flag_info gl_enable_flag_info[] = {
 };
 #undef FLAG_INFO
 
+#define FLAG_INFO(flag) { MALI_CLEAR_##flag, "MALI_CLEAR_" #flag }
+static const struct panwrap_flag_info clear_flag_info[] = {
+	FLAG_INFO(FAST),
+	FLAG_INFO(SLOW),
+	FLAG_INFO(SLOW_STENCIL),
+	{}
+};
+#undef FLAG_INFO
+
+
+
 extern char* replace_fragment;
 extern char* replace_vertex;
 
@@ -123,12 +134,18 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("flags = 0x%" PRIx32, s->flags);
 	panwrap_prop("heap_free_address = 0x%" PRIx64, s->heap_free_address);
 	panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
-	panwrap_prop("unknown3 = 0x%" PRIx32, s->unknown3);
 
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
 	panwrap_property_u32_list("weights", s->weights, MALI_FBD_HIERARCHY_WEIGHTS);
+
+	/* Earlier in the actual commandstream -- right before width -- but we
+	 * delay to flow nicer */
+
+	panwrap_log(".clear_flags = ");
+	panwrap_log_decoded_flags(clear_flag_info, s->clear_flags);
+	panwrap_log_cont(",\n");
 
 	if (s->depth_buffer | s->depth_buffer_enable) {
 		panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);

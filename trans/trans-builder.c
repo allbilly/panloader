@@ -77,16 +77,17 @@ trans_fbd_clear(
 		sfbd->clear_stencil = stencil;
 	}
 
-	sfbd->unknown3 = 0x00101100;
+	/* XXX: What do these flags mean? */
+	sfbd->clear_flags = 0x00101100;
 
 	/* Fast path? */
 	if (clear_color && clear_depth && clear_stencil) {
-		sfbd->unknown3 |= 0x00040000;
+		sfbd->clear_flags |= MALI_CLEAR_FAST;
 	} else {
-		sfbd->unknown3 |= 0x10000000;
+		sfbd->clear_flags |= MALI_CLEAR_SLOW;
 
 		if (clear_stencil)
-			sfbd->unknown3 |= 0x80000000;
+			sfbd->clear_flags |= MALI_CLEAR_SLOW_STENCIL;
 	}
 }
 

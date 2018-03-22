@@ -342,6 +342,12 @@ struct mali_payload_fragment {
 
 /* (Single?) Framebuffer Descriptor */
 
+/* Fast/slow based on whether all three buffers are cleared at once */
+
+#define MALI_CLEAR_FAST         (1 << 18)
+#define MALI_CLEAR_SLOW         (1 << 28)
+#define MALI_CLEAR_SLOW_STENCIL (1 << 31)
+
 struct mali_tentative_sfbd {
 	u32 unknown1;
 	u32 flags;
@@ -350,7 +356,7 @@ struct mali_tentative_sfbd {
 	u64 heap_free_address;
 
 	u32 unknown2; // 0xB8..
-	u32 unknown3; // 0x10..
+	u32 clear_flags;
 	u32 zero2;
 
 	/* Purposeful off-by-one in these fields should be accounted for by the
