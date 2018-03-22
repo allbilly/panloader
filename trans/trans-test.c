@@ -140,6 +140,9 @@ void main(void) {
 
   if (memory_24 == MAP_FAILED) printf("Error mapping memory_24\n");
 
+  u64 depth_stencil_buffer;
+  pandev_standard_allocate(fd, 95, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &depth_stencil_buffer);
+
   for (int i = 0; i < 30; ++i) {
     struct mali_job_descriptor_header job_0 = {
       .job_type = JOB_TYPE_SET_VALUE,
@@ -379,7 +382,7 @@ void main(void) {
     };
 
     trans_fbd_dimensions(&fbd_3, 400, 240);
-    trans_fbd_clear(&fbd_3, NULL, true, false, false, 0.8, 1.0, 0.9, 1.0, 0.0, 0);
+    trans_fbd_clear(&fbd_3, depth_stencil_buffer, true, true, true, 0.8, 1.0, 0.9, 1.0, 1.0, 1);
     
     mali_ptr fbd_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &fbd_3, sizeof(fbd_3), false);
 
