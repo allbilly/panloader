@@ -38,19 +38,38 @@ uint8_t normalised_float_to_u8(float f) {
 }
 
 void
-trans_fbd_clear_color(struct mali_tentative_sfbd *sfbd, float r, float g, float b, float a)
+trans_fbd_clear(
+		struct mali_tentative_sfbd *sfbd,
+		mali_ptr depth_stencil_buffer, 
+		bool clear_color, bool clear_depth, bool clear_stencil, 
+		float r, float g, float b, float a, float depth)
 {
-	uint32_t clear_color =
+	uint32_t packed_color =
 		(normalised_float_to_u8(a) << 24) |
 		(normalised_float_to_u8(b) << 16) |
 		(normalised_float_to_u8(g) <<  8) |
 		(normalised_float_to_u8(r) <<  0);
 
-	/* Field duplicated 4x for unknown reasons*/
-	sfbd->clear_color_1 = clear_color;
-	sfbd->clear_color_2 = clear_color;
-	sfbd->clear_color_3 = clear_color;
-	sfbd->clear_color_4 = clear_color;
+	/* Fields duplicated 4x for unknown reasons */
+
+	sfbd->clear_color_1 = packed_color;
+	sfbd->clear_color_2 = packed_color;
+	sfbd->clear_color_3 = packed_color;
+	sfbd->clear_color_4 = packed_color;
+
+	/* If depth not cleared, depth is 0.0 anyway, so... */
+
+	sfbd->clear_depth_1 = depth;
+	sfbd->clear_depth_2 = depth;
+	sfbd->clear_depth_3 = depth;
+	sfbd->clear_depth_4 = depth;
+
+	if (clear_depth) {
+		sfbd->depth_buffer = depth_stencil_buffer;
+		sfbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+	}
+
+	/* TODO: Stencil clear */
 }
 
 /* nullForVertex */
