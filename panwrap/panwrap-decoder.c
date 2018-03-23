@@ -400,8 +400,8 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 			const char *func_str = panwrap_stencil_func_name(func);
 
-			panwrap_prop("stencil_0 = MAKE_STENCIL_TEST(%s, %d, %d)", func_str, mask, ref);
-			panwrap_prop("stencil_1 = MAKE_STENCIL_TEST(%s, %d, %d)", func_str, mask, ref);
+			panwrap_prop("stencil_0 = MAKE_STENCIL_TEST(%s, 0x%02X, %d)", func_str, mask, ref);
+			panwrap_prop("stencil_1 = MAKE_STENCIL_TEST(%s, 0x%02X, %d)", func_str, mask, ref);
 		}
 
 		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
