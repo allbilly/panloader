@@ -124,8 +124,8 @@ struct mali_shader_meta {
 
 	/* Like clear_color, these fields appear to always be duplicated */
 
-	u32 stencil_0;
-	u32 stencil_1;
+	u32 stencil_front;
+	u32 stencil_back;
 
 	u32 unknown2_7;
 	u32 unknown2_8;
