@@ -47,7 +47,13 @@ static const struct panwrap_flag_info clear_flag_info[] = {
 };
 #undef FLAG_INFO
 
-
+#define FLAG_INFO(flag) { MALI_##flag, "MALI_" #flag }
+static const struct panwrap_flag_info u3_flag_info[] = {
+	FLAG_INFO(CAN_DISCARD),
+	FLAG_INFO(HAS_BLEND_SHADER),
+	{}
+};
+#undef FLAG_INFO
 
 extern char* replace_fragment;
 extern char* replace_vertex;
@@ -328,7 +334,10 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_prop("unknown2_1 = 0x%" PRIx32, s->unknown2_1);
 		panwrap_prop("unknown2_2 = 0x%" PRIx32, s->unknown2_2);
 
-		panwrap_prop("unknown2_3 = %s0x%" PRIx32, s->unknown2_3 & MALI_CAN_DISCARD ? "MALI_CAN_DISCARD | " : "", s->unknown2_3 & ~MALI_CAN_DISCARD);
+
+		panwrap_log(".unknown2_3 = ");
+		panwrap_log_decoded_flags(u3_flag_info, s->unknown2_3);
+		panwrap_log_cont(",\n");
 
 		panwrap_prop("unknown2_4 = 0x%" PRIx32, s->unknown2_4);
 		panwrap_prop("unknown2_5 = 0x%" PRIx32, s->unknown2_5);

@@ -62,8 +62,9 @@ enum mali_gl_mode {
 	: (field == 0) ? "0" \
 	: "0 /* XXX: Unknown, check hexdump */"
 
-/* Flag applies to unknown2_3? */
+/* Flags apply to unknown2_3? */
 #define MALI_CAN_DISCARD (1 << 21)
+#define MALI_HAS_BLEND_SHADER (1 << 22)
 
 struct mali_shader_meta {
 	mali_ptr shader;
