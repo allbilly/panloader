@@ -46,8 +46,8 @@ enum mali_gl_mode {
 	MALI_GL_TRIANGLE_FAN   = 0xC,
 };
 
-/* TODO: Where are the other values? Goes with gl_enables */
-#define MALI_GL_CULL_FACE 0x80
+#define MALI_GL_CULL_FACE_BACK  0x80
+#define MALI_GL_CULL_FACE_FRONT 0x40
 
 #define MALI_GL_FRONT_FACE(v) (v << 5)
 #define MALI_GL_CCW (0)
@@ -61,6 +61,36 @@ enum mali_gl_mode {
 	? "MALI_DEPTH_STENCIL_ENABLE" \
 	: (field == 0) ? "0" \
 	: "0 /* XXX: Unknown, check hexdump */"
+
+/* Flags apply to unknown2_3? */
+#define MALI_HAS_MSAA		(1 << 16)
+#define MALI_CAN_DISCARD 	(1 << 21)
+#define MALI_HAS_BLEND_SHADER 	(1 << 22)
+
+/* Next flags to unknown4 */
+#define MALI_NO_MSAA		(1 << 30)
+#define MALI_STENCIL_TEST       (1 << 16)
+
+/* These are packed, but also duplicated so it's better to construct like this.
+ * func should be a value from mali_stencil_func, corresponding to the
+ * according OpenGL stencil functions.
+ *
+ * Applies to stencil_0 and stencil_1
+ */
+
+#define MAKE_STENCIL_TEST(func, mask, ref) \
+	(func << 16) | (mask << 8) | (ref << 0)
+
+enum mali_stencil_func {
+	MALI_STENCIL_NEVER    = 0,
+	MALI_STENCIL_LESS     = 1,
+	MALI_STENCIL_EQUAL    = 2,
+	MALI_STENCIL_LEQUAL   = 3,
+	MALI_STENCIL_GREATER  = 4,
+	MALI_STENCIL_NOTEQUAL = 5,
+	MALI_STENCIL_GEQUAL   = 6,
+	MALI_STENCIL_ALWAYS   = 7
+};
 
 struct mali_shader_meta {
 	mali_ptr shader;
@@ -81,17 +111,33 @@ struct mali_shader_meta {
 	unsigned uniform_count : 5;
 	unsigned unknown2 : 6;
 
-	/* TODO: Is this a different data structure I don't yet know about? */
-	u32 unknown2_0;
-	u32 unknown2_1;
+	/* Depth factor is exactly as passed to glDepthOffset. Depth units is
+	 * equal to the value passed to glDeptOhffset + 1.0f (use
+	 * MALI_NEGATIVE) */
+
+	float depth_units;
+	float depth_factor;
+
 	u32 unknown2_2;
 	u32 unknown2_3;
 	u32 unknown2_4;
-	u32 unknown2_5;
-	u32 unknown2_6;
+
+	/* Like clear_color, these fields appear to always be duplicated */
+
+	u32 stencil_0;
+	u32 stencil_1;
+
 	u32 unknown2_7;
 	u32 unknown2_8;
-	u32 unknown2_9;
+
+	/* Check for MALI_HAS_BLEND_SHADER to decide how to interpret */
+
+	union {
+		mali_ptr blend_shader;
+
+		/* Exact format of this is not known yet */
+		u64 blend_equation;
+	};
 } __attribute__((packed));
 
 /* This only concerns hardware jobs */
@@ -165,7 +211,7 @@ struct mali_payload_vertex_tiler {
 	u32 index_count;
 
 	/* No hidden structure; literally just a pointer to an array of
-	 * uint32_t indeices. Thanks, guys, for not making my life insane for
+	 * uint32_t indices. Thanks, guys, for not making my life insane for
 	 * once! NULL for non-indexed draws. */
 
 	uintptr_t indices;
@@ -194,9 +240,9 @@ struct mali_payload_vertex_tiler {
 	uintptr_t attribute_meta; /* attribute_meta[] */
 	uintptr_t varyings; /* struct attr */
 	uintptr_t unknown6; /* pointer */
-	uintptr_t nullForVertex;
+	uintptr_t viewport;
 	u32 zero6;
-	u64 fbd;
+	mali_ptr framebuffer;
 } __attribute__((packed));
 //ASSERT_SIZEOF_TYPE(struct mali_payload_vertex_tiler, 256, 256);
 
@@ -210,6 +256,10 @@ struct mali_payload_vertex_tiler {
  * are strictly positive generally need this adjustment. */
 
 #define MALI_POSITIVE(dim) (dim - 1)
+
+/* Opposite of MALI_POSITIVE, found in the depth_units field */
+
+#define MALI_NEGATIVE(dim) (dim + 1)
 
 struct mali_texture_descriptor {
 	uint16_t width;
@@ -258,23 +308,19 @@ struct mali_sampler_descriptor {
 	uint32_t unknown2;
 } __attribute__((packed));
 
-/* TODO: What is this? In practice, it looks like { -inf, -inf, inf, inf, 0.0,
- * 1.0, }, followed by a hex thingy, and then zeroes, which suggests some kind
- * of bounds, perhaps mapping coordinate systems. But why only for tiler jobs?
+/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf, 0.0,
+ * 1.0 }
  *
- * Might the two combine together into a single u64?
- *
- * width and height fields are equal to those in the associated framebuffer
- * descriptor, for some reason.
+ * viewport0/viewport1 form the arguments to glViewport. viewport1 is modified
+ * by MALI_POSITIVE; viewport0 is as-is.
  */
 
-struct nullForVertex {
+struct mali_viewport {
 	float floats[6];
-	u32 zero0;
 
-	u16 width;
-	u16 height;
-};
+	u16 viewport0[2];
+	u16 viewport1[2];
+} __attribute__((packed));
 
 /* TODO: I have no idea what this could possibly be, whatsoever. */
 
@@ -334,15 +380,28 @@ struct mali_payload_fragment {
 	 * 0xF0000000 or 0x0000F000. If it's 0xF000F000, feel free to just
 	 * remove this comment
 	 */
-	u32 _min_tile_coord;
-	u32 _max_tile_coord;
-	u64 fbd;
+	u32 min_tile_coord;
+	u32 max_tile_coord;
+	mali_ptr framebuffer;
 } __attribute__((packed));
 //ASSERT_SIZEOF_TYPE(struct mali_payload_fragment, 12, 16);
 
 /* (Single?) Framebuffer Descriptor */
 
-struct mali_tentative_sfbd {
+/* Flags apply to unknown2. With just MSAA_A and MSAA_B, the framebuffer is
+ * configured for 4x. With MSAA_8, it is configured for 8x. */
+
+#define MALI_FRAMEBUFFER_MSAA_8 (1 << 3)
+#define MALI_FRAMEBUFFER_MSAA_A (1 << 4)
+#define MALI_FRAMEBUFFER_MSAA_B (1 << 23)
+
+/* Fast/slow based on whether all three buffers are cleared at once */
+
+#define MALI_CLEAR_FAST         (1 << 18)
+#define MALI_CLEAR_SLOW         (1 << 28)
+#define MALI_CLEAR_SLOW_STENCIL (1 << 31)
+
+struct mali_single_framebuffer {
 	u32 unknown1;
 	u32 flags;
 	u64 unknown_address_0;
@@ -350,7 +409,7 @@ struct mali_tentative_sfbd {
 	u64 heap_free_address;
 
 	u32 unknown2; // 0xB8..
-	u32 unknown3; // 0x10..
+	u32 clear_flags;
 	u32 zero2;
 
 	/* Purposeful off-by-one in these fields should be accounted for by the

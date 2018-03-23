@@ -186,65 +186,6 @@ pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out)
 	return pandev_general_allocate(fd, va_pages, va_pages, 0, flags, out);
 }
 
-int
-pandev_query_mem(int fd, mali_ptr addr, enum mali_ioctl_mem_query_type attr,
-		 u64 *out)
-{
-	struct mali_ioctl_mem_query args;
-	int rc;
-
-	args.gpu_addr = addr;
-	args.query = attr;
-
-	rc = pandev_ioctl(fd, MALI_IOCTL_MEM_QUERY, &args);
-	if (rc)
-		return rc;
-
-	*out = args.value;
-	return 0;
-}
-
-#define ATOM_QUEUE_SIZE 16
-
-struct mali_jd_atom_v2 pandev_atom_queue[ATOM_QUEUE_SIZE];
-int pandev_atom_queue_count = 0;
-
-/**
- * Submit the queued jobs to the GPU, clearing the queue. Should be called
- * explicitly, although pandev_submit_job may call it itself to flush the queue
- */
-
-static int
-pandev_flush_jobs(int fd)
-{
-	struct mali_ioctl_job_submit submit = {
-		.addr = pandev_atom_queue,
-		.nr_atoms = pandev_atom_queue_count,
-		.stride = sizeof(struct mali_jd_atom_v2)
-	};
-
-	pandev_atom_queue_count = 0;
-
-	return pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &submit);
-}
-
-/**
- * Submit a job to the job queue, flushing the queue if necessary. Unless the
- * queue is full, this routine does NOT do any I/O. Once jobs are queued
- * appropriately, pandev_flush_jobs must be called explicitly.
- */
-
-static int
-pandev_submit_job(int fd, struct mali_jd_atom_v2 atom)
-{
-	memcpy(&pandev_atom_queue[pandev_atom_queue_count++], &atom, sizeof(atom));
-
-	if(pandev_atom_queue_count == ATOM_QUEUE_SIZE)
-		return pandev_flush_jobs(fd);
-
-	return 0;
-}
-
 /**
  * Sync data to/from the GPU explicitly.
  * CPU is a pointer to the CPU-side buffer (CPU address space).
@@ -283,69 +224,6 @@ pandev_malloc(int fd, size_t sz)
 		return NULL;
 
 	return (u8*) (uintptr_t) va;
-}
-
-static void
-pandev_fragment_job(int fd)
-{
-	void* packet = pandev_malloc(fd, sizeof(struct mali_job_descriptor_header)
-			+ sizeof(struct mali_payload_fragment));
-
-	struct mali_job_descriptor_header header = {
-		.exception_status = JOB_NOT_STARTED,
-		.job_descriptor_size = JOB_32_BIT, /* TODO: Bifrost compatibility */
-		.job_type = JOB_TYPE_FRAGMENT,
-		.job_index = 1, /* TODO: Allocate these correctly */
-	};
-
-	u64 fbd_meta = MALI_MFBD;
-
-	struct mali_payload_fragment payload = {
-		._min_tile_coord = MAKE_TILE_COORD(0, 0, 0),
-		._max_tile_coord = MAKE_TILE_COORD(29, 45, 0),
-		.fbd = fbd_meta
-	};
-
-	memcpy(packet, &header, sizeof(header));
-	memcpy(packet + sizeof(header), &payload, sizeof(payload));
-
-	struct mali_jd_dependency no_dependency = {
-		.atom_id = 0,
-		.dependency_type = MALI_JD_DEP_TYPE_INVALID
-	};
-
-	struct mali_jd_dependency depTiler = {
-		.atom_id = 0, /* TODO: Handle dependencies correctly */
-		.dependency_type = MALI_JD_DEP_TYPE_DATA
-	};
-
-	/*
-	uint64_t* resource = calloc(sizeof(u64), 1);
-	resource[0] = framebuffer | MALI_EXT_RES_ACCESS_EXCLUSIVE;
-	*/
-
-	struct mali_jd_atom_v2 job = {
-		.jc = (uint32_t) packet,
-
-		//.ext_res_list = (struct mali_external_resource*) resource /* TODO */,
-		//.nr_ext_res = 1,
-		
-		.ext_res_list = NULL /* TODO */,
-		.nr_ext_res = 0,
-
-
-		.core_req = MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_FS,
-
-		//.atom_number = ++atom_count,
-		.atom_number = 0, /* TODO */
-
-
-		.prio = MALI_JD_PRIO_MEDIUM,
-		.device_nr = 0,
-		.pre_dep = { depTiler, no_dependency }
-	};
-
-	pandev_submit_job(fd, job);
 }
 
 /**
@@ -423,15 +301,6 @@ pandev_open()
 	rc = pandev_dump_gpu_properties(fd);
 	if (rc)
 		return rc;
-
-	pandev_fragment_job(fd);
-	pandev_flush_jobs(fd);
-
-	int stream_fd;
-
-	rc = pandev_create_stream(fd, "insert-queer-pun-here", &stream_fd);
-	if (rc)
-		return 0; /* This breaks, we know that, just not why */
 
 	return fd;
 }
