@@ -89,9 +89,13 @@ struct mali_shader_meta {
 	unsigned uniform_count : 5;
 	unsigned unknown2 : 6;
 
-	/* TODO: Is this a different data structure I don't yet know about? */
-	u32 unknown2_0;
-	u32 unknown2_1;
+	/* Depth factor is exactly as passed to glDepthOffset. Depth units is
+	 * equal to the value passed to glDeptOhffset + 1.0f (use
+	 * MALI_NEGATIVE) */
+
+	float depth_units;
+	float depth_factor;
+
 	u32 unknown2_2;
 	u32 unknown2_3;
 	u32 unknown2_4;
@@ -226,6 +230,10 @@ struct mali_payload_vertex_tiler {
  * are strictly positive generally need this adjustment. */
 
 #define MALI_POSITIVE(dim) (dim - 1)
+
+/* Opposite of MALI_POSITIVE, found in the depth_units field */
+
+#define MALI_NEGATIVE(dim) (dim + 1)
 
 struct mali_texture_descriptor {
 	uint16_t width;

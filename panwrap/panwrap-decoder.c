@@ -354,13 +354,14 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		varying_count = s->varying_count;
 		uniform_count = s->uniform_count; 
 
-		/* WTF? All zero for vertex shaders, block of undigested hex
-		 * for fragment shaders. Let's figure it out, girls :) */
+		/* WTF? All zero for vertex shaders; block of assorted, largely
+		 * unknown fields for fragment shaders. Let's figure it out,
+		 * girls :) */
 
-		panwrap_prop("unknown2_0 = 0x%" PRIx32, s->unknown2_0);
-		panwrap_prop("unknown2_1 = 0x%" PRIx32, s->unknown2_1);
-		panwrap_prop("unknown2_2 = 0x%" PRIx32, s->unknown2_2);
-
+		if (s->depth_units || s->depth_factor) {
+			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", s->depth_units - 1.0f);
+			panwrap_prop("depth_factor = %f", s->depth_factor);
+		}
 
 		panwrap_log(".unknown2_3 = ");
 		panwrap_log_decoded_flags(u3_flag_info, s->unknown2_3);
