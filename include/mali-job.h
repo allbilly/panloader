@@ -104,7 +104,9 @@ struct mali_shader_meta {
 
 	union {
 		mali_ptr blend_shader;
-		u64 unknown2_9;
+
+		/* Exact format of this is not known yet */
+		u64 blend_equation;
 	};
 } __attribute__((packed));
 

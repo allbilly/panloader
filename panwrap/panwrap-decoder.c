@@ -366,7 +366,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
 			panwrap_replay_shader_address("blend_shader", s->blend_shader);
 		} else {
-			panwrap_prop("unknown2_9 = 0x%" PRIx64, s->unknown2_9);
+			panwrap_prop("blend_equation = 0x%" PRIx64, s->blend_equation);
 		}
 
 		panwrap_indent--;
