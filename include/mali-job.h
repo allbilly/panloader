@@ -354,6 +354,13 @@ struct mali_payload_fragment {
 
 /* (Single?) Framebuffer Descriptor */
 
+/* Flags apply to unknown2. With just MSAA_A and MSAA_B, the framebuffer is
+ * configured for 4x. With MSAA_8, it is configured for 8x. */
+
+#define MALI_FRAMEBUFFER_MSAA_8 (1 << 3)
+#define MALI_FRAMEBUFFER_MSAA_A (1 << 4)
+#define MALI_FRAMEBUFFER_MSAA_B (1 << 23)
+
 /* Fast/slow based on whether all three buffers are cleared at once */
 
 #define MALI_CLEAR_FAST         (1 << 18)

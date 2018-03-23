@@ -370,7 +370,7 @@ void main(void) {
       .unknown1 = 0x0,
       .flags = 0x1f,
       .heap_free_address = 0x0,
-      .unknown2 = 0xb84e0281 | 0x10 | (1 << 23),
+      .unknown2 = 0xb84e0281 | MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B,
       .weights = { 0x0, 0x0, 0x0, 0x0, 0x20c75c0, 0x1, 0xfffff9c0, 0x0, },
       .unknown_address_0 = alloc_gpu_va_11 + 0,
       .unknown_address_1 = alloc_gpu_va_11 + 24576,
