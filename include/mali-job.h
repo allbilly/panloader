@@ -99,7 +99,13 @@ struct mali_shader_meta {
 	u32 unknown2_6;
 	u32 unknown2_7;
 	u32 unknown2_8;
-	u32 unknown2_9;
+
+	/* Check for MALI_HAS_BLEND_SHADER to decide how to interpret */
+
+	union {
+		mali_ptr blend_shader;
+		u64 unknown2_9;
+	};
 } __attribute__((packed));
 
 /* This only concerns hardware jobs */
