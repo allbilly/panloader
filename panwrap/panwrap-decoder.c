@@ -143,12 +143,12 @@ static void
 panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 {
 	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
-	const struct mali_tentative_sfbd *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
+	const struct mali_single_framebuffer *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
 
 	/* FBDs are frequently duplicated, so watch for this */
-	if (panwrap_deduplicate(mem, gpu_va, "fbd", job_no)) return;
+	if (panwrap_deduplicate(mem, gpu_va, "framebuffer", job_no)) return;
 
-	panwrap_log("struct mali_tentative_sfbd fbd_%d = {\n", job_no);
+	panwrap_log("struct mali_single_framebuffer framebuffer_%d = {\n", job_no);
 	panwrap_indent++;
 
 	panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
@@ -222,7 +222,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	if (zero_sum_pun)
 		panwrap_msg("Zero sum tripped (%d), replay may be wrong\n", zero_sum_pun);
 
-	TOUCH(mem, (mali_ptr) gpu_va, *s, "fbd", job_no, true);
+	TOUCH(mem, (mali_ptr) gpu_va, *s, "framebuffer", job_no, true);
 }
 
 void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
@@ -325,7 +325,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	mali_ptr shader_meta_ptr = (u64) (uintptr_t) (v->_shader_upper << 4);
 
 	/* TODO: Isn't this an -M-FBD? What's the difference? */
-	panwrap_replay_sfbd((u64) (uintptr_t) v->fbd, job_no);
+	panwrap_replay_sfbd((u64) (uintptr_t) v->framebuffer, job_no);
 
 	int varying_count, attribute_count, uniform_count;
 
@@ -688,7 +688,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	DYN_MEMORY_PROP(v, job_no, varyings); 
 	//DYN_MEMORY_PROP(v, job_no, unknown6);
 	DYN_MEMORY_PROP(v, job_no, viewport);
-	DYN_MEMORY_PROP(v, job_no, fbd);
+	DYN_MEMORY_PROP(v, job_no, framebuffer);
 
 	MEMORY_PROP(v, unknown0);
 
@@ -711,7 +711,7 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 
 	bool fbd_dumped = false;
 
-	if ((s->fbd & FBD_TYPE) == MALI_SFBD) {
+	if ((s->framebuffer & FBD_TYPE) == MALI_SFBD) {
 		/* Only SFBDs are understood, not MFBDs. We're speculating,
 		 * based on the versioning, kernel code, etc, that the
 		 * difference is between Single FrameBuffer Descriptor and
@@ -720,11 +720,11 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 		 * including Gxx). In any event, there's some field shuffling
 		 * that we haven't looked into yet. */
 
-		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
+		panwrap_replay_sfbd(s->framebuffer & FBD_MASK, job_no);
 		fbd_dumped = true;
 	}
 
-	uintptr_t p = (uintptr_t) s->fbd & FBD_MASK;
+	uintptr_t p = (uintptr_t) s->framebuffer & FBD_MASK;
 
 	panwrap_log("struct mali_payload_fragment payload_%d = {\n", job_no);
 	panwrap_indent++;
@@ -748,12 +748,12 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 	/* If the FBD was just decoded, we can refer to it by pointer. If not,
 	 * we have to fallback on offsets. */
 
-	const char *fbd_type = s->fbd & MALI_MFBD ? "MALI_MFBD" : "MALI_SFBD";
+	const char *fbd_type = s->framebuffer & MALI_MFBD ? "MALI_MFBD" : "MALI_SFBD";
 
 	if (fbd_dumped)
-		panwrap_prop("fbd = fbd_%d_p | %s", job_no, fbd_type);
+		panwrap_prop("framebuffer = framebuffer_%d_p | %s", job_no, fbd_type);
 	else
-		panwrap_prop("fbd = %s | %s", pointer_as_memory_reference(p), fbd_type);
+		panwrap_prop("framebuffer = %s | %s", pointer_as_memory_reference(p), fbd_type);
 
 	panwrap_indent--;
 	panwrap_log("};\n");

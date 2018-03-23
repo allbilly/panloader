@@ -212,7 +212,7 @@ struct mali_payload_vertex_tiler {
 	uintptr_t unknown6; /* pointer */
 	uintptr_t viewport;
 	u32 zero6;
-	u64 fbd;
+	mali_ptr framebuffer;
 } __attribute__((packed));
 //ASSERT_SIZEOF_TYPE(struct mali_payload_vertex_tiler, 256, 256);
 
@@ -348,7 +348,7 @@ struct mali_payload_fragment {
 	 */
 	u32 _min_tile_coord;
 	u32 _max_tile_coord;
-	u64 fbd;
+	mali_ptr framebuffer;
 } __attribute__((packed));
 //ASSERT_SIZEOF_TYPE(struct mali_payload_fragment, 12, 16);
 
@@ -367,7 +367,7 @@ struct mali_payload_fragment {
 #define MALI_CLEAR_SLOW         (1 << 28)
 #define MALI_CLEAR_SLOW_STENCIL (1 << 31)
 
-struct mali_tentative_sfbd {
+struct mali_single_framebuffer {
 	u32 unknown1;
 	u32 flags;
 	u64 unknown_address_0;

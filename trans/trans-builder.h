@@ -17,10 +17,10 @@
 
 #include "pandev.h"
 
-void trans_fbd_dimensions(struct mali_tentative_sfbd *sfbd, int width, int height);
+void trans_framebuffer_dimensions(struct mali_single_framebuffer *sfbd, int width, int height);
 
-void trans_fbd_clear(
-		struct mali_tentative_sfbd *sfbd,
+void trans_framebuffer_clear(
+		struct mali_single_framebuffer *sfbd,
 		mali_ptr depth_stencil_buffer, 
 		bool clear_color, bool clear_depth, bool clear_stencil, 
 		float r, float g, float b, float a, float depth, u32 stencil);

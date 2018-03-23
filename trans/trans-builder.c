@@ -24,7 +24,7 @@
 /* Set dimensions of the framebuffer */
 
 void
-trans_fbd_dimensions(struct mali_tentative_sfbd *sfbd, int width, int height)
+trans_framebuffer_dimensions(struct mali_single_framebuffer *sfbd, int width, int height)
 {
 	sfbd->width = MALI_POSITIVE(width);
 	sfbd->height = MALI_POSITIVE(height);
@@ -38,8 +38,8 @@ uint8_t normalised_float_to_u8(float f) {
 }
 
 void
-trans_fbd_clear(
-		struct mali_tentative_sfbd *sfbd,
+trans_framebuffer_clear(
+		struct mali_single_framebuffer *sfbd,
 		mali_ptr depth_stencil_buffer, 
 		bool clear_color, bool clear_depth, bool clear_stencil, 
 		float r, float g, float b, float a, float depth, u32 stencil)
@@ -148,7 +148,7 @@ trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type t
 	struct mali_payload_fragment ret = {
 		._min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
 		._max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(width, height, 0),
-		.fbd = fbd | type,
+		.framebuffer = fbd | type,
 	};
 
 	return ret;

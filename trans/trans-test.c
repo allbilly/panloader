@@ -164,7 +164,7 @@ void main(void) {
       .job_index = 1,
       .job_dependency_index_1 = 3,
     };
-    struct mali_tentative_sfbd fbd_1 = {
+    struct mali_single_framebuffer framebuffer_1 = {
       .unknown1 = 0x0,
       .flags = 0x1f,
       .heap_free_address = 0x0,
@@ -180,9 +180,9 @@ void main(void) {
       .unknown_address_4 = 0x10a127000,
     };
 
-    trans_fbd_dimensions(&fbd_1, 400, 240);
+    trans_framebuffer_dimensions(&framebuffer_1, 400, 240);
     
-    mali_ptr fbd_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &fbd_1, sizeof(fbd_1), false);
+    mali_ptr framebuffer_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &framebuffer_1, sizeof(framebuffer_1), false);
 
     struct mali_shader_meta shader_meta_1 = {
       .shader = (alloc_gpu_va_12 + 960) | 5,
@@ -281,7 +281,7 @@ void main(void) {
       .attributes = attributes_1_p,
       .attribute_meta = attribute_meta_1_p,
       .varyings = varyings_1_p,
-      .fbd = fbd_1_p,
+      .framebuffer = framebuffer_1_p,
       .unknown0 = 0x0,
       ._shader_upper = (shader_meta_1_p) >> 4,
       .flags = 0,
@@ -301,7 +301,7 @@ void main(void) {
       .unknown_flags = 1,
       .job_dependency_index_1 = 1,
     };
-    mali_ptr fbd_2_p = fbd_1_p;
+    mali_ptr framebuffer_2_p = framebuffer_1_p;
     struct mali_shader_meta shader_meta_2 = {
       .shader = (alloc_gpu_va_12 + 1280) | 5,
       .attribute_count = 0,
@@ -346,7 +346,7 @@ void main(void) {
       .gl_enables = 0x45,
       .varyings = varyings_2_p,
       .viewport = viewport_2_p,
-      .fbd = fbd_2_p,
+      .framebuffer = framebuffer_2_p,
       .unknown0 = alloc_gpu_va_20 + 64,
       ._shader_upper = (shader_meta_2_p) >> 4,
       .flags = 0,
@@ -366,7 +366,7 @@ void main(void) {
       .job_type = JOB_TYPE_FRAGMENT,
       .job_index = 1,
     };
-    struct mali_tentative_sfbd fbd_3 = {
+    struct mali_single_framebuffer framebuffer_3 = {
       .unknown1 = 0x0,
       .flags = 0x1f,
       .heap_free_address = 0x0,
@@ -381,12 +381,12 @@ void main(void) {
       .unknown_address_4 = 0x10a127000,
     };
 
-    trans_fbd_dimensions(&fbd_3, 400, 240);
-    trans_fbd_clear(&fbd_3, depth_stencil_buffer, true, true, true, 0.8, 1.0, 0.9, 1.0, 1.0, 1);
+    trans_framebuffer_dimensions(&framebuffer_3, 400, 240);
+    trans_framebuffer_clear(&framebuffer_3, depth_stencil_buffer, true, true, true, 0.8, 1.0, 0.9, 1.0, 1.0, 1);
     
-    mali_ptr fbd_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &fbd_3, sizeof(fbd_3), false);
+    mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &framebuffer_3, sizeof(framebuffer_3), false);
 
-    struct mali_payload_fragment payload_3 = trans_fragment_payload(400, 240, fbd_3_p, MALI_SFBD);
+    struct mali_payload_fragment payload_3 = trans_fragment_payload(400, 240, framebuffer_3_p, MALI_SFBD);
 
     mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
     mali_ptr payload_3_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_3, sizeof(payload_3));
