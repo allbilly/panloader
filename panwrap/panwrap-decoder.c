@@ -95,14 +95,26 @@ static inline char *panwrap_decode_fbd_type(enum mali_fbd_type type)
 	else return "WTF!?";
 }
 
-static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
+static bool
+panwrap_deduplicate(struct panwrap_mapped_memory *mem, uint64_t gpu_va, const char *name, int number)
+{
+	if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) {
+		/* XXX: Is this correct? */
+		panwrap_log("mali_ptr %s_%d_p = %s_%d_p;\n", name, number, name, number - 1);
+		return true;
+	}
+
+	return false;
+}
+
+static void
+panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 {
 	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
 	const struct mali_tentative_sfbd *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
 
 	/* FBDs are frequently duplicated, so watch for this */
-	/* TODO: Re-enable FBD deduplication */
-	//if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) return;
+	if (panwrap_deduplicate(mem, gpu_va, "fbd", job_no)) return;
 
 	panwrap_log("struct mali_tentative_sfbd fbd_%d = {\n", job_no);
 	panwrap_indent++;
@@ -118,23 +130,33 @@ static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 
 	panwrap_property_u32_list("weights", s->weights, MALI_FBD_HIERARCHY_WEIGHTS);
 
-	panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);
-	panwrap_prop("depth_buffer_enable = %s", DS_ENABLE(s->depth_buffer_enable));
+	if (s->depth_buffer | s->depth_buffer_enable) {
+		panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		panwrap_prop("depth_buffer_enable = %s", DS_ENABLE(s->depth_buffer_enable));
+	}
 
-	panwrap_prop("stencil_buffer = " MALI_PTR_FMT, s->depth_buffer);
-	panwrap_prop("stencil_buffer_enable = %s", DS_ENABLE(s->stencil_buffer_enable));
+	if (s->stencil_buffer | s->stencil_buffer_enable) {
+		panwrap_prop("stencil_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		panwrap_prop("stencil_buffer_enable = %s", DS_ENABLE(s->stencil_buffer_enable));
+	}
 
-	panwrap_prop("clear_color_1 = 0x%" PRIx32, s->clear_color_1);
-	panwrap_prop("clear_color_2 = 0x%" PRIx32, s->clear_color_2);
-	panwrap_prop("clear_color_3 = 0x%" PRIx32, s->clear_color_3);
-	panwrap_prop("clear_color_4 = 0x%" PRIx32, s->clear_color_4);
+	if (s->clear_color_1 | s->clear_color_2 | s->clear_color_3 | s->clear_color_4) {
+		panwrap_prop("clear_color_1 = 0x%" PRIx32, s->clear_color_1);
+		panwrap_prop("clear_color_2 = 0x%" PRIx32, s->clear_color_2);
+		panwrap_prop("clear_color_3 = 0x%" PRIx32, s->clear_color_3);
+		panwrap_prop("clear_color_4 = 0x%" PRIx32, s->clear_color_4);
+	}
 
-	panwrap_prop("clear_depth_1 = %f", s->clear_depth_1);
-	panwrap_prop("clear_depth_2 = %f", s->clear_depth_2);
-	panwrap_prop("clear_depth_3 = %f", s->clear_depth_3);
-	panwrap_prop("clear_depth_4 = %f", s->clear_depth_4);
+	if (s->clear_depth_1 != 0 || s->clear_depth_2 != 0 || s->clear_depth_3 != 0 || s->clear_depth_4 != 0) {
+		panwrap_prop("clear_depth_1 = %f", s->clear_depth_1);
+		panwrap_prop("clear_depth_2 = %f", s->clear_depth_2);
+		panwrap_prop("clear_depth_3 = %f", s->clear_depth_3);
+		panwrap_prop("clear_depth_4 = %f", s->clear_depth_4);
+	}
 
-	panwrap_prop("clear_stencil = 0x%x", s->clear_stencil);
+	if (s->clear_stencil) {
+		panwrap_prop("clear_stencil = 0x%x", s->clear_stencil);
+	}
 
 	MEMORY_PROP(s, unknown_address_0);
 	MEMORY_PROP(s, unknown_address_1);
@@ -159,19 +181,18 @@ static void panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	if (zero_sum_pun)
 		panwrap_msg("Zero sum tripped (%d), replay may be wrong\n", zero_sum_pun);
 
-	TOUCH(mem, (mali_ptr) gpu_va, *s, "fbd", job_no, false);
+	TOUCH(mem, (mali_ptr) gpu_va, *s, "fbd", job_no, true);
 }
 
 void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 			       mali_ptr addr, int job_no, int count, bool varying)
 {
-	/* Varyings in particlar get duplicated between parts of the job */
-	/* TODO: Deduplification */
-	//if (mem->touched[(addr - mem->gpu_va) / sizeof(uint32_t)]) return;
+	char *prefix = varying ? "varyings" : "attributes";
+
+	/* Varyings in particular get duplicated between parts of the job */
+	if (panwrap_deduplicate(mem, addr, prefix, job_no)) return;
 
 	struct mali_attr *attr = panwrap_fetch_gpu_mem(mem, addr, sizeof(struct mali_attr) * count); 
-
-	char *prefix = varying ? "varyings" : "attributes";
 
 	char base[128];
 	snprintf(base, sizeof(base), "%s_data_%d", prefix, job_no);
@@ -207,7 +228,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH_LEN(mem, raw_elements, attr[i].size, base, i, false);
+			TOUCH_LEN(mem, raw_elements, attr[i].size, base, i, true);
 		} else {
 			/* TODO: Allocate space for varyings dynamically? */
 
@@ -236,10 +257,11 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 	panwrap_indent--;
 	panwrap_log("};\n");
 
-	TOUCH_LEN(mem, addr, sizeof(*attr) * count, prefix, job_no, false);
+	TOUCH_LEN(mem, addr, sizeof(*attr) * count, prefix, job_no, true);
 }
 
-void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
+static int
+panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					const struct panwrap_mapped_memory *mem,
 					mali_ptr payload, int job_no)
 {
@@ -267,20 +289,20 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 		panwrap_prop("shader = (%s) | %d", a, (int) (s->shader & 15));
 		free(a);
 
-		if (s->zero)
-			panwrap_msg("XXX shader zero tripped");
+		if (s->zero1)
+			panwrap_msg("XXX shader zero tripped\n");
 
 		panwrap_prop("attribute_count = %" PRId16, s->attribute_count);
 		panwrap_prop("varying_count = %" PRId16, s->varying_count);
+		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
+		panwrap_prop("work_count = %" PRId16, s->work_count);
+		panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
+		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
 		/* Save for dumps */
 		attribute_count = s->attribute_count;
 		varying_count = s->varying_count;
-		uniform_count = (s->uniform_registers >> 20) & 0xFF;
-
-		/* Structure is still somewhat unknown, unfortunately */
-		int work_register_count = (s->uniform_registers >> 16) & 0xF;
-		panwrap_prop("uniform_registers = (%d << 20) | (%d << 16) | 0x%" PRIx32, uniform_count, work_register_count, s->uniform_registers & ~0x0FFF0000);
+		uniform_count = s->uniform_count; 
 
 		/* WTF? */
 		panwrap_prop("unknown2_0 = 0x%" PRIx32, s->unknown2_0);
@@ -375,7 +397,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	/* XXX: This entire block is such a hack... where are uniforms configured exactly? */
 
 	if (v->uniforms) {
-		int rows = uniform_count >> 1, width = 4;
+		int rows = uniform_count, width = 4;
 		size_t sz = rows * width * sizeof(float);
 
 		struct panwrap_mapped_memory *uniform_mem = panwrap_find_mapped_gpu_mem_containing(v->uniforms);
@@ -415,10 +437,10 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 			 * anything out */
 			
 			panwrap_log("u32 inner_unknown1_%d = 0; /* XXX */\n", job_no);
-			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, false);
+			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, true);
 
 			panwrap_log("u64 unknown1_%d = ((inner_unknown1_%d_p) << 8) | %d;\n", job_no, job_no, flags);
-			TOUCH(umem, v->unknown1, u64, "unknown1", job_no, false);
+			TOUCH(umem, v->unknown1, u64, "unknown1", job_no, true);
 		}
 	}
 
@@ -438,7 +460,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
+			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, true);
 		}
 	}
 
@@ -454,7 +476,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 			panwrap_log("uint64_t texture_trampoline_%d = %s;", job_no, a);
 			free(a);
 
-			TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, false);
+			TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
 			struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
@@ -541,7 +563,7 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	}
 
 
-	panwrap_log("struct mali_payload_vertex_tiler vertex_tiler_%d = {\n", job_no);
+	panwrap_log("struct mali_payload_vertex_tiler payload_%d = {\n", job_no);
 	panwrap_indent++;
 
 	panwrap_prop("line_width = %ff", v->line_width);
@@ -611,17 +633,32 @@ void panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header 
 	panwrap_indent--;
 	panwrap_log("};\n");
 
-	TOUCH(mem, payload, *v, "vertex_tiler", job_no, false);
+	return sizeof(*v);
 }
 
-static void panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
+static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 					mali_ptr payload, int job_no)
 {
 	const struct mali_payload_fragment *PANWRAP_PTR_VAR(s, mem, payload);
 
+	bool fbd_dumped = false;
+
+	if ((s->fbd & FBD_TYPE) == MALI_SFBD) {
+		/* Only SFBDs are understood, not MFBDs. We're speculating,
+		 * based on the versioning, kernel code, etc, that the
+		 * difference is between Single FrameBuffer Descriptor and
+		 * Multiple FrmaeBuffer Descriptor; the change apparently lines
+		 * up with multi-framebuffer support being added (T7xx onwards,
+		 * including Gxx). In any event, there's some field shuffling
+		 * that we haven't looked into yet. */
+
+		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
+		fbd_dumped = true;
+	}
+
 	uintptr_t p = (uintptr_t) s->fbd & FBD_MASK;
 
-	panwrap_log("struct mali_payload_fragment fragment_%d = {\n", job_no);
+	panwrap_log("struct mali_payload_fragment payload_%d = {\n", job_no);
 	panwrap_indent++;
 
 	if (s->zero)
@@ -640,13 +677,20 @@ static void panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 			(MALI_TILE_COORD_Y(s->_max_tile_coord) + 1) << MALI_TILE_SHIFT,
 			MALI_TILE_COORD_FLAGS(s->_max_tile_coord));
 
-	panwrap_prop("fbd = %s | MALI_%s", pointer_as_memory_reference(p), s->fbd & MALI_MFBD ? "MFBD" : "SFBD");
+	/* If the FBD was just decoded, we can refer to it by pointer. If not,
+	 * we have to fallback on offsets. */
+
+	const char *fbd_type = s->fbd & MALI_MFBD ? "MALI_MFBD" : "MALI_SFBD";
+
+	if (fbd_dumped)
+		panwrap_prop("fbd = fbd_%d_p | %s", job_no, fbd_type);
+	else
+		panwrap_prop("fbd = %s | %s", pointer_as_memory_reference(p), fbd_type);
+
 	panwrap_indent--;
 	panwrap_log("};\n");
-	TOUCH(mem, payload, *s, "fragment", job_no, false);
 
-	if ((s->fbd & FBD_TYPE) == MALI_SFBD)
-		panwrap_replay_sfbd(s->fbd & FBD_MASK, job_no);
+	return sizeof(*s);
 }
 
 static int job_descriptor_number = 0;
@@ -683,10 +727,12 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 		panwrap_indent++;
 
 		panwrap_prop("job_type = %s", panwrap_job_type_name(h->job_type));
-		panwrap_prop("job_descriptor_size = %d", h->job_descriptor_size);
 
 		/* Save for next job fixing */
 		last_size = h->job_descriptor_size;
+
+		if (h->job_descriptor_size)
+			panwrap_prop("job_descriptor_size = %d", h->job_descriptor_size);
 
 		if (h->exception_status)
 			panwrap_prop("exception_status = %d", h->exception_status);
@@ -705,17 +751,56 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 		if (h->unknown_flags)
 			panwrap_prop("unknown_flags = %d", h->unknown_flags);
 
-		if (h->job_dependency_index_1 | h->job_dependency_index_2) {
+		if (h->job_dependency_index_1)
 			panwrap_prop("job_dependency_index_1 = %d", h->job_dependency_index_1);
-			panwrap_prop("job_dependency_index_2 = %d", h->job_dependency_index_2);
-		} 
 
+		if (h->job_dependency_index_2)
+			panwrap_prop("job_dependency_index_2 = %d", h->job_dependency_index_2);
 
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		/* Touch the fields, careful about 32/64-bit */
-		TOUCH_OLEN(mem, jc_gpu_va, sizeof(*h), offset, "job", job_no, false);
+		/* Do not touch the field yet -- decode the payload first, and
+		 * don't touch that either. This is essential for the uploads
+		 * to occur in sequence and therefore be dynamically allocated
+		 * correctly. Do note the size, however, for that related
+		 * reason. */
+
+		int payload_size = 0;
+
+		switch (h->job_type) {
+		case JOB_TYPE_SET_VALUE:
+			{
+				struct mali_payload_set_value *s = payload;
+
+				panwrap_log("struct mali_payload_set_value payload_%d = {\n", job_no);
+				panwrap_indent++;
+				panwrap_prop("out = 0x%" PRIX64, s->out);
+				panwrap_prop("unknown = 0x%" PRIX64, s->unknown);
+				panwrap_indent--;
+				panwrap_log("};\n");
+
+				payload_size = sizeof(*s);
+
+				break;
+			}
+		case JOB_TYPE_TILER:
+		case JOB_TYPE_VERTEX:
+			payload_size = panwrap_replay_vertex_or_tiler_job(h, mem, payload_ptr, job_no);
+
+			break;
+		case JOB_TYPE_FRAGMENT:
+			payload_size = panwrap_replay_fragment_job(mem, payload_ptr, job_no);
+			break;
+		default:
+			break;
+		}
+
+		/* Touch the job descriptor fields, careful about 32/64-bit */
+		TOUCH_JOB_HEADER(mem, jc_gpu_va, sizeof(*h), offset, job_no);
+
+		/* Touch the payload immediately after, sequentially */
+		TOUCH_SEQUENTIAL(mem, payload_ptr, payload_size, "payload", job_no);
 
 		/* Handle linkage */
 
@@ -730,32 +815,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 
 		first = false;
 
-		switch (h->job_type) {
-		case JOB_TYPE_SET_VALUE:
-			{
-				struct mali_payload_set_value *s = payload;
 
-				panwrap_log("struct mali_payload_set_value set_value_%d = {\n", job_no);
-				panwrap_indent++;
-				panwrap_prop("out = 0x%" PRIX64, s->out);
-				panwrap_prop("unknown = 0x%" PRIX64, s->unknown);
-				panwrap_indent--;
-				panwrap_log("};\n");
-
-				TOUCH(mem, payload_ptr, *s, "set_value", job_no, false);
-
-				break;
-			}
-		case JOB_TYPE_TILER:
-		case JOB_TYPE_VERTEX:
-			panwrap_replay_vertex_or_tiler_job(h, mem, payload_ptr, job_no);
-			break;
-		case JOB_TYPE_FRAGMENT:
-			panwrap_replay_fragment_job(mem, payload_ptr, job_no);
-			break;
-		default:
-			break;
-		}
 	} while ((jc_gpu_va = h->job_descriptor_size ? h->next_job_64 : h->next_job_32));
 
 	return start_number;

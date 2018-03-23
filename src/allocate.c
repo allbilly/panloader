@@ -17,29 +17,45 @@
 #include <string.h>
 #include "pandev.h"
 
+/* TODO: What does this actually have to be? */
+#define ALIGNMENT 128
+
 // TODO: An actual allocator, perhaps
 // TODO: Multiple stacks for multiple bases?
 
-off_t stack_bottom = 4096; /* Don't interfere with constant offsets */
+int stack_bottom = 4096; /* Don't interfere with constant offsets */
+int last_offset = 0;
 
-off_t
-pandev_allocate_offset(off_t *stack, size_t sz)
+int
+pandev_allocate_offset(int *stack, size_t sz)
 {
-	off_t ret = *stack;
+	/* First, align the stack bottom to something nice; it's not critical
+	 * at this point if we waste a little space to do so. */
+
+	int excess = *stack & (ALIGNMENT - 1);
+
+	/* Add the secret of my */
+	if (excess)
+		*stack += ALIGNMENT - excess;
+
+	/* Finally, use the new bottom for the allocation and move down the
+	 * stack */
+
+	int ret = *stack;
 	*stack += sz;
 	return ret;
 }
 
-
 mali_ptr
-pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz)
+pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
 {
-	off_t offset;
+	int offset;
 
 	/* We're not positive about the sizes of all objects, but we don't want
-	 * them to crash against each other either */
+	 * them to crash against each other either. Let the caller disable
+	 * padding if they so choose, though. */
 
-	size_t padded_size = sz * 2;
+	size_t padded_size = no_pad ? sz : sz * 2;
 
 	/* Allocate space for the new GPU object, if required */
 
@@ -48,6 +64,9 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	} else {
 		offset = cheating_offset;
 	}
+
+	/* Save last offset for sequential uploads (job descriptors) */
+	last_offset = offset + padded_size;
 
 	/* Upload it, with a canary for safety */
 	if (cheating_offset == -1) memset(base_map + offset, 0, padded_size);
@@ -58,3 +77,9 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	return base + offset;
 }
 
+/* Upload immediately after the last allocation */
+
+mali_ptr
+pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
+	return pandev_upload(last_offset, base, base_map, data, sz, false);
+}
