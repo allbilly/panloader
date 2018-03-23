@@ -46,8 +46,8 @@ enum mali_gl_mode {
 	MALI_GL_TRIANGLE_FAN   = 0xC,
 };
 
-/* TODO: Where are the other values? Goes with gl_enables */
-#define MALI_GL_CULL_FACE 0x80
+#define MALI_GL_CULL_FACE_BACK  0x80
+#define MALI_GL_CULL_FACE_FRONT 0x40
 
 #define MALI_GL_FRONT_FACE(v) (v << 5)
 #define MALI_GL_CCW (0)

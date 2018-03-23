@@ -33,7 +33,8 @@
 
 #define FLAG_INFO(flag) { MALI_GL_##flag, "MALI_GL_" #flag }
 static const struct panwrap_flag_info gl_enable_flag_info[] = {
-	FLAG_INFO(CULL_FACE),
+	FLAG_INFO(CULL_FACE_FRONT),
+	FLAG_INFO(CULL_FACE_BACK),
 	{}
 };
 #undef FLAG_INFO
