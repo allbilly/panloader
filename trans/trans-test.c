@@ -428,9 +428,9 @@ void main(void) {
     rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27);
     if (rc) printf("Error %d in JOB_SUBMIT_27\n", rc);
 
-    slowfb_update((uint8_t*) framebuffer, 400, 320);
     uint8_t kernel_events[128];
     read(fd, kernel_events, 128);
+    slowfb_update((uint8_t*) framebuffer, 400, 320);
   }
   printf("Replay finished.\n");
 }
