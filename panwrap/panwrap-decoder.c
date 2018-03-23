@@ -58,6 +58,7 @@ static const struct panwrap_flag_info u3_flag_info[] = {
 
 static const struct panwrap_flag_info u4_flag_info[] = {
 	FLAG_INFO(NO_MSAA),
+	FLAG_INFO(STENCIL_TEST),
 	{}
 };
 #undef FLAG_INFO
@@ -107,6 +108,23 @@ static char *panwrap_gl_mode_name(enum mali_gl_mode mode)
 	DEFINE_CASE(GL_LINE_STRIP);
 	DEFINE_CASE(GL_LINE_LOOP);
 	default: return "MALI_GL_TRIANGLES /* XXX: Unknown GL mode, check dump */";
+	}
+#undef DEFINE_CASE
+}
+
+static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
+{
+#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
+	switch(mode) {
+	DEFINE_CASE(NEVER);
+	DEFINE_CASE(LESS);
+	DEFINE_CASE(EQUAL);
+	DEFINE_CASE(LEQUAL);
+	DEFINE_CASE(GREATER);
+	DEFINE_CASE(NOTEQUAL);
+	DEFINE_CASE(GEQUAL);
+	DEFINE_CASE(ALWAYS);
+	default: return "MALI_STENCIL_NEVER /* XXX: Unknown stencil function, check dump */";
 	}
 #undef DEFINE_CASE
 }
@@ -371,8 +389,21 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log_decoded_flags(u4_flag_info, s->unknown2_4);
 		panwrap_log_cont(",\n");
 
-		panwrap_prop("unknown2_5 = 0x%" PRIx32, s->unknown2_5);
-		panwrap_prop("unknown2_6 = 0x%" PRIx32, s->unknown2_6);
+		if (s->stencil_0 != s->stencil_1) {
+			panwrap_msg("Stencil fields are not equal, not decoding");
+			panwrap_prop("stencil_0 = 0x%" PRIx32, s->stencil_0);
+			panwrap_prop("stencil_1 = 0x%" PRIx32, s->stencil_1);
+		} else if (s->stencil_0) {
+			uint8_t ref 	= s->stencil_0 & 0xFF;
+			uint8_t mask 	= (s->stencil_0 >> 8) & 0xFF;
+			uint8_t func	= s->stencil_0 >> 16;
+
+			const char *func_str = panwrap_stencil_func_name(func);
+
+			panwrap_prop("stencil_0 = MAKE_STENCIL_TEST(%s, %d, %d)", func_str, mask, ref);
+			panwrap_prop("stencil_1 = MAKE_STENCIL_TEST(%s, %d, %d)", func_str, mask, ref);
+		}
+
 		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
 		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
 

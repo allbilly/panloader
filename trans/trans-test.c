@@ -192,14 +192,6 @@ void main(void) {
       .work_count = 12,
       .unknown1 = 0x1,
       .unknown2 = 0x8,
-      .unknown2_2 = 0x0,
-      .unknown2_3 = 0x0,
-      .unknown2_4 = 0x0,
-      .unknown2_5 = 0x0,
-      .unknown2_6 = 0x0,
-      .unknown2_7 = 0x0,
-      .unknown2_8 = 0x0,
-      .blend_equation = 0x0,
     };
     
     mali_ptr shader_meta_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &shader_meta_1, sizeof(shader_meta_1), false);
@@ -311,8 +303,8 @@ void main(void) {
       .unknown2_2 = 0x0,
       .unknown2_3 = MALI_HAS_MSAA | 0x3710ffff,
       .unknown2_4 = /*MALI_NO_MSAA | */0x6f0ffff,
-      .unknown2_5 = 0x7ff00,
-      .unknown2_6 = 0x7ff00,
+      .stencil_0 = MAKE_STENCIL_TEST(MALI_STENCIL_ALWAYS, 0xFF, 0),
+      .stencil_1 = MAKE_STENCIL_TEST(MALI_STENCIL_ALWAYS, 0xFF, 0),
       .unknown2_7 = 0x0,
       .unknown2_8 = 0x0,
       .blend_equation = 0xf0122122,

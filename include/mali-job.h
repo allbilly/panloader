@@ -69,6 +69,28 @@ enum mali_gl_mode {
 
 /* Next flags to unknown4 */
 #define MALI_NO_MSAA		(1 << 30)
+#define MALI_STENCIL_TEST       (1 << 16)
+
+/* These are packed, but also duplicated so it's better to construct like this.
+ * func should be a value from mali_stencil_func, corresponding to the
+ * according OpenGL stencil functions.
+ *
+ * Applies to stencil_0 and stencil_1
+ */
+
+#define MAKE_STENCIL_TEST(func, mask, ref) \
+	(func << 16) | (mask << 8) | (ref << 0)
+
+enum mali_stencil_func {
+	MALI_STENCIL_NEVER    = 0,
+	MALI_STENCIL_LESS     = 1,
+	MALI_STENCIL_EQUAL    = 2,
+	MALI_STENCIL_LEQUAL   = 3,
+	MALI_STENCIL_GREATER  = 4,
+	MALI_STENCIL_NOTEQUAL = 5,
+	MALI_STENCIL_GEQUAL   = 6,
+	MALI_STENCIL_ALWAYS   = 7
+};
 
 struct mali_shader_meta {
 	mali_ptr shader;
@@ -99,8 +121,12 @@ struct mali_shader_meta {
 	u32 unknown2_2;
 	u32 unknown2_3;
 	u32 unknown2_4;
-	u32 unknown2_5;
-	u32 unknown2_6;
+
+	/* Like clear_color, these fields appear to always be duplicated */
+
+	u32 stencil_0;
+	u32 stencil_1;
+
 	u32 unknown2_7;
 	u32 unknown2_8;
 
