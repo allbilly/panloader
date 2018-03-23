@@ -181,7 +181,7 @@ struct mali_payload_vertex_tiler {
 	u32 index_count;
 
 	/* No hidden structure; literally just a pointer to an array of
-	 * uint32_t indeices. Thanks, guys, for not making my life insane for
+	 * uint32_t indices. Thanks, guys, for not making my life insane for
 	 * once! NULL for non-indexed draws. */
 
 	uintptr_t indices;
@@ -346,8 +346,8 @@ struct mali_payload_fragment {
 	 * 0xF0000000 or 0x0000F000. If it's 0xF000F000, feel free to just
 	 * remove this comment
 	 */
-	u32 _min_tile_coord;
-	u32 _max_tile_coord;
+	u32 min_tile_coord;
+	u32 max_tile_coord;
 	mali_ptr framebuffer;
 } __attribute__((packed));
 //ASSERT_SIZEOF_TYPE(struct mali_payload_fragment, 12, 16);

@@ -146,8 +146,8 @@ struct mali_payload_fragment
 trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type)
 {
 	struct mali_payload_fragment ret = {
-		._min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
-		._max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(width, height, 0),
+		.min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
+		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(width, height, 0),
 		.framebuffer = fbd | type,
 	};
 
