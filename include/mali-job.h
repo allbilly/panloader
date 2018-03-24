@@ -92,6 +92,15 @@ enum mali_func {
 #define MALI_NO_MSAA		(1 << 30)
 #define MALI_STENCIL_TEST       (1 << 16)
 
+/* glStencilMask state plonked onto unknown2_4, a bit like glDepthFunc plonked
+ * onto unknown2_3 */
+
+#define MALI_STENCIL_MASK_FRONT(f) 	(f << 0)
+#define MALI_STENCIL_MASK_BACK(f)  	(f << 8)
+#define MALI_GET_STENCIL_MASK_FRONT(f) 	(f & 0xFF)
+#define MALI_GET_STENCIL_MASK_BACK(f)  	((f >> 8) & 0xFF)
+#define MALI_STENCIL_MASK_MASK     	0xFFFF
+
 /* Stencil test state is all encoded in a single u32, just with a lot of
  * enums... */
 
