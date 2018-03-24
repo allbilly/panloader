@@ -62,12 +62,33 @@ enum mali_gl_mode {
 	: (field == 0) ? "0" \
 	: "0 /* XXX: Unknown, check hexdump */"
 
+/* Used in stencil and depth tests */
+
+enum mali_func {
+	MALI_FUNC_NEVER    = 0,
+	MALI_FUNC_LESS     = 1,
+	MALI_FUNC_EQUAL    = 2,
+	MALI_FUNC_LEQUAL   = 3,
+	MALI_FUNC_GREATER  = 4,
+	MALI_FUNC_NOTEQUAL = 5,
+	MALI_FUNC_GEQUAL   = 6,
+	MALI_FUNC_ALWAYS   = 7
+};
+
 /* Flags apply to unknown2_3? */
+
 #define MALI_HAS_MSAA		(1 << 16)
 #define MALI_CAN_DISCARD 	(1 << 21)
 #define MALI_HAS_BLEND_SHADER 	(1 << 22)
+
+/* func is mali_func */
+#define MALI_DEPTH_FUNC(func)	   (func << 24)
+#define MALI_GET_DEPTH_FUNC(flags) ((flags >> 24) & 0x7)
+#define MALI_DEPTH_FUNC_MASK	   MALI_DEPTH_FUNC(0x7)
+ 
 #define MALI_NO_DEPTH_TEST_A	(1 << 25)
 #define MALI_NO_DEPTH_TEST_B	(1 << 26)
+
 #define MALI_DEPTH_TEST		(1 << 27)
 
 /* Next flags to unknown2_4 */
@@ -76,17 +97,6 @@ enum mali_gl_mode {
 
 /* Stencil test state is all encoded in a single u32, just with a lot of
  * enums... */
-
-enum mali_stencil_func {
-	MALI_STENCIL_NEVER    = 0,
-	MALI_STENCIL_LESS     = 1,
-	MALI_STENCIL_EQUAL    = 2,
-	MALI_STENCIL_LEQUAL   = 3,
-	MALI_STENCIL_GREATER  = 4,
-	MALI_STENCIL_NOTEQUAL = 5,
-	MALI_STENCIL_GEQUAL   = 6,
-	MALI_STENCIL_ALWAYS   = 7
-};
 
 enum mali_stencil_op {
 	MALI_STENCIL_KEEP 	= 0,
@@ -102,7 +112,7 @@ enum mali_stencil_op {
 struct mali_stencil_test {
 	unsigned ref  			: 8;
 	unsigned mask 			: 8;
-	enum mali_stencil_func func 	: 3;
+	enum mali_func func 		: 3;
 	enum mali_stencil_op sfail 	: 3;
 	enum mali_stencil_op dpfail 	: 3;
 	enum mali_stencil_op dppass 	: 3;

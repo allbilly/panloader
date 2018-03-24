@@ -115,8 +115,8 @@ static char *panwrap_gl_mode_name(enum mali_gl_mode mode)
 #undef DEFINE_CASE
 }
 
-#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
-static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
+#define DEFINE_CASE(name) case MALI_FUNC_ ## name: return "MALI_FUNC_" #name
+static char *panwrap_func_name(enum mali_func mode)
 {
 	switch(mode) {
 	DEFINE_CASE(NEVER);
@@ -127,10 +127,12 @@ static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
 	DEFINE_CASE(NOTEQUAL);
 	DEFINE_CASE(GEQUAL);
 	DEFINE_CASE(ALWAYS);
-	default: return "MALI_STENCIL_NEVER /* XXX: Unknown stencil function, check dump */";
+	default: return "MALI_FUNC_NEVER /* XXX: Unknown function, check dump */";
 	}
 }
+#undef DEFINE_CASE
 
+#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
 static char *panwrap_stencil_op_name(enum mali_stencil_op op)
 {
 	switch(op) {
@@ -357,7 +359,7 @@ panwrap_replay_stencil(const char *name, const u32 *raw)
 {
 	const struct mali_stencil_test *stencil = (struct mali_stencil_test *) raw;
 
-	const char *func = panwrap_stencil_func_name(stencil->func);
+	const char *func = panwrap_func_name(stencil->func);
 	const char *sfail = panwrap_stencil_op_name(stencil->sfail);
 	const char *dpfail = panwrap_stencil_op_name(stencil->dpfail);
 	const char *dppass = panwrap_stencil_op_name(stencil->dppass);
@@ -426,7 +428,20 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		}
 
 		panwrap_log(".unknown2_3 = ");
-		panwrap_log_decoded_flags(u3_flag_info, s->unknown2_3);
+
+		int unknown2_3 = s->unknown2_3;
+		
+		/* We're not quite sure what these flags mean without the depth test, if anything */
+
+		if (unknown2_3 & (MALI_DEPTH_TEST | MALI_DEPTH_FUNC_MASK)) {
+			const char *func = panwrap_func_name(MALI_GET_DEPTH_FUNC(unknown2_3));
+			unknown2_3 &= ~MALI_DEPTH_FUNC_MASK;
+
+			panwrap_log_cont("MALI_DEPTH_FUNC(%s) | ", func);
+		}
+
+
+		panwrap_log_decoded_flags(u3_flag_info, unknown2_3);
 		panwrap_log_cont(",\n");
 
 		panwrap_log(".unknown2_4 = ");

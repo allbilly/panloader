@@ -306,7 +306,7 @@ void main(void) {
       .stencil_front = {
         .ref = 0,
         .mask = 0xFF,
-        .func = MALI_STENCIL_ALWAYS,
+        .func = MALI_FUNC_ALWAYS,
         .sfail = MALI_STENCIL_KEEP,
         .dpfail = MALI_STENCIL_KEEP,
         .dppass = MALI_STENCIL_KEEP,
@@ -314,7 +314,7 @@ void main(void) {
       .stencil_back = {
         .ref = 0,
         .mask = 0xFF,
-        .func = MALI_STENCIL_ALWAYS,
+        .func = MALI_FUNC_ALWAYS,
         .sfail = MALI_STENCIL_KEEP,
         .dpfail = MALI_STENCIL_KEEP,
         .dppass = MALI_STENCIL_KEEP,
