@@ -53,6 +53,9 @@ static const struct panwrap_flag_info u3_flag_info[] = {
 	FLAG_INFO(HAS_MSAA),
 	FLAG_INFO(CAN_DISCARD),
 	FLAG_INFO(HAS_BLEND_SHADER),
+	FLAG_INFO(NO_DEPTH_TEST_A),
+	FLAG_INFO(NO_DEPTH_TEST_B),
+	FLAG_INFO(DEPTH_TEST),
 	{}
 };
 

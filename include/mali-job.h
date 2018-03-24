@@ -66,8 +66,11 @@ enum mali_gl_mode {
 #define MALI_HAS_MSAA		(1 << 16)
 #define MALI_CAN_DISCARD 	(1 << 21)
 #define MALI_HAS_BLEND_SHADER 	(1 << 22)
+#define MALI_NO_DEPTH_TEST_A	(1 << 25)
+#define MALI_NO_DEPTH_TEST_B	(1 << 26)
+#define MALI_DEPTH_TEST		(1 << 27)
 
-/* Next flags to unknown4 */
+/* Next flags to unknown2_4 */
 #define MALI_NO_MSAA		(1 << 30)
 #define MALI_STENCIL_TEST       (1 << 16)
 
