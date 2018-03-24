@@ -523,6 +523,9 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_indent--;
 		panwrap_log("},\n");
 
+		panwrap_prop("depth_range_n = %f", f->depth_range_n);
+		panwrap_prop("depth_range_f = %f", f->depth_range_f);
+
 		/* Only the higher coordinates are MALI_POSITIVE scaled */
 
 		panwrap_prop("viewport0 = { %d, %d }",

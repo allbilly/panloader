@@ -367,7 +367,10 @@ struct mali_sampler_descriptor {
  */
 
 struct mali_viewport {
-	float floats[6];
+	float floats[4];
+
+	float depth_range_n;
+	float depth_range_f;
 
 	u16 viewport0[2];
 	u16 viewport1[2];
