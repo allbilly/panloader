@@ -48,6 +48,16 @@ static const struct panwrap_flag_info clear_flag_info[] = {
 };
 #undef FLAG_INFO
 
+#define FLAG_INFO(flag) { MALI_MASK_##flag, "MALI_MASK_" #flag }
+static const struct panwrap_flag_info mask_flag_info[] = {
+	FLAG_INFO(R),
+	FLAG_INFO(G),
+	FLAG_INFO(B),
+	FLAG_INFO(A),
+	{}
+};
+#undef FLAG_INFO
+
 #define FLAG_INFO(flag) { MALI_##flag, "MALI_" #flag }
 static const struct panwrap_flag_info u3_flag_info[] = {
 	FLAG_INFO(HAS_MSAA),
@@ -377,6 +387,27 @@ panwrap_replay_stencil(const char *name, const u32 *raw)
 	panwrap_log("},\n");
 }
 
+static void
+panwrap_replay_blend_equation(const u32 *raw)
+{
+	const struct mali_blend_equation *blend = (struct mali_blend_equation *) raw;
+
+	if (blend->zero)
+		panwrap_msg("Blend zero tripped: %X\n", blend->zero);
+
+	panwrap_log(".blend_equation = {\n");
+	panwrap_indent++;
+
+	panwrap_prop("unknown = 0x%X", blend->unknown);
+
+	panwrap_log(".color_mask = ");
+	panwrap_log_decoded_flags(mask_flag_info, blend->color_mask);
+	panwrap_log_cont(",\n");
+
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
 static int
 panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					const struct panwrap_mapped_memory *mem,
@@ -455,7 +486,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
 			panwrap_replay_shader_address("blend_shader", s->blend_shader);
 		} else {
-			panwrap_prop("blend_equation = 0x%" PRIx64, s->blend_equation);
+			panwrap_replay_blend_equation(&s->blend_equation);
 		}
 
 		panwrap_indent--;

@@ -116,6 +116,26 @@ struct mali_stencil_test {
 	unsigned zero			: 4;
 } __attribute__((packed));
 
+/* Blending is a mess, since anything fancy triggers a blend shader, and
+ * -those- are not understood whatsover yet */
+
+#define MALI_MASK_R (1 << 0)
+#define MALI_MASK_G (1 << 1)
+#define MALI_MASK_B (1 << 2)
+#define MALI_MASK_A (1 << 3)
+
+struct mali_blend_equation {
+	unsigned unknown : 28;
+
+	/* Corresponds to MALI_MASK_* above and glColorMask arguments */
+
+	unsigned color_mask : 4;
+
+	/* Probably doesn't actually exist, but keeps the union with mali_ptr
+	 * from spilling and masking zero trips and other ugliness */
+	unsigned zero    : 32;
+};
+
 struct mali_shader_meta {
 	mali_ptr shader;
 	u32 zero1;
@@ -158,7 +178,7 @@ struct mali_shader_meta {
 		mali_ptr blend_shader;
 
 		/* Exact format of this is not known yet */
-		u64 blend_equation;
+		struct mali_blend_equation blend_equation;
 	};
 } __attribute__((packed));
 
