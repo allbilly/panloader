@@ -71,15 +71,8 @@ enum mali_gl_mode {
 #define MALI_NO_MSAA		(1 << 30)
 #define MALI_STENCIL_TEST       (1 << 16)
 
-/* These are packed, but also duplicated so it's better to construct like this.
- * func should be a value from mali_stencil_func, corresponding to the
- * according OpenGL stencil functions.
- *
- * Applies to stencil_0 and stencil_1
- */
-
-#define MAKE_STENCIL_TEST(func, mask, ref) \
-	(func << 16) | (mask << 8) | (ref << 0)
+/* Stencil test state is all encoded in a single u32, just with a lot of
+ * enums... */
 
 enum mali_stencil_func {
 	MALI_STENCIL_NEVER    = 0,
@@ -91,6 +84,27 @@ enum mali_stencil_func {
 	MALI_STENCIL_GEQUAL   = 6,
 	MALI_STENCIL_ALWAYS   = 7
 };
+
+enum mali_stencil_op {
+	MALI_STENCIL_KEEP 	= 0,
+	MALI_STENCIL_REPLACE 	= 1,
+	MALI_STENCIL_ZERO 	= 2,
+	MALI_STENCIL_INVERT 	= 3,
+	MALI_STENCIL_INCR_WRAP 	= 4,
+	MALI_STENCIL_DECR_WRAP 	= 5,
+	MALI_STENCIL_INCR 	= 6,
+	MALI_STENCIL_DECR 	= 7
+};
+
+struct mali_stencil_test {
+	unsigned ref  			: 8;
+	unsigned mask 			: 8;
+	enum mali_stencil_func func 	: 3;
+	enum mali_stencil_op sfail 	: 3;
+	enum mali_stencil_op dpfail 	: 3;
+	enum mali_stencil_op dppass 	: 3;
+	unsigned zero			: 4;
+} __attribute__((packed));
 
 struct mali_shader_meta {
 	mali_ptr shader;
@@ -122,10 +136,8 @@ struct mali_shader_meta {
 	u32 unknown2_3;
 	u32 unknown2_4;
 
-	/* Like clear_color, these fields appear to always be duplicated */
-
-	u32 stencil_front;
-	u32 stencil_back;
+	struct mali_stencil_test stencil_front;
+	struct mali_stencil_test stencil_back;
 
 	u32 unknown2_7;
 	u32 unknown2_8;

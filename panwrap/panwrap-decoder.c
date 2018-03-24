@@ -112,9 +112,9 @@ static char *panwrap_gl_mode_name(enum mali_gl_mode mode)
 #undef DEFINE_CASE
 }
 
+#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
 static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
 {
-#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
 	switch(mode) {
 	DEFINE_CASE(NEVER);
 	DEFINE_CASE(LESS);
@@ -126,8 +126,24 @@ static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
 	DEFINE_CASE(ALWAYS);
 	default: return "MALI_STENCIL_NEVER /* XXX: Unknown stencil function, check dump */";
 	}
-#undef DEFINE_CASE
 }
+
+static char *panwrap_stencil_op_name(enum mali_stencil_op op)
+{
+	switch(op) {
+	DEFINE_CASE(KEEP);
+	DEFINE_CASE(REPLACE);
+	DEFINE_CASE(ZERO);
+	DEFINE_CASE(INVERT);
+	DEFINE_CASE(INCR_WRAP);
+	DEFINE_CASE(DECR_WRAP);
+	DEFINE_CASE(INCR);
+	DEFINE_CASE(DECR);
+	default: return "MALI_STENCIL_KEEP /* XXX: Unknown stencil op, check dump */";
+	}
+}
+
+#undef DEFINE_CASE
 
 static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
 {
@@ -334,19 +350,28 @@ panwrap_replay_shader_address(const char *name, mali_ptr ptr)
 }
 
 static void
-panwrap_replay_stencil(const char *name, u32 raw)
+panwrap_replay_stencil(const char *name, const u32 *raw)
 {
-	uint8_t ref 	= raw & 0xFF;
-	uint8_t mask 	= (raw >> 8) & 0xFF;
-	uint8_t func	= (raw >> 16) & 0x7;
+	const struct mali_stencil_test *stencil = (struct mali_stencil_test *) raw;
 
-	uint8_t f1	= (raw >> 19) & 0x7;
-	uint8_t f2	= (raw >> 22) & 0x7;
-	uint8_t f3	= (raw >> 25) & 0x7;
+	const char *func = panwrap_stencil_func_name(stencil->func);
+	const char *sfail = panwrap_stencil_op_name(stencil->sfail);
+	const char *dpfail = panwrap_stencil_op_name(stencil->dpfail);
+	const char *dppass = panwrap_stencil_op_name(stencil->dppass);
 
-	const char *func_str = panwrap_stencil_func_name(func);
+	if (stencil->zero)
+		panwrap_msg("Stencil zero tripped: %X\n", stencil->zero);
 
-	panwrap_prop("stencil_%s = MAKE_STENCIL_TEST(%s, 0x%02X, %d) /* %d,%d,%d */", name, func_str, mask, ref, f1, f2, f3);
+	panwrap_log(".stencil_%s = {\n", name);
+	panwrap_indent++;
+	panwrap_prop("ref = %d", stencil->ref);
+	panwrap_prop("mask = 0x%02X", stencil->mask);
+	panwrap_prop("func = %s", func);
+	panwrap_prop("sfail = %s", sfail);
+	panwrap_prop("dpfail = %s", dpfail);
+	panwrap_prop("dppass = %s", dppass);
+	panwrap_indent--;
+	panwrap_log("},\n");
 }
 
 static int
@@ -405,11 +430,8 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log_decoded_flags(u4_flag_info, s->unknown2_4);
 		panwrap_log_cont(",\n");
 
-		if (s->stencil_front)
-			panwrap_replay_stencil("front", s->stencil_front);
-
-		if (s->stencil_back)
-			panwrap_replay_stencil("back", s->stencil_back);
+		panwrap_replay_stencil("front", &s->stencil_front);
+		panwrap_replay_stencil("back", &s->stencil_back);
 
 		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
 		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
