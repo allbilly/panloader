@@ -90,6 +90,7 @@ enum mali_func {
 
 /* Next flags to unknown2_4 */
 #define MALI_STENCIL_TEST       (1 << 16)
+#define MALI_NO_DITHER		(1 << 25)
 #define MALI_DEPTH_RANGE_A	(1 << 28)
 #define MALI_DEPTH_RANGE_B	(1 << 29)
 #define MALI_NO_MSAA		(1 << 30)
