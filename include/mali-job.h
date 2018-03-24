@@ -89,8 +89,10 @@ enum mali_func {
 #define MALI_DEPTH_TEST		(1 << 27)
 
 /* Next flags to unknown2_4 */
-#define MALI_NO_MSAA		(1 << 30)
 #define MALI_STENCIL_TEST       (1 << 16)
+#define MALI_DEPTH_RANGE_A	(1 << 28)
+#define MALI_DEPTH_RANGE_B	(1 << 29)
+#define MALI_NO_MSAA		(1 << 30)
 
 /* glStencilMask state plonked onto unknown2_4, a bit like glDepthFunc plonked
  * onto unknown2_3 */

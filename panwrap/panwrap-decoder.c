@@ -69,6 +69,8 @@ static const struct panwrap_flag_info u3_flag_info[] = {
 
 static const struct panwrap_flag_info u4_flag_info[] = {
 	FLAG_INFO(NO_MSAA),
+	FLAG_INFO(DEPTH_RANGE_A),
+	FLAG_INFO(DEPTH_RANGE_B),
 	FLAG_INFO(STENCIL_TEST),
 	{}
 };
