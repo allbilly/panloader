@@ -86,9 +86,6 @@ enum mali_func {
 #define MALI_GET_DEPTH_FUNC(flags) ((flags >> 24) & 0x7)
 #define MALI_DEPTH_FUNC_MASK	   MALI_DEPTH_FUNC(0x7)
  
-#define MALI_NO_DEPTH_TEST_A	(1 << 25)
-#define MALI_NO_DEPTH_TEST_B	(1 << 26)
-
 #define MALI_DEPTH_TEST		(1 << 27)
 
 /* Next flags to unknown2_4 */
