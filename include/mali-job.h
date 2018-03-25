@@ -102,7 +102,11 @@ enum mali_alt_func {
 #define MALI_DEPTH_TEST		(1 << 11)
 
 /* Next flags to unknown2_4 */
-#define MALI_STENCIL_TEST       (1 << 16)
+#define MALI_STENCIL_TEST      	(1 << 16)
+
+/* What?! */
+#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 17)
+
 #define MALI_NO_DITHER		(1 << 25)
 #define MALI_DEPTH_RANGE_A	(1 << 28)
 #define MALI_DEPTH_RANGE_B	(1 << 29)

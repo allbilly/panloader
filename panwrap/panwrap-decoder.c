@@ -73,6 +73,7 @@ static const struct panwrap_flag_info u4_flag_info[] = {
 	FLAG_INFO(DEPTH_RANGE_A),
 	FLAG_INFO(DEPTH_RANGE_B),
 	FLAG_INFO(STENCIL_TEST),
+	FLAG_INFO(SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER),
 	{}
 };
 #undef FLAG_INFO
