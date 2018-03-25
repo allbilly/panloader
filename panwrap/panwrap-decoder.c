@@ -510,6 +510,13 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_prop("depth_factor = %f", s->depth_factor);
 		}
 
+		bool invert_alpha_coverage = s->alpha_coverage & 0xFFF0;
+		uint16_t inverted_coverage = invert_alpha_coverage ? ~s->alpha_coverage : s->alpha_coverage;
+
+		panwrap_prop("alpha_coverage = %sMALI_ALPHA_COVERAGE(%f)",
+				invert_alpha_coverage ? "~" : "",
+				MALI_GET_ALPHA_COVERAGE(inverted_coverage));
+
 		panwrap_log(".unknown2_3 = ");
 
 		int unknown2_3 = s->unknown2_3;
