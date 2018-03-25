@@ -143,6 +143,26 @@ static char *panwrap_func_name(enum mali_func mode)
 }
 #undef DEFINE_CASE
 
+/* Why is this duplicated? Who knows... */
+#define DEFINE_CASE(name) case MALI_ALT_FUNC_ ## name: return "MALI_ALT_FUNC_" #name
+static char *panwrap_alt_func_name(enum mali_alt_func mode)
+{
+	switch(mode) {
+	DEFINE_CASE(NEVER);
+	DEFINE_CASE(LESS);
+	DEFINE_CASE(EQUAL);
+	DEFINE_CASE(LEQUAL);
+	DEFINE_CASE(GREATER);
+	DEFINE_CASE(NOTEQUAL);
+	DEFINE_CASE(GEQUAL);
+	DEFINE_CASE(ALWAYS);
+	default: return "MALI_FUNC_NEVER /* XXX: Unknown function, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
+
+
 #define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
 static char *panwrap_stencil_op_name(enum mali_stencil_op op)
 {
@@ -177,6 +197,20 @@ static char *panwrap_channel_name(enum mali_stencil_op op)
 	}
 }
 #undef DEFINE_CASE
+
+#define DEFINE_CASE(name) case MALI_WRAP_## name: return "MALI_WRAP_" #name
+static char *panwrap_wrap_mode_name(enum mali_wrap_mode op)
+{
+	switch(op) {
+	DEFINE_CASE(REPEAT);
+	DEFINE_CASE(CLAMP_TO_EDGE);
+	DEFINE_CASE(MIRRORED_REPEAT);
+	default: return "MALI_WRAP_REPEAT /* XXX: Unknown wrap mode, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
+
 
 static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
 {
@@ -749,7 +783,19 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					s->filter_mode & ~3);
 
 			panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
-			panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
+
+			panwrap_prop("wrap_s = %s", panwrap_wrap_mode_name(s->wrap_s));
+			panwrap_prop("wrap_t = %s", panwrap_wrap_mode_name(s->wrap_t));
+			panwrap_prop("wrap_r = %s", panwrap_wrap_mode_name(s->wrap_r));
+
+			panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
+
+			if (s->zero) {
+				panwrap_msg("Zero tripped\n");
+				panwrap_prop("zero = 0x%X\n", s->zero);
+			}
+
+			panwrap_prop("unknown2 = %d\n", s->unknown2);
 
 			panwrap_indent--;
 			panwrap_log("};\n");

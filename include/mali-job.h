@@ -75,6 +75,19 @@ enum mali_func {
 	MALI_FUNC_ALWAYS   = 7
 };
 
+/* Same OpenGL, but mixed up. Why? Because forget me, that's why! */
+
+enum mali_alt_func {
+	MALI_ALT_FUNC_NEVER    = 0,
+	MALI_ALT_FUNC_GREATER  = 1,
+	MALI_ALT_FUNC_EQUAL    = 2,
+	MALI_ALT_FUNC_GEQUAL   = 3,
+	MALI_ALT_FUNC_LESS     = 4,
+	MALI_ALT_FUNC_NOTEQUAL = 5,
+	MALI_ALT_FUNC_LEQUAL   = 6,
+	MALI_ALT_FUNC_ALWAYS   = 7
+};
+
 /* Flags apply to unknown2_3? */
 
 #define MALI_HAS_MSAA		(1 << 16)
@@ -327,6 +340,15 @@ enum mali_channel {
 	MALI_CHANNEL_RESERVED_1 = 7,
 };
 
+/* Used with wrapping. Incomplete (there's a fourth mode in ES 3.2; also, this
+ * is a 4-bit field...) */
+
+enum mali_wrap_mode {
+	MALI_WRAP_REPEAT = 0x8,
+	MALI_WRAP_CLAMP_TO_EDGE = 0x9,
+	MALI_WRAP_MIRRORED_REPEAT = 0xC
+};
+
 struct mali_texture_descriptor {
 	uint16_t width;
 	uint16_t height;
@@ -374,11 +396,21 @@ struct mali_texture_descriptor {
 struct mali_sampler_descriptor {
 	uint32_t filter_mode;
 	
-	/* Apparently the same as one of the fields in texture_descriptor, so
-	 * maybe it's how linkage is specified */
+	/* Who knows? ("Someone under NDA" "Um, who else?" "You, in the future,
+	 * I hope?") */
 	uint32_t unknown1;
 
-	uint32_t unknown2;
+	/* All one word in reality, but packed a bit */
+
+	enum mali_wrap_mode wrap_s : 4;
+	enum mali_wrap_mode wrap_t : 4;
+	enum mali_wrap_mode wrap_r : 4;
+	enum mali_alt_func compare_func : 3;
+
+	/* A single set bit of unknown, ha! */
+	unsigned unknown2 : 1;
+
+	unsigned zero : 16;
 } __attribute__((packed));
 
 /* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf },
