@@ -161,6 +161,23 @@ static char *panwrap_stencil_op_name(enum mali_stencil_op op)
 
 #undef DEFINE_CASE
 
+#define DEFINE_CASE(name) case MALI_CHANNEL_## name: return "MALI_CHANNEL_" #name
+static char *panwrap_channel_name(enum mali_stencil_op op)
+{
+	switch(op) {
+	DEFINE_CASE(RED);
+	DEFINE_CASE(GREEN);
+	DEFINE_CASE(BLUE);
+	DEFINE_CASE(ALPHA);
+	DEFINE_CASE(ZERO);
+	DEFINE_CASE(ONE);
+	DEFINE_CASE(RESERVED_0);
+	DEFINE_CASE(RESERVED_1);
+	default: return "MALI_CHANNEL_ZERO /* XXX: Unknown channel, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
 static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
 {
 	panwrap_log(".%s = { ", name);
@@ -685,9 +702,19 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 				panwrap_prop("unknown1 = 0x%" PRIx32, t->unknown1);
 				
-				/* TODO: I don't understand how these work at all yet */
+				/* TODO: I don't understand how this works at all yet */
 				panwrap_prop("format1 = 0x%" PRIx32, t->format1);
-				panwrap_prop("format2 = 0x%" PRIx32, t->format2);
+
+				panwrap_prop("swizzle_r = %s", panwrap_channel_name(t->swizzle_r));
+				panwrap_prop("swizzle_g = %s", panwrap_channel_name(t->swizzle_g));
+				panwrap_prop("swizzle_b = %s", panwrap_channel_name(t->swizzle_b));
+				panwrap_prop("swizzle_a = %s", panwrap_channel_name(t->swizzle_a));
+
+				if (t->swizzle_zero) {
+					/* Shouldn't happen */
+					panwrap_msg("Swizzle zero tripped but replay will be fine anyway");
+					panwrap_prop("swizzle_zero = %d", t->swizzle_zero);
+				}
 
 				panwrap_prop("unknown3 = 0x%" PRIx32, t->unknown3);
 

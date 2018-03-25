@@ -315,19 +315,38 @@ struct mali_payload_vertex_tiler {
 
 #define MALI_NEGATIVE(dim) (dim + 1)
 
+/* Used with channel swizzling */
+enum mali_channel {
+	MALI_CHANNEL_RED = 0,
+	MALI_CHANNEL_GREEN = 1,
+	MALI_CHANNEL_BLUE = 2,
+	MALI_CHANNEL_ALPHA = 3,
+	MALI_CHANNEL_ZERO = 4,
+	MALI_CHANNEL_ONE = 5,
+	MALI_CHANNEL_RESERVED_0 = 6,
+	MALI_CHANNEL_RESERVED_1 = 7,
+};
+
 struct mali_texture_descriptor {
 	uint16_t width;
 	uint16_t height;
 
 	uint32_t unknown1;
 
-	/* No idea on format1 and format2 */
-
 	uint32_t format1;
 
 	uint32_t unknown3;
 
-	uint32_t format2;
+	/* Swizzling is a single 32-bit word, broken up here for convenience.
+	 * Here, swizzling refers to the ES 3.0 texture parameters for channel
+	 * level swizzling, not the internal pixel-level swizzling which is
+	 * below OpenGL's reach */
+
+	enum mali_channel swizzle_r : 3;
+	enum mali_channel swizzle_g : 3;
+	enum mali_channel swizzle_b : 3;
+	enum mali_channel swizzle_a : 3;
+	unsigned swizzle_zero       : 20;
 
 	uint32_t unknown5;
 	uint32_t unknown6;
@@ -362,8 +381,8 @@ struct mali_sampler_descriptor {
 	uint32_t unknown2;
 } __attribute__((packed));
 
-/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf, 0.0,
- * 1.0 }
+/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf },
+ * unless the scissor test is enabled.
  *
  * viewport0/viewport1 form the arguments to glViewport. viewport1 is modified
  * by MALI_POSITIVE; viewport0 is as-is.
