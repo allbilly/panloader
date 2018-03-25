@@ -172,6 +172,9 @@ struct mali_blend_equation {
 #define MALI_ALPHA_COVERAGE(clampf) ((uint16_t) (int) (clampf * 15.0f))
 #define MALI_GET_ALPHA_COVERAGE(nibble) ((float) nibble / 15.0f)
 
+/* Applies to unknown1 */
+#define MALI_NO_ALPHA_TO_COVERAGE (1 << 10)
+
 struct mali_shader_meta {
 	mali_ptr shader;
 	u32 zero1;
@@ -180,7 +183,7 @@ struct mali_shader_meta {
 	u16 attribute_count;
 	u16 varying_count;
 
-	/* 0x20000600, 0x20000001, etc... not sure */
+	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE */
 	u16 unknown1; 
 
 	 /* Whole number of uniform registers used, times two; whole number of

@@ -494,7 +494,9 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_prop("varying_count = %" PRId16, s->varying_count);
 		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
 		panwrap_prop("work_count = %" PRId16, s->work_count);
-		panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
+		panwrap_prop("unknown1 = %s0x%" PRIx32,
+				s->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
+				s->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
 		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
 		/* Save for dumps */
