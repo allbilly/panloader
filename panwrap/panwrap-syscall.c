@@ -1085,7 +1085,12 @@ int ioctl(int fd, int request, ...)
 		const struct mali_ioctl_sync *args = ptr;
 
 		if (args->type == MALI_SYNC_TO_DEVICE) {
-			replay_memory_specific(panwrap_find_mapped_mem(args->handle));
+			struct panwrap_mapped_memory *mem = panwrap_find_mapped_mem_containing(args->user_addr);
+
+			if (mem)
+				replay_memory_specific(mem, args->user_addr - mem->addr, args->size);
+			else
+				panwrap_msg("Bad synced memory\n");
 		}
 	}
 

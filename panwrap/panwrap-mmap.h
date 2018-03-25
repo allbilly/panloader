@@ -70,7 +70,7 @@ struct panwrap_mapped_memory {
 	TOUCH_LEN(mem, addr, sizeof(typeof(obj)), ename, number, dyn)
 
 void replay_memory();
-void replay_memory_specific(struct panwrap_mapped_memory *pos);
+void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int len);
 char *pointer_as_memory_reference(mali_ptr ptr);
 
 void panwrap_track_allocation(mali_ptr gpu_va, int flags, int number, size_t length);
