@@ -115,13 +115,13 @@ void main(void) {
   u64 alloc_gpu_va_18;
   pandev_standard_allocate(fd, 126, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
   u64 alloc_gpu_va_19;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_CACHED_CPU | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
+  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
   uint32_t *memory_19 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_19);
 
   if (memory_19 == MAP_FAILED) printf("Error mapping memory_19\n");
 
   u64 alloc_gpu_va_20;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
+  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
   uint32_t *memory_20 = mmap64(NULL, 131072, 3, 1, fd, alloc_gpu_va_20);
 
   if (memory_20 == MAP_FAILED) printf("Error mapping memory_20\n");
@@ -132,184 +132,12 @@ void main(void) {
 
   u64 alloc_gpu_va_21;
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
-  struct mali_ioctl_sync sync_22 = {
-    .size = 320,
-    .handle = alloc_gpu_va_19 + 0,
-    .user_addr = memory_19 + 896,
-    .type = MALI_SYNC_TO_DEVICE,
-  };
-
-  memory_19[225] = 0x1f;
-  memory_19[226] = 0x2061000;
-  memory_19[227] = 0x1;
-  memory_19[232] = 0x30000000;
-  memory_19[233] = 0x1000;
-  memory_19[235] = 0x13f018f;
-  memory_19[272] = 0x1000;
-  memory_19[273] = 0xf0;
-  memory_19[274] = 0x2067000;
-  memory_19[275] = 0x1;
-  memory_19[276] = 0x2067200;
-  memory_19[277] = 0x1;
-  memory_19[278] = 0x2165000;
-  memory_19[279] = 0x1;
-  memory_19[280] = 0xa165000;
-  memory_19[281] = 0x1;
-  
-  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_22);
-  if (rc) printf("Error %d in SYNC_22\n", rc);
-
-  struct mali_ioctl_sync sync_23 = {
-    .size = 1280,
-    .handle = alloc_gpu_va_19 + 0,
-    .user_addr = memory_19 + 0,
-    .type = MALI_SYNC_TO_DEVICE,
-  };
-
-  memory_19[1] = 0x3f000000;
-  memory_19[3] = 0xbf000000;
-  memory_19[4] = 0xbf000000;
-  memory_19[6] = 0x3f000000;
-  memory_19[7] = 0xbf000000;
-  memory_19[16] = 0x3f800000;
-  memory_19[19] = 0x3f4ccccd;
-  memory_19[21] = 0x3f800000;
-  memory_19[23] = 0x3f4ccccd;
-  memory_19[26] = 0x3f800000;
-  memory_19[27] = 0x3f4ccccd;
-  memory_19[36] = 0x1000a;
-  memory_19[37] = 0x3;
-  memory_19[38] = alloc_gpu_va_19 + 256;
-  memory_19[40] = 0x2;
-  memory_19[41] = 0x28000000;
-  memory_19[42] = 0x14000000;
-  memory_19[48] = 0x4;
-  memory_19[52] = alloc_gpu_va_19 + 544;
-  memory_19[55] = alloc_gpu_va_19 + 512;
-  memory_19[56] = alloc_gpu_va_14 + 3968;
-  memory_19[57] = alloc_gpu_va_19 + 608;
-  memory_19[58] = alloc_gpu_va_19 + 640;
-  memory_19[59] = alloc_gpu_va_19 + 672;
-  memory_19[60] = alloc_gpu_va_19 + 704;
-  memory_19[63] = alloc_gpu_va_19 + 896;
-  memory_19[68] = 0x2020e;
-  memory_19[69] = 0x1;
-  memory_19[71] = 0x3f800000;
-  memory_19[72] = 0x2;
-  memory_19[73] = 0x28000000;
-  memory_19[74] = 0x1803000a;
-  memory_19[77] = 0x2;
-  memory_19[80] = 0x25;
-  memory_19[83] = alloc_gpu_va_20 + 64;
-  memory_19[88] = alloc_gpu_va_19 + 768;
-  memory_19[91] = alloc_gpu_va_19 + 672;
-  memory_19[92] = alloc_gpu_va_19 + 728;
-  memory_19[93] = alloc_gpu_va_19 + 832;
-  memory_19[95] = alloc_gpu_va_19 + 896;
-  memory_19[128] = 0x43480000;
-  memory_19[129] = 0x43200000;
-  memory_19[130] = 0x3f000000;
-  memory_19[132] = 0x43480000;
-  memory_19[133] = 0x43200000;
-  memory_19[134] = 0x3f000000;
-  memory_19[136] = 0xefa23001;
-  memory_19[137] = 0xb6;
-  memory_19[152] = alloc_gpu_va_19 + 1;
-  memory_19[154] = 0xc;
-  memory_19[155] = 0x24;
-  memory_19[156] = alloc_gpu_va_19 + 65;
-  memory_19[158] = 0x10;
-  memory_19[159] = 0x30;
-  memory_19[160] = 0x2dea2200;
-  memory_19[162] = 0x2fda2201;
-  memory_19[168] = alloc_gpu_va_20 + 1;
-  memory_19[170] = 0x8;
-  memory_19[171] = 0x18;
-  memory_19[172] = alloc_gpu_va_20 + 65;
-  memory_19[174] = 0x10;
-  memory_19[175] = 0x30;
-  memory_19[176] = 0x179a2201;
-  memory_19[178] = 0x17e49000;
-  memory_19[180] = 0x37da2200;
-  memory_19[182] = 0x37da2200;
-  memory_19[192] = 0x1000505;
-  memory_19[193] = 0x1;
-  memory_19[195] = 0x10000;
-  memory_19[196] = 0x20020600;
-  memory_19[200] = 0x3710ffff;
-  memory_19[201] = 0x44f0ffff;
-  memory_19[202] = 0x7ff00;
-  memory_19[203] = 0x7ff00;
-  memory_19[206] = 0xf0122122;
-  memory_19[208] = 0xff800000;
-  memory_19[209] = 0xff800000;
-  memory_19[210] = 0x7f800000;
-  memory_19[211] = 0x7f800000;
-  memory_19[213] = 0x3f800000;
-  memory_19[215] = 0x13f018f;
-  memory_19[225] = 0x1f;
-  memory_19[226] = 0x2061000;
-  memory_19[227] = 0x1;
-  memory_19[232] = 0x30000000;
-  memory_19[233] = 0x1000;
-  memory_19[235] = 0x13f018f;
-  memory_19[272] = 0x1000;
-  memory_19[273] = 0xf0;
-  memory_19[274] = 0x2067000;
-  memory_19[275] = 0x1;
-  memory_19[276] = 0x2067200;
-  memory_19[277] = 0x1;
-  memory_19[278] = 0x2165000;
-  memory_19[279] = 0x1;
-  memory_19[280] = 0xa165000;
-  memory_19[281] = 0x1;
-  memory_19[308] = 0x30005;
-  memory_19[310] = alloc_gpu_va_19 + 128;
-  memory_19[312] = 0x2067000;
-  memory_19[313] = 0x1;
-  memory_19[314] = 0x3;
-  
-  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_23);
-  if (rc) printf("Error %d in SYNC_23\n", rc);
 
   u64 alloc_gpu_va_24;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_24);
   uint32_t *memory_24 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_24);
 
   if (memory_24 == MAP_FAILED) printf("Error mapping memory_24\n");
-
-  struct mali_ioctl_sync sync_25 = {
-    .size = 128,
-    .handle = alloc_gpu_va_19 + 0,
-    .user_addr = memory_19 + 1280,
-    .type = MALI_SYNC_TO_DEVICE,
-  };
-
-  memory_19[322] = alloc_gpu_va_19 + 1216;
-  memory_19[340] = 0x10012;
-  memory_19[345] = 0x130018;
-  memory_19[346] = alloc_gpu_va_24 + 32256;
-  
-  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_25);
-  if (rc) printf("Error %d in SYNC_25\n", rc);
-
-  struct mali_ioctl_sync sync_26 = {
-    .size = 40,
-    .handle = alloc_gpu_va_19 + 0,
-    .user_addr = memory_19 + 1408,
-    .type = MALI_SYNC_TO_DEVICE,
-  };
-
-  memory_19[352] = alloc_gpu_va_19 + 1280;
-  memory_19[354] = alloc_gpu_va_19 + 1344;
-  memory_19[356] = 0x2165000;
-  memory_19[357] = 0x1;
-  memory_19[359] = 0x10000;
-  memory_19[360] = 0x44;
-  memory_19[361] = 0x8001;
-  
-  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_26);
-  if (rc) printf("Error %d in SYNC_26\n", rc);
 
   for (int i = 0; i < 30; ++i) {
     struct mali_job_descriptor_header job_0 = {
