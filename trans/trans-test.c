@@ -8,9 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/mman.h>
-
 #include "pandev.h"
-#include "trans-builder.h"
 
 void main(void) {
   int fd = pandev_raw_open(), rc;
@@ -70,7 +68,7 @@ void main(void) {
   if (rc) printf("Error %d in STREAM_CREATE_7\n", rc);
 
   u64 alloc_gpu_va_8;
-  pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
+  pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_CACHED_CPU, &alloc_gpu_va_8);
   u64 alloc_gpu_va_9;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_9);
   uint32_t *memory_9 = mmap64(NULL, 262144, 3, 1, fd, alloc_gpu_va_9);
@@ -115,15 +113,15 @@ void main(void) {
 
   uint64_t framebuffer_va = mem_import_16.gpu_va;
   u64 alloc_gpu_va_18;
-  pandev_standard_allocate(fd, 95, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
+  pandev_standard_allocate(fd, 126, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
   u64 alloc_gpu_va_19;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
+  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_CACHED_CPU | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
   uint32_t *memory_19 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_19);
 
   if (memory_19 == MAP_FAILED) printf("Error mapping memory_19\n");
 
   u64 alloc_gpu_va_20;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
+  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
   uint32_t *memory_20 = mmap64(NULL, 131072, 3, 1, fd, alloc_gpu_va_20);
 
   if (memory_20 == MAP_FAILED) printf("Error mapping memory_20\n");
@@ -134,14 +132,184 @@ void main(void) {
 
   u64 alloc_gpu_va_21;
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
+  struct mali_ioctl_sync sync_22 = {
+    .size = 320,
+    .handle = alloc_gpu_va_19 + 0,
+    .user_addr = memory_19 + 896,
+    .type = MALI_SYNC_TO_DEVICE,
+  };
+
+  memory_19[225] = 0x1f;
+  memory_19[226] = 0x2061000;
+  memory_19[227] = 0x1;
+  memory_19[232] = 0x30000000;
+  memory_19[233] = 0x1000;
+  memory_19[235] = 0x13f018f;
+  memory_19[272] = 0x1000;
+  memory_19[273] = 0xf0;
+  memory_19[274] = 0x2067000;
+  memory_19[275] = 0x1;
+  memory_19[276] = 0x2067200;
+  memory_19[277] = 0x1;
+  memory_19[278] = 0x2165000;
+  memory_19[279] = 0x1;
+  memory_19[280] = 0xa165000;
+  memory_19[281] = 0x1;
+  
+  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_22);
+  if (rc) printf("Error %d in SYNC_22\n", rc);
+
+  struct mali_ioctl_sync sync_23 = {
+    .size = 1280,
+    .handle = alloc_gpu_va_19 + 0,
+    .user_addr = memory_19 + 0,
+    .type = MALI_SYNC_TO_DEVICE,
+  };
+
+  memory_19[1] = 0x3f000000;
+  memory_19[3] = 0xbf000000;
+  memory_19[4] = 0xbf000000;
+  memory_19[6] = 0x3f000000;
+  memory_19[7] = 0xbf000000;
+  memory_19[16] = 0x3f800000;
+  memory_19[19] = 0x3f4ccccd;
+  memory_19[21] = 0x3f800000;
+  memory_19[23] = 0x3f4ccccd;
+  memory_19[26] = 0x3f800000;
+  memory_19[27] = 0x3f4ccccd;
+  memory_19[36] = 0x1000a;
+  memory_19[37] = 0x3;
+  memory_19[38] = alloc_gpu_va_19 + 256;
+  memory_19[40] = 0x2;
+  memory_19[41] = 0x28000000;
+  memory_19[42] = 0x14000000;
+  memory_19[48] = 0x4;
+  memory_19[52] = alloc_gpu_va_19 + 544;
+  memory_19[55] = alloc_gpu_va_19 + 512;
+  memory_19[56] = alloc_gpu_va_14 + 3968;
+  memory_19[57] = alloc_gpu_va_19 + 608;
+  memory_19[58] = alloc_gpu_va_19 + 640;
+  memory_19[59] = alloc_gpu_va_19 + 672;
+  memory_19[60] = alloc_gpu_va_19 + 704;
+  memory_19[63] = alloc_gpu_va_19 + 896;
+  memory_19[68] = 0x2020e;
+  memory_19[69] = 0x1;
+  memory_19[71] = 0x3f800000;
+  memory_19[72] = 0x2;
+  memory_19[73] = 0x28000000;
+  memory_19[74] = 0x1803000a;
+  memory_19[77] = 0x2;
+  memory_19[80] = 0x25;
+  memory_19[83] = alloc_gpu_va_20 + 64;
+  memory_19[88] = alloc_gpu_va_19 + 768;
+  memory_19[91] = alloc_gpu_va_19 + 672;
+  memory_19[92] = alloc_gpu_va_19 + 728;
+  memory_19[93] = alloc_gpu_va_19 + 832;
+  memory_19[95] = alloc_gpu_va_19 + 896;
+  memory_19[128] = 0x43480000;
+  memory_19[129] = 0x43200000;
+  memory_19[130] = 0x3f000000;
+  memory_19[132] = 0x43480000;
+  memory_19[133] = 0x43200000;
+  memory_19[134] = 0x3f000000;
+  memory_19[136] = 0xefa23001;
+  memory_19[137] = 0xb6;
+  memory_19[152] = alloc_gpu_va_19 + 1;
+  memory_19[154] = 0xc;
+  memory_19[155] = 0x24;
+  memory_19[156] = alloc_gpu_va_19 + 65;
+  memory_19[158] = 0x10;
+  memory_19[159] = 0x30;
+  memory_19[160] = 0x2dea2200;
+  memory_19[162] = 0x2fda2201;
+  memory_19[168] = alloc_gpu_va_20 + 1;
+  memory_19[170] = 0x8;
+  memory_19[171] = 0x18;
+  memory_19[172] = alloc_gpu_va_20 + 65;
+  memory_19[174] = 0x10;
+  memory_19[175] = 0x30;
+  memory_19[176] = 0x179a2201;
+  memory_19[178] = 0x17e49000;
+  memory_19[180] = 0x37da2200;
+  memory_19[182] = 0x37da2200;
+  memory_19[192] = 0x1000505;
+  memory_19[193] = 0x1;
+  memory_19[195] = 0x10000;
+  memory_19[196] = 0x20020600;
+  memory_19[200] = 0x3710ffff;
+  memory_19[201] = 0x44f0ffff;
+  memory_19[202] = 0x7ff00;
+  memory_19[203] = 0x7ff00;
+  memory_19[206] = 0xf0122122;
+  memory_19[208] = 0xff800000;
+  memory_19[209] = 0xff800000;
+  memory_19[210] = 0x7f800000;
+  memory_19[211] = 0x7f800000;
+  memory_19[213] = 0x3f800000;
+  memory_19[215] = 0x13f018f;
+  memory_19[225] = 0x1f;
+  memory_19[226] = 0x2061000;
+  memory_19[227] = 0x1;
+  memory_19[232] = 0x30000000;
+  memory_19[233] = 0x1000;
+  memory_19[235] = 0x13f018f;
+  memory_19[272] = 0x1000;
+  memory_19[273] = 0xf0;
+  memory_19[274] = 0x2067000;
+  memory_19[275] = 0x1;
+  memory_19[276] = 0x2067200;
+  memory_19[277] = 0x1;
+  memory_19[278] = 0x2165000;
+  memory_19[279] = 0x1;
+  memory_19[280] = 0xa165000;
+  memory_19[281] = 0x1;
+  memory_19[308] = 0x30005;
+  memory_19[310] = alloc_gpu_va_19 + 128;
+  memory_19[312] = 0x2067000;
+  memory_19[313] = 0x1;
+  memory_19[314] = 0x3;
+  
+  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_23);
+  if (rc) printf("Error %d in SYNC_23\n", rc);
+
   u64 alloc_gpu_va_24;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_24);
   uint32_t *memory_24 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_24);
 
   if (memory_24 == MAP_FAILED) printf("Error mapping memory_24\n");
 
-  u64 depth_stencil_buffer;
-  pandev_standard_allocate(fd, 95, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &depth_stencil_buffer);
+  struct mali_ioctl_sync sync_25 = {
+    .size = 128,
+    .handle = alloc_gpu_va_19 + 0,
+    .user_addr = memory_19 + 1280,
+    .type = MALI_SYNC_TO_DEVICE,
+  };
+
+  memory_19[322] = alloc_gpu_va_19 + 1216;
+  memory_19[340] = 0x10012;
+  memory_19[345] = 0x130018;
+  memory_19[346] = alloc_gpu_va_24 + 32256;
+  
+  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_25);
+  if (rc) printf("Error %d in SYNC_25\n", rc);
+
+  struct mali_ioctl_sync sync_26 = {
+    .size = 40,
+    .handle = alloc_gpu_va_19 + 0,
+    .user_addr = memory_19 + 1408,
+    .type = MALI_SYNC_TO_DEVICE,
+  };
+
+  memory_19[352] = alloc_gpu_va_19 + 1280;
+  memory_19[354] = alloc_gpu_va_19 + 1344;
+  memory_19[356] = 0x2165000;
+  memory_19[357] = 0x1;
+  memory_19[359] = 0x10000;
+  memory_19[360] = 0x44;
+  memory_19[361] = 0x8001;
+  
+  rc = pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync_26);
+  if (rc) printf("Error %d in SYNC_26\n", rc);
 
   for (int i = 0; i < 30; ++i) {
     struct mali_job_descriptor_header job_0 = {
@@ -150,7 +318,7 @@ void main(void) {
       .job_index = 3,
     };
     struct mali_payload_set_value payload_0 = {
-      .out = 0x102067000,
+      .out = alloc_gpu_va_11 + 24576,
       .unknown = 0x3,
     };
     
@@ -169,18 +337,18 @@ void main(void) {
       .flags = 0x1f,
       .heap_free_address = 0x0,
       .unknown2 = 0x30000000,
-      .clear_flags = 0x1000,
+      .width = MALI_POSITIVE(400),
+      .height = MALI_POSITIVE(320),
       .weights = { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, },
+      .clear_flags = 0x1000,
       .unknown_address_0 = alloc_gpu_va_11 + 0,
       .unknown_address_1 = alloc_gpu_va_11 + 24576,
       .unknown_address_2 = alloc_gpu_va_11 + 25088,
-      .unknown8 = 0xc00,
+      .unknown8 = 0x1000,
       .unknown9 = 0xf0,
-      .tiler_jc_list = 0x102127000,
-      .unknown_address_4 = 0x10a127000,
+      .tiler_jc_list = 0x102165000,
+      .unknown_address_4 = 0x10a165000,
     };
-
-    trans_framebuffer_dimensions(&framebuffer_1, 400, 240);
     
     mali_ptr framebuffer_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &framebuffer_1, sizeof(framebuffer_1), false);
 
@@ -189,14 +357,42 @@ void main(void) {
       .attribute_count = 2,
       .varying_count = 3,
       .uniform_count = 2,
-      .work_count = 12,
+      .work_count = 16,
       .unknown1 = 0x1,
       .unknown2 = 0x8,
+      .alpha_coverage = MALI_ALPHA_COVERAGE(0.000000),
+      .unknown2_3 = 0x0,
+      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0x00) | MALI_STENCIL_MASK_BACK(0x00) | 0x0,
+      .stencil_front = {
+        .ref = 0,
+        .mask = 0x00,
+        .func = MALI_FUNC_NEVER,
+        .sfail = MALI_STENCIL_KEEP,
+        .dpfail = MALI_STENCIL_KEEP,
+        .dppass = MALI_STENCIL_KEEP,
+      },
+      .stencil_back = {
+        .ref = 0,
+        .mask = 0x00,
+        .func = MALI_FUNC_NEVER,
+        .sfail = MALI_STENCIL_KEEP,
+        .dpfail = MALI_STENCIL_KEEP,
+        .dppass = MALI_STENCIL_KEEP,
+      },
+      .unknown2_7 = 0x0,
+      .unknown2_8 = 0x0,
+      .blend_equation = {
+        .unknown = 0x0,
+        .color_mask = 0x0,
+      },
     };
     
-    mali_ptr shader_meta_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &shader_meta_1, sizeof(shader_meta_1), false);
+    mali_ptr shader_meta_1_p = pandev_upload(3968, alloc_gpu_va_14, memory_14, &shader_meta_1, sizeof(shader_meta_1), false);
 
-    const char shader_src_1[] = "--snip--";
+    const char shader_src_1[] = R"(
+	--snip--
+    )";
+
     pandev_shader_compile(shader_12 + 240, shader_src_1, 5);
 
     struct mali_attr_meta attribute_meta_1[] = {
@@ -215,33 +411,48 @@ void main(void) {
     mali_ptr attributes_data_1_0_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
 
     float attributes_data_1_1[] = {
-      1.000000f, 0.000000f, 0.000000f, 1.000000f, 
-      0.000000f, 1.000000f, 0.000000f, 1.000000f, 
-      0.000000f, 0.000000f, 1.000000f, 1.000000f, 
+      1.000000f, 0.000000f, 0.000000f, 0.800000f, 
+      0.000000f, 1.000000f, 0.000000f, 0.800000f, 
+      0.000000f, 0.000000f, 1.000000f, 0.800000f, 
     };
     
     mali_ptr attributes_data_1_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
 
     struct mali_attr attributes_1[] = {
-	    trans_attr(attributes_data_1_0_p, sizeof(float), 3, 3),
-	    trans_attr(attributes_data_1_1_p, sizeof(float), 4, 3),
+      {
+        .elements = (attributes_data_1_0_p) | 1,
+        .stride = 0xc,
+        .size = 0x24,
+      }, 
+      {
+        .elements = (attributes_data_1_1_p) | 1,
+        .stride = 0x10,
+        .size = 0x30,
+      }, 
     };
     
     mali_ptr attributes_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_1, sizeof(attributes_1), false);
 
     mali_ptr varyings_data_1_0_p = alloc_gpu_va_20 + 0;
     mali_ptr varyings_data_1_1_p = alloc_gpu_va_20 + 64;
-
     struct mali_attr varyings_1[] = {
-	    trans_attr(varyings_data_1_0_p, sizeof(float) / 2, 4, 3),
-	    trans_attr(varyings_data_1_1_p, sizeof(float),     4, 3),
+      {
+        .elements = (varyings_data_1_0_p) | 1,
+        .stride = 0x8,
+        .size = 0x18,
+      }, 
+      {
+        .elements = (varyings_data_1_1_p) | 1,
+        .stride = 0x10,
+        .size = 0x30,
+      }, 
     };
     
     mali_ptr varyings_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &varyings_1, sizeof(varyings_1), false);
 
     float uniforms_1[] = {
-      200.000000f, 120.000000f, 0.500000f, 0.000000f, 
-      200.000000f, 120.000000f, 0.500000f, 0.000000f, 
+      200.000000f, 160.000000f, 0.500000f, 0.000000f, 
+      200.000000f, 160.000000f, 0.500000f, 0.000000f, 
     };
     
     mali_ptr uniforms_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &uniforms_1, sizeof(uniforms_1), false);
@@ -262,6 +473,7 @@ void main(void) {
     mali_ptr unknown6_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &unknown6_1, sizeof(unknown6_1), false);
 
     struct mali_payload_vertex_tiler payload_1 = {
+      .line_width = 0.000000f,
       .vertex_count = MALI_POSITIVE(3),
       .unk1 = 0x28000000,
       .draw_mode = 0x14000000,
@@ -293,16 +505,16 @@ void main(void) {
     };
     mali_ptr framebuffer_2_p = framebuffer_1_p;
     struct mali_shader_meta shader_meta_2 = {
-      .shader = (alloc_gpu_va_12 + 1280) | 5,
+      .shader = (alloc_gpu_va_12 + 1920) | 5,
       .attribute_count = 0,
       .varying_count = 1,
       .uniform_count = 0,
-      .work_count = 4,
-      .unknown1 = 0x600,
+      .work_count = 2,
+      .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
       .unknown2 = 0x8,
-      .unknown2_2 = 0x0,
-      .unknown2_3 = MALI_HAS_MSAA | 0x3710ffff,
-      .unknown2_4 = /*MALI_NO_MSAA | */0x6f0ffff,
+      .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
+      .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
+      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
       .stencil_front = {
         .ref = 0,
         .mask = 0xFF,
@@ -321,15 +533,31 @@ void main(void) {
       },
       .unknown2_7 = 0x0,
       .unknown2_8 = 0x0,
-      .blend_equation = 0xf0122122,
+      .blend_equation = {
+        .unknown = 0x122122,
+        .color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
+      },
     };
     
-    mali_ptr shader_meta_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &shader_meta_2, sizeof(shader_meta_2), false);
+    mali_ptr shader_meta_2_p = pandev_upload(768, alloc_gpu_va_19, memory_19, &shader_meta_2, sizeof(shader_meta_2), false);
 
-    const char shader_src_2[] = "--snip--";
-    pandev_shader_compile(shader_12 + 320, shader_src_2, 7);
+    const char shader_src_2[] = R"(
+	--snip--
+    )";
 
-    struct mali_viewport viewport_2 = trans_viewport(0, 0, 400, 240);
+    pandev_shader_compile(shader_12 + 480, shader_src_2, 7);
+
+    struct mali_viewport viewport_2 = {
+      .floats = {
+        -inff, -inff,
+        inff, inff,
+      },
+      .depth_range_n = 0.000000,
+      .depth_range_f = 1.000000,
+      .viewport0 = { 0, 0 },
+      .viewport1 = { MALI_POSITIVE(400), MALI_POSITIVE(320) },
+    };
+    
     mali_ptr viewport_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &viewport_2, sizeof(viewport_2), false);
 
     mali_ptr varyings_2_p = varyings_1_p;
@@ -341,11 +569,12 @@ void main(void) {
     mali_ptr unknown6_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &unknown6_2, sizeof(unknown6_2), false);
 
     struct mali_payload_vertex_tiler payload_2 = {
+      .line_width = 1.000000f,
       .vertex_count = MALI_POSITIVE(3),
       .unk1 = 0x28000000,
-      .draw_mode = 0x18030000 | MALI_GL_TRIANGLES,
+      .draw_mode = 0x18030000 | MALI_GL_TRIANGLE_STRIP,
       .index_count = MALI_POSITIVE(3),
-      .gl_enables = 0x45,
+      .gl_enables = MALI_GL_FRONT_FACE(MALI_GL_CW) | 0x5,
       .varyings = varyings_2_p,
       .viewport = viewport_2_p,
       .framebuffer = framebuffer_2_p,
@@ -354,8 +583,6 @@ void main(void) {
       .flags = 0,
       .unknown6 = (unknown6_2_p) | 0x8,
     };
-
-    trans_rasterizer_state(&payload_2, 1.0f, MALI_GL_CW);
     
     mali_ptr job_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_2, sizeof(job_2) - 4, true);
 
@@ -372,28 +599,90 @@ void main(void) {
       .unknown1 = 0x0,
       .flags = 0x1f,
       .heap_free_address = 0x0,
-      .unknown2 = 0xb84e0281 | MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B,
-      .weights = { 0x0, 0x0, 0x0, 0x0, 0x20c75c0, 0x1, 0xfffff9c0, 0x0, },
+      .unknown2 = 0xb84e0281,
+      .width = MALI_POSITIVE(400),
+      .height = MALI_POSITIVE(320),
+      .weights = { 0x0, 0x0, 0x0, 0x0, 0x20e69c0, 0x1, 0xfffff9c0, 0x0, },
+      .clear_flags = MALI_CLEAR_FAST | 0x101100,
+      .depth_buffer = 0x1020e7000,
+      .depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE,
+      .stencil_buffer = 0x1020e7000,
+      .stencil_buffer_enable = MALI_DEPTH_STENCIL_ENABLE,
+      .clear_color_1 = 0xff0000ff,
+      .clear_color_2 = 0xff0000ff,
+      .clear_color_3 = 0xff0000ff,
+      .clear_color_4 = 0xff0000ff,
+      .clear_depth_1 = 1.000000,
+      .clear_depth_2 = 1.000000,
+      .clear_depth_3 = 1.000000,
+      .clear_depth_4 = 1.000000,
       .unknown_address_0 = alloc_gpu_va_11 + 0,
       .unknown_address_1 = alloc_gpu_va_11 + 24576,
       .unknown_address_2 = alloc_gpu_va_11 + 25088,
-      .unknown8 = 0xc00,
+      .unknown8 = 0x1000,
       .unknown9 = 0xf0,
-      .tiler_jc_list = 0x102127000,
-      .unknown_address_4 = 0x10a127000,
+      .tiler_jc_list = 0x102165000,
+      .unknown_address_4 = 0x10a165000,
     };
-
-    trans_framebuffer_dimensions(&framebuffer_3, 400, 240);
-    trans_framebuffer_clear(&framebuffer_3, depth_stencil_buffer, true, true, true, 0.8, 1.0, 0.9, 1.0, 1.0, 1);
     
     mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &framebuffer_3, sizeof(framebuffer_3), false);
 
-    struct mali_payload_fragment payload_3 = trans_fragment_payload(400, 240, framebuffer_3_p, MALI_SFBD);
-
+    struct mali_payload_fragment payload_3 = {
+      .min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
+      .max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(400, 320, 0),
+      .framebuffer = framebuffer_3_p | MALI_SFBD,
+    };
+    
     mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
+
+    
     mali_ptr payload_3_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_3, sizeof(payload_3));
 
+    struct mali_jd_replay_jc job_4 = {
+      .next = alloc_gpu_va_19 + 1280,
+      .jc = alloc_gpu_va_19 + 1344,
+    };
+    struct mali_jd_replay_payload soft_replay_payload_4 = {
+      .tiler_jc_list = 0x102165000,
+      .fragment_jc = 0x1000000000000,
+      .tiler_heap_free = 0x800100000044,
+      .fragment_hierarchy_mask = 0x0,
+      .tiler_hierarchy_mask = 0x0,
+      .hierarchy_default_weight = 0x0,
+      .tiler_core_req = 0,
+      .fragment_core_req = 0,
+    };
+    
+    mali_ptr soft_replay_payload_4_p = pandev_upload(1424, alloc_gpu_va_19, memory_19, &soft_replay_payload_4, sizeof(soft_replay_payload_4), false);
+
+    
+    mali_ptr job_4_p = pandev_upload(1408, alloc_gpu_va_19, memory_19, &job_4, sizeof(job_4), false);
+
+    struct mali_jd_replay_jc job_5 = {
+      .next = 0x0,
+      .jc = alloc_gpu_va_19 + 1216,
+    };
+    struct mali_jd_replay_payload soft_replay_payload_5 = {
+      .tiler_jc_list = 0x0,
+      .fragment_jc = 0x0,
+      .tiler_heap_free = 0x0,
+      .fragment_hierarchy_mask = 0x0,
+      .tiler_hierarchy_mask = 0x0,
+      .hierarchy_default_weight = 0x0,
+      .tiler_core_req = 0,
+      .fragment_core_req = 0,
+    };
+    
+    mali_ptr soft_replay_payload_5_p = pandev_upload(1296, alloc_gpu_va_19, memory_19, &soft_replay_payload_5, sizeof(soft_replay_payload_5), false);
+
+    
+    mali_ptr job_5_p = pandev_upload(1280, alloc_gpu_va_19, memory_19, &job_5, sizeof(job_5), false);
+
     mali_external_resource resources_0_1[] = {
+      framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
+    };
+
+    mali_external_resource resources_0_2[] = {
       framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
     };
 
@@ -418,21 +707,262 @@ void main(void) {
         .prio = 0,
         .device_nr = 0,
         .compat_core_req = MALI_JD_REQ_FS | MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SKIP_CACHE_START
-      }
+      },
+      {
+        .jc = job_4_p,
+        .nr_ext_res = 1,
+        .ext_res_list = resources_0_2,
+        .pre_dep = {
+          { .atom_id = 3, .dependency_type = 0 },
+          { .atom_id = 3, .dependency_type = 0 },
+        },
+        .atom_number = 3 + 3*i,
+        .prio = 0,
+        .device_nr = 0,
+        .compat_core_req = MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SOFT_REPLAY
+      },
     };
+
+    // memory_24[8065] = 0x1f;
+    // memory_24[8066] = 0x2061000;
+    // memory_24[8067] = 0x1;
+    // memory_24[8072] = 0xb84e0281;
+    // memory_24[8073] = 0x141100;
+    // memory_24[8075] = 0x13f018f;
+    // memory_24[8084] = 0x20e69c0;
+    // memory_24[8085] = 0x1;
+    // memory_24[8086] = 0xfffff9c0;
+    // memory_24[8088] = 0x20e7000;
+    // memory_24[8089] = 0x1;
+    // memory_24[8090] = 0x6400;
+    // memory_24[8092] = 0x20e7000;
+    // memory_24[8093] = 0x1;
+    // memory_24[8094] = 0x6400;
+    // memory_24[8096] = 0xff0000ff;
+    // memory_24[8097] = 0xff0000ff;
+    // memory_24[8098] = 0xff0000ff;
+    // memory_24[8099] = 0xff0000ff;
+    // memory_24[8100] = 0x3f800000;
+    // memory_24[8101] = 0x3f800000;
+    // memory_24[8102] = 0x3f800000;
+    // memory_24[8103] = 0x3f800000;
+    // memory_24[8112] = 0x1000;
+    // memory_24[8113] = 0xf0;
+    // memory_24[8114] = 0x2067000;
+    // memory_24[8115] = 0x1;
+    // memory_24[8116] = 0x2067200;
+    // memory_24[8117] = 0x1;
+    // memory_24[8118] = 0x2165000;
+    // memory_24[8119] = 0x1;
+    // memory_24[8120] = 0xa165000;
+    // memory_24[8121] = 0x1;
+    
+    
+    
+    // memory_19[1] = 0x3f000000;
+    // memory_19[3] = 0xbf000000;
+    // memory_19[4] = 0xbf000000;
+    // memory_19[6] = 0x3f000000;
+    // memory_19[7] = 0xbf000000;
+    // memory_19[16] = 0x3f800000;
+    // memory_19[19] = 0x3f4ccccd;
+    // memory_19[21] = 0x3f800000;
+    // memory_19[23] = 0x3f4ccccd;
+    // memory_19[26] = 0x3f800000;
+    // memory_19[27] = 0x3f4ccccd;
+    // memory_19[36] = 0x1000a;
+    // memory_19[37] = 0x3;
+    // memory_19[38] = alloc_gpu_va_19 + 256;
+    // memory_19[40] = 0x2;
+    // memory_19[41] = 0x28000000;
+    // memory_19[42] = 0x14000000;
+    // memory_19[48] = 0x4;
+    // memory_19[52] = alloc_gpu_va_19 + 544;
+    // memory_19[55] = alloc_gpu_va_19 + 512;
+    // memory_19[56] = alloc_gpu_va_14 + 3968;
+    // memory_19[57] = alloc_gpu_va_19 + 608;
+    // memory_19[58] = alloc_gpu_va_19 + 640;
+    // memory_19[59] = alloc_gpu_va_19 + 672;
+    // memory_19[60] = alloc_gpu_va_19 + 704;
+    // memory_19[63] = alloc_gpu_va_19 + 896;
+    // memory_19[68] = 0x2020e;
+    // memory_19[69] = 0x1;
+    // memory_19[71] = 0x3f800000;
+    // memory_19[72] = 0x2;
+    // memory_19[73] = 0x28000000;
+    // memory_19[74] = 0x1803000a;
+    // memory_19[77] = 0x2;
+    // memory_19[80] = 0x25;
+    // memory_19[83] = alloc_gpu_va_20 + 64;
+    // memory_19[88] = alloc_gpu_va_19 + 768;
+    // memory_19[91] = alloc_gpu_va_19 + 672;
+    // memory_19[92] = alloc_gpu_va_19 + 728;
+    // memory_19[93] = alloc_gpu_va_19 + 832;
+    // memory_19[95] = alloc_gpu_va_19 + 896;
+    // memory_19[128] = 0x43480000;
+    // memory_19[129] = 0x43200000;
+    // memory_19[130] = 0x3f000000;
+    // memory_19[132] = 0x43480000;
+    // memory_19[133] = 0x43200000;
+    // memory_19[134] = 0x3f000000;
+    // memory_19[136] = 0xefa23001;
+    // memory_19[137] = 0xb6;
+    // memory_19[152] = alloc_gpu_va_19 + 1;
+    // memory_19[154] = 0xc;
+    // memory_19[155] = 0x24;
+    // memory_19[156] = alloc_gpu_va_19 + 65;
+    // memory_19[158] = 0x10;
+    // memory_19[159] = 0x30;
+    // memory_19[160] = 0x2dea2200;
+    // memory_19[162] = 0x2fda2201;
+    // memory_19[168] = alloc_gpu_va_20 + 1;
+    // memory_19[170] = 0x8;
+    // memory_19[171] = 0x18;
+    // memory_19[172] = alloc_gpu_va_20 + 65;
+    // memory_19[174] = 0x10;
+    // memory_19[175] = 0x30;
+    // memory_19[176] = 0x179a2201;
+    // memory_19[178] = 0x17e49000;
+    // memory_19[180] = 0x37da2200;
+    // memory_19[182] = 0x37da2200;
+    // memory_19[192] = 0x1000505;
+    // memory_19[193] = 0x1;
+    // memory_19[195] = 0x10000;
+    // memory_19[196] = 0x20020600;
+    // memory_19[200] = 0x3710ffff;
+    // memory_19[201] = 0x44f0ffff;
+    // memory_19[202] = 0x7ff00;
+    // memory_19[203] = 0x7ff00;
+    // memory_19[206] = 0xf0122122;
+    // memory_19[208] = 0xff800000;
+    // memory_19[209] = 0xff800000;
+    // memory_19[210] = 0x7f800000;
+    // memory_19[211] = 0x7f800000;
+    // memory_19[213] = 0x3f800000;
+    // memory_19[215] = 0x13f018f;
+    // memory_19[225] = 0x1f;
+    // memory_19[226] = 0x2061000;
+    // memory_19[227] = 0x1;
+    // memory_19[232] = 0x30000000;
+    // memory_19[233] = 0x1000;
+    // memory_19[235] = 0x13f018f;
+    // memory_19[272] = 0x1000;
+    // memory_19[273] = 0xf0;
+    // memory_19[274] = 0x2067000;
+    // memory_19[275] = 0x1;
+    // memory_19[276] = 0x2067200;
+    // memory_19[277] = 0x1;
+    // memory_19[278] = 0x2165000;
+    // memory_19[279] = 0x1;
+    // memory_19[280] = 0xa165000;
+    // memory_19[281] = 0x1;
+    // memory_19[308] = 0x30005;
+    // memory_19[310] = alloc_gpu_va_19 + 128;
+    // memory_19[312] = 0x2067000;
+    // memory_19[313] = 0x1;
+    // memory_19[314] = 0x3;
+    // memory_19[322] = alloc_gpu_va_19 + 1216;
+    // memory_19[340] = 0x10012;
+    // memory_19[345] = 0x130018;
+    // memory_19[346] = alloc_gpu_va_24 + 32256;
+    // memory_19[352] = alloc_gpu_va_19 + 1280;
+    // memory_19[354] = alloc_gpu_va_19 + 1344;
+    // memory_19[356] = 0x2165000;
+    // memory_19[357] = 0x1;
+    // memory_19[359] = 0x10000;
+    // memory_19[360] = 0x44;
+    // memory_19[361] = 0x8001;
+    
+    // memory_14[992] = 0x10003c5;
+    // memory_14[993] = 0x1;
+    // memory_14[995] = 0x30002;
+    // memory_14[996] = 0x20420001;
+    memory_14[1008] = 0x1000305;
+    memory_14[1009] = 0x1;
+    memory_14[1011] = 0x30002;
+    memory_14[1012] = 0x20420001;
+    
+    // FILE *f_shader_12 = fopen("shader_12.bin", "rb");
+    // fread(shader_12, 1, 4096, f_shader_12);
+    // fclose(f_shader_12);
+    
+    memory_9[2] = 0x185fb24;
+    memory_9[3] = 0x10000;
+    memory_9[4] = 0xb24;
+    memory_9[18] = 0x11880b24;
+    memory_9[19] = 0x10000;
+    memory_9[20] = 0xb24;
+    memory_9[24] = 0x2021000;
+    memory_9[25] = 0x1;
+    memory_9[26] = 0x2021000;
+    memory_9[27] = 0x1;
+    memory_9[34] = 0x105fb24;
+    memory_9[35] = 0x10000;
+    memory_9[36] = 0xb24;
+    memory_9[50] = 0x11080b24;
+    memory_9[51] = 0x10000;
+    memory_9[52] = 0xb24;
+    memory_9[56] = 0x2021000;
+    memory_9[57] = 0x1;
+    memory_9[58] = 0x2021000;
+    memory_9[59] = 0x1;
+    memory_9[60] = 0x2021000;
+    memory_9[61] = 0x1;
+    memory_9[62] = 0x2021000;
+    memory_9[63] = 0x1;
+    memory_9[64] = 0x2021000;
+    memory_9[65] = 0x1;
+    memory_9[66] = 0x2021000;
+    memory_9[67] = 0x1;
+    memory_9[68] = 0x2021000;
+    memory_9[69] = 0x1;
+    memory_9[70] = 0x2021000;
+    memory_9[71] = 0x1;
+    memory_9[72] = 0x2021000;
+    memory_9[73] = 0x1;
+    memory_9[74] = 0x2021000;
+    memory_9[75] = 0x1;
+    memory_9[76] = 0x2021000;
+    memory_9[77] = 0x1;
+    memory_9[78] = 0x2021000;
+    memory_9[79] = 0x1;
+    memory_9[82] = 0x1c5fb24;
+    memory_9[83] = 0x10000;
+    memory_9[84] = 0xb24;
+    memory_9[98] = 0x11c80b24;
+    memory_9[99] = 0x10000;
+    memory_9[100] = 0xb24;
+    memory_9[104] = 0x2021000;
+    memory_9[105] = 0x1;
+    memory_9[106] = 0x2021000;
+    memory_9[107] = 0x1;
+    memory_9[114] = 0x145fb24;
+    memory_9[115] = 0x10000;
+    memory_9[116] = 0xb24;
+    memory_9[130] = 0x11480b24;
+    memory_9[131] = 0x10000;
+    memory_9[132] = 0xb24;
+    memory_9[136] = 0x2021000;
+    memory_9[137] = 0x1;
+    memory_9[138] = 0x2021000;
+    memory_9[139] = 0x1;
+    
+    memory_6[0] = 0x10000;
+    memory_6[1] = 0x30002;
+    
     
     struct mali_ioctl_job_submit job_submit_27 = {
       .addr = atoms_0,
-      .nr_atoms = 2,
+      .nr_atoms = 3,
       .stride = 48,
     };
 
     rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27);
     if (rc) printf("Error %d in JOB_SUBMIT_27\n", rc);
 
+    slowfb_update((uint8_t*) framebuffer, 400, 320);
     uint8_t kernel_events[128];
     read(fd, kernel_events, 128);
-    slowfb_update((uint8_t*) framebuffer, 400, 320);
   }
   printf("Replay finished.\n");
 }
