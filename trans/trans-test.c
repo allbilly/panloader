@@ -463,54 +463,9 @@ void main(void) {
     
     mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
 
-    
     mali_ptr payload_3_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_3, sizeof(payload_3));
 
-    struct mali_jd_replay_jc job_4 = {
-      .next = alloc_gpu_va_19 + 1280,
-      .jc = alloc_gpu_va_19 + 1344,
-    };
-    struct mali_jd_replay_payload soft_replay_payload_4 = {
-      .tiler_jc_list = 0x102165000,
-      .fragment_jc = 0x1000000000000,
-      .tiler_heap_free = 0x800100000044,
-      .fragment_hierarchy_mask = 0x0,
-      .tiler_hierarchy_mask = 0x0,
-      .hierarchy_default_weight = 0x0,
-      .tiler_core_req = 0,
-      .fragment_core_req = 0,
-    };
-    
-    mali_ptr soft_replay_payload_4_p = pandev_upload(1424, alloc_gpu_va_19, memory_19, &soft_replay_payload_4, sizeof(soft_replay_payload_4), false);
-
-    
-    mali_ptr job_4_p = pandev_upload(1408, alloc_gpu_va_19, memory_19, &job_4, sizeof(job_4), false);
-
-    struct mali_jd_replay_jc job_5 = {
-      .next = 0x0,
-      .jc = alloc_gpu_va_19 + 1216,
-    };
-    struct mali_jd_replay_payload soft_replay_payload_5 = {
-      .tiler_jc_list = 0x0,
-      .fragment_jc = 0x0,
-      .tiler_heap_free = 0x0,
-      .fragment_hierarchy_mask = 0x0,
-      .tiler_hierarchy_mask = 0x0,
-      .hierarchy_default_weight = 0x0,
-      .tiler_core_req = 0,
-      .fragment_core_req = 0,
-    };
-    
-    mali_ptr soft_replay_payload_5_p = pandev_upload(1296, alloc_gpu_va_19, memory_19, &soft_replay_payload_5, sizeof(soft_replay_payload_5), false);
-
-    
-    mali_ptr job_5_p = pandev_upload(1280, alloc_gpu_va_19, memory_19, &job_5, sizeof(job_5), false);
-
     mali_external_resource resources_0_1[] = {
-      framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
-    };
-
-    mali_external_resource resources_0_2[] = {
       framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
     };
 
@@ -536,24 +491,11 @@ void main(void) {
         .device_nr = 0,
         .compat_core_req = MALI_JD_REQ_FS | MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SKIP_CACHE_START
       },
-      {
-        .jc = job_4_p,
-        .nr_ext_res = 1,
-        .ext_res_list = resources_0_2,
-        .pre_dep = {
-          { .atom_id = 3, .dependency_type = 0 },
-          { .atom_id = 3, .dependency_type = 0 },
-        },
-        .atom_number = 3 + 3*i,
-        .prio = 0,
-        .device_nr = 0,
-        .compat_core_req = MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SOFT_REPLAY
-      },
     };
 
    struct mali_ioctl_job_submit job_submit_27 = {
       .addr = atoms_0,
-      .nr_atoms = 3,
+      .nr_atoms = 2,
       .stride = 48,
     };
 
