@@ -447,7 +447,7 @@ void main(void) {
 
     memcpy(&ctx.fragment_fbd, &framebuffer_3, sizeof(framebuffer_3));
 
-    union pipe_color_union u = { .f = { 0.0, 1.0, 0.0, 1.0 } };
+    union pipe_color_union u = { .f = { 0.0, 1.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
     
     mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &ctx.fragment_fbd, sizeof(ctx.fragment_fbd), false);

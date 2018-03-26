@@ -45,6 +45,7 @@ panfrost_clear(
 		double depth, unsigned stencil)
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
+	struct mali_single_framebuffer *fbd = &ctx->fragment_fbd;
 
 	bool clear_color = buffers & PIPE_CLEAR_COLOR;
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
@@ -60,27 +61,27 @@ panfrost_clear(
 	 * is doubly weird. */
 
 	if (clear_color) {
-		ctx->fragment_fbd.clear_color_1 = packed_color;
-		ctx->fragment_fbd.clear_color_2 = packed_color;
-		ctx->fragment_fbd.clear_color_3 = packed_color;
-		ctx->fragment_fbd.clear_color_4 = packed_color;
+		fbd->clear_color_1 = packed_color;
+		fbd->clear_color_2 = packed_color;
+		fbd->clear_color_3 = packed_color;
+		fbd->clear_color_4 = packed_color;
 	}
 
 	if (clear_depth) {
-		ctx->fragment_fbd.depth_buffer = ctx->depth_stencil_buffer;
-		ctx->fragment_fbd.depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+		fbd->depth_buffer = ctx->depth_stencil_buffer;
+		fbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
-		ctx->fragment_fbd.clear_depth_1 = depth;
-		ctx->fragment_fbd.clear_depth_2 = depth;
-		ctx->fragment_fbd.clear_depth_3 = depth;
-		ctx->fragment_fbd.clear_depth_4 = depth;
+		fbd->clear_depth_1 = depth;
+		fbd->clear_depth_2 = depth;
+		fbd->clear_depth_3 = depth;
+		fbd->clear_depth_4 = depth;
 	}
 
 	if (clear_stencil) {
-		ctx->fragment_fbd.depth_buffer = ctx->depth_stencil_buffer;
-		ctx->fragment_fbd.depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+		fbd->depth_buffer = ctx->depth_stencil_buffer;
+		fbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
-		ctx->fragment_fbd.clear_stencil = stencil;
+		fbd->clear_stencil = stencil;
 	}
 
 	/* Set flags based on what has been cleared */
@@ -98,7 +99,7 @@ panfrost_clear(
 			clear_flags |= MALI_CLEAR_SLOW_STENCIL;
 	}
 
-	ctx->fragment_fbd.clear_flags = clear_flags;
+	fbd->clear_flags = clear_flags;
 }
 
 /* nullForVertex */
