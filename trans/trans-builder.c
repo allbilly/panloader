@@ -38,7 +38,7 @@ uint8_t normalised_float_to_u8(float f) {
 }
 
 void
-trans_framebuffer_clear(
+panfrost_clear(
 		struct pipe_context *pipe,
 		unsigned buffers,
 		const union pipe_color_union *color,
@@ -163,3 +163,12 @@ trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type t
 
 	return ret;
 }
+
+/* Eventually will be folded into Gallium driver */
+
+void
+trans_hook_gallium(struct pipe_context *pctx)
+{
+	pctx->clear = panfrost_clear;
+}
+

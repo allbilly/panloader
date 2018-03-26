@@ -9,8 +9,13 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include "pandev.h"
+#include "trans-builder.h"
 
 void main(void) {
+	struct panfrost_context ctx;
+	struct pipe_context *gallium = &ctx.base;
+	trans_hook_gallium(gallium);
+
   int fd = pandev_raw_open(), rc;
   
   if (fd < 0) {
@@ -431,19 +436,6 @@ void main(void) {
       .width = MALI_POSITIVE(400),
       .height = MALI_POSITIVE(320),
       .weights = { 0x0, 0x0, 0x0, 0x0, 0x20e69c0, 0x1, 0xfffff9c0, 0x0, },
-      .clear_flags = MALI_CLEAR_FAST | 0x101100,
-      .depth_buffer = 0x1020e7000,
-      .depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE,
-      .stencil_buffer = 0x1020e7000,
-      .stencil_buffer_enable = MALI_DEPTH_STENCIL_ENABLE,
-      .clear_color_1 = 0xff0000ff,
-      .clear_color_2 = 0xff0000ff,
-      .clear_color_3 = 0xff0000ff,
-      .clear_color_4 = 0xff0000ff,
-      .clear_depth_1 = 1.000000,
-      .clear_depth_2 = 1.000000,
-      .clear_depth_3 = 1.000000,
-      .clear_depth_4 = 1.000000,
       .unknown_address_0 = alloc_gpu_va_11 + 0,
       .unknown_address_1 = alloc_gpu_va_11 + 24576,
       .unknown_address_2 = alloc_gpu_va_11 + 25088,
@@ -452,8 +444,13 @@ void main(void) {
       .tiler_jc_list = 0x102165000,
       .unknown_address_4 = 0x10a165000,
     };
+
+    memcpy(&ctx.fragment_fbd, &framebuffer_3, sizeof(framebuffer_3));
+
+    union pipe_color_union u = { .f = { 0.0, 1.0, 0.0, 1.0 } };
+    gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
     
-    mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &framebuffer_3, sizeof(framebuffer_3), false);
+    mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &ctx.fragment_fbd, sizeof(ctx.fragment_fbd), false);
 
     struct mali_payload_fragment payload_3 = {
       .min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
