@@ -16,14 +16,37 @@
 #define __BUILDER_H__
 
 #include "pandev.h"
+#include "pipe/pipe.h"
+
+struct panfrost_context {
+	/* Gallium context */
+	struct pipe_context base;
+
+	/* Each render job has multiple framebuffer descriptors associated with
+	 * it, used for various purposes with more or less the same format. The
+	 * most obvious is the fragment framebuffer descriptor, which carries
+	 * e.g. clearing information */
+	
+	struct mali_single_framebuffer fragment_fbd;
+
+	mali_ptr depth_stencil_buffer;
+};
+
+static inline struct panfrost_context *
+panfrost_context(struct pipe_context *pcontext)
+{
+	return (struct panfrost_context *) pcontext;
+}
 
 void trans_framebuffer_dimensions(struct mali_single_framebuffer *sfbd, int width, int height);
 
+#if 0
 void trans_framebuffer_clear(
 		struct mali_single_framebuffer *sfbd,
 		mali_ptr depth_stencil_buffer, 
 		bool clear_color, bool clear_depth, bool clear_stencil, 
 		float r, float g, float b, float a, float depth, u32 stencil);
+#endif
 
 struct mali_viewport
 trans_viewport(int viewport_x0, int viewport_y0,

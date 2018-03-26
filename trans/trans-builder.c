@@ -39,56 +39,66 @@ uint8_t normalised_float_to_u8(float f) {
 
 void
 trans_framebuffer_clear(
-		struct mali_single_framebuffer *sfbd,
-		mali_ptr depth_stencil_buffer, 
-		bool clear_color, bool clear_depth, bool clear_stencil, 
-		float r, float g, float b, float a, float depth, u32 stencil)
+		struct pipe_context *pipe,
+		unsigned buffers,
+		const union pipe_color_union *color,
+		double depth, unsigned stencil)
 {
+	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	bool clear_color = buffers & PIPE_CLEAR_COLOR;
+	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
+	bool clear_stencil = buffers & PIPE_CLEAR_STENCIL;
+
 	uint32_t packed_color =
-		(normalised_float_to_u8(a) << 24) |
-		(normalised_float_to_u8(b) << 16) |
-		(normalised_float_to_u8(g) <<  8) |
-		(normalised_float_to_u8(r) <<  0);
+		(normalised_float_to_u8(color->f[3]) << 24) |
+		(normalised_float_to_u8(color->f[2]) << 16) |
+		(normalised_float_to_u8(color->f[1]) <<  8) |
+		(normalised_float_to_u8(color->f[0]) <<  0);
 
 	/* Fields duplicated 4x for unknown reasons. Same in Utgard, too, which
 	 * is doubly weird. */
 
 	if (clear_color) {
-		sfbd->clear_color_1 = packed_color;
-		sfbd->clear_color_2 = packed_color;
-		sfbd->clear_color_3 = packed_color;
-		sfbd->clear_color_4 = packed_color;
+		ctx->fragment_fbd.clear_color_1 = packed_color;
+		ctx->fragment_fbd.clear_color_2 = packed_color;
+		ctx->fragment_fbd.clear_color_3 = packed_color;
+		ctx->fragment_fbd.clear_color_4 = packed_color;
 	}
 
 	if (clear_depth) {
-		sfbd->depth_buffer = depth_stencil_buffer;
-		sfbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+		ctx->fragment_fbd.depth_buffer = ctx->depth_stencil_buffer;
+		ctx->fragment_fbd.depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
-		sfbd->clear_depth_1 = depth;
-		sfbd->clear_depth_2 = depth;
-		sfbd->clear_depth_3 = depth;
-		sfbd->clear_depth_4 = depth;
+		ctx->fragment_fbd.clear_depth_1 = depth;
+		ctx->fragment_fbd.clear_depth_2 = depth;
+		ctx->fragment_fbd.clear_depth_3 = depth;
+		ctx->fragment_fbd.clear_depth_4 = depth;
 	}
 
 	if (clear_stencil) {
-		sfbd->depth_buffer = depth_stencil_buffer;
-		sfbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+		ctx->fragment_fbd.depth_buffer = ctx->depth_stencil_buffer;
+		ctx->fragment_fbd.depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
-		sfbd->clear_stencil = stencil;
+		ctx->fragment_fbd.clear_stencil = stencil;
 	}
 
+	/* Set flags based on what has been cleared */
 	/* XXX: What do these flags mean? */
-	sfbd->clear_flags = 0x00101100;
+	int clear_flags = 0x00101100;
 
-	/* Fast path? */
 	if (clear_color && clear_depth && clear_stencil) {
-		sfbd->clear_flags |= MALI_CLEAR_FAST;
+		/* On a tiler like this, it's fastest to clear all three buffers at once */
+
+		clear_flags |= MALI_CLEAR_FAST;
 	} else {
-		sfbd->clear_flags |= MALI_CLEAR_SLOW;
+		clear_flags |= MALI_CLEAR_SLOW;
 
 		if (clear_stencil)
-			sfbd->clear_flags |= MALI_CLEAR_SLOW_STENCIL;
+			clear_flags |= MALI_CLEAR_SLOW_STENCIL;
 	}
+
+	ctx->fragment_fbd.clear_flags = clear_flags;
 }
 
 /* nullForVertex */
