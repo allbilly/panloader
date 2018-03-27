@@ -265,7 +265,8 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
-	panwrap_property_u32_list("weights", s->weights, MALI_FBD_HIERARCHY_WEIGHTS);
+	MEMORY_PROP(s, unknown_address_5);
+	panwrap_prop("unknown10 = 0x%" PRIx64, s->unknown10);
 
 	/* Earlier in the actual commandstream -- right before width -- but we
 	 * delay to flow nicer */

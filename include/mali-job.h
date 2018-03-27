@@ -543,9 +543,10 @@ struct mali_single_framebuffer {
 	u16 width;
 	u16 height;
 
-	u32 zero3[4];
+	u32 zero3[8];
 
-	u32 weights[8];
+	mali_ptr unknown_address_5;
+	u64 unknown10;
 
 	/* Depth and stencil buffers are interleaved, it appears, as they are
 	 * set to the same address in captures. Both fields set to zero if the
