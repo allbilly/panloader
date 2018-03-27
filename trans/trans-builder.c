@@ -155,8 +155,15 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
  * presentations, this is supposed to correspond to eglSwapBuffers) */
 
 mali_ptr
-trans_fragment_job(struct panfrost_context *ctx, mali_ptr fbd)
+trans_fragment_job(struct panfrost_context *ctx)
 {
+	/* The frame is complete and therefore the framebuffer descriptor is
+	 * ready for linkage and upload */
+
+	mali_ptr fbd = panfrost_upload(&ctx->cmdstream, &ctx->fragment_fbd, sizeof(ctx->fragment_fbd), false);
+
+	/* Generate the fragment (frame) job */
+
 	struct mali_job_descriptor_header header = {
 		.job_type = JOB_TYPE_FRAGMENT,
 		.job_index = 1,
@@ -168,8 +175,8 @@ trans_fragment_job(struct panfrost_context *ctx, mali_ptr fbd)
 		.framebuffer = fbd | PANFROST_DEFAULT_FBD,
 	};
 
-	mali_ptr job_pointer = pandev_upload(-1, ctx->cmdstream_va, ctx->cmdstream_ua, &header, sizeof(header) - 4, true);
-	pandev_upload_sequential(ctx->cmdstream_va, ctx->cmdstream_ua, &payload, sizeof(payload));
+	mali_ptr job_pointer = panfrost_upload(&ctx->cmdstream, &header, sizeof(header) - 4, true);
+	panfrost_upload_sequential(&ctx->cmdstream, &payload, sizeof(payload));
 
 	return job_pointer;
 }

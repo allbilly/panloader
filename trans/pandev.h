@@ -38,9 +38,21 @@ int pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, 
 void pandev_shader_assemble(uint32_t *dst, const char *src, int type);
 void pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
+struct panfrost_memory {
+	uint8_t* cpu;
+	mali_ptr gpu;
+	int stack_bottom;
+};
+
 int pandev_allocate_offset(int *stack, size_t sz);
+
+/* Functions for replay */
 mali_ptr pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad);
 mali_ptr pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz);
+
+/* Functions for the actual Galliumish driver */
+mali_ptr panfrost_upload(struct panfrost_memory *mem, void *data, size_t sz, bool no_pad);
+mali_ptr panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz);
 
 #include <math.h>
 #define inff INFINITY

@@ -453,13 +453,12 @@ void main(void) {
     union pipe_color_union u = { .f = { 0.0, 1.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
 
-    mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &ctx.fragment_fbd, sizeof(framebuffer_3), false);
-
     /* Send off frame */
-    ctx.cmdstream_ua = memory_19;
-    ctx.cmdstream_va = alloc_gpu_va_19;
 
-    mali_ptr job_3_p = trans_fragment_job(&ctx, framebuffer_3_p);
+    ctx.cmdstream.cpu = memory_19;
+    ctx.cmdstream.gpu = alloc_gpu_va_19;
+
+    mali_ptr job_3_p = trans_fragment_job(&ctx);
 
     mali_external_resource resources_0_1[] = {
       framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
