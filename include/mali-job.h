@@ -575,6 +575,8 @@ struct mali_single_framebuffer {
 
 	u32 zero6[7];
 
+	// 48
+
 	u32 unknown8; // 0x02000000
 	u32 unknown9; // 0x00000001
 
