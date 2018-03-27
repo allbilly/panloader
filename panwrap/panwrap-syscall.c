@@ -1017,8 +1017,8 @@ int ioctl(int fd, int request, ...)
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_DEBUGFS_MEM_PROFILE_ADD))
 		ignore = true;
 	
-	/* Syncs -are-, but we disable caching */
-#if 0
+	/* Syncs -are-, but we sometimes disable caching */
+#ifdef DISABLE_CPU_CACHING
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC))
 		ignore = true;
 #endif
@@ -1047,12 +1047,18 @@ int ioctl(int fd, int request, ...)
 
 		panwrap_log("u64 alloc_gpu_va_%d;\n", number);
 
+		int flags = args->flags;
+
+#ifdef DISABLE_CPU_CACHING
+		flags &= ~MALI_MEM_CACHED_CPU;
+#endif
+
 		if (args->va_pages == args->commit_pages && !args->extent)
 			panwrap_log("pandev_standard_allocate(fd, %" PRId64 ", ", args->va_pages);
 		else
 			panwrap_log("pandev_general_allocate(fd, %" PRId64 ", %" PRId64", %" PRId64 ", ", args->va_pages, args->commit_pages, args->extent);
 
-		panwrap_log_decoded_flags(mem_flag_info, args->flags);
+		panwrap_log_decoded_flags(mem_flag_info, flags);
 		panwrap_log_cont(", &alloc_gpu_va_%d);\n", number);
 
 		ignore = true;
@@ -1081,6 +1087,7 @@ int ioctl(int fd, int request, ...)
 	}
 
 	/* Replay synced memory if that's an issue */
+#ifndef DISABLE_CPU_CACHING
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC)) {
 		const struct mali_ioctl_sync *args = ptr;
 
@@ -1093,6 +1100,7 @@ int ioctl(int fd, int request, ...)
 				panwrap_msg("Bad synced memory\n");
 		}
 	}
+#endif
 
 	/* Call the actual ioctl */
 	if (!ignore) {

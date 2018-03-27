@@ -46,6 +46,9 @@ struct panwrap_mapped_memory {
 	struct list node;
 };
 
+/* Set this if you don't want your life to be hell while debugging */
+#define DISABLE_CPU_CACHING 1
+
 #define TOUCH_MEMSET(mem, addr, sz, offset) \
 	memset(mem->touched + ((addr - mem->gpu_va) / sizeof(uint32_t)), 1, (sz - offset) / sizeof(uint32_t)); \
 	panwrap_log("\n");

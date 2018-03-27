@@ -158,6 +158,8 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	mem->allocation_number = number;
 	mem->length = length;
 
+	panwrap_msg("%llx\n", addr);
+
 	list_add(&mem->node, &allocations);
 
 	/* XXX: Hacky workaround for cz's board */
