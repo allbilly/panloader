@@ -25,6 +25,7 @@ struct panwrap_allocated_memory {
 	mali_ptr gpu_va;
 	int flags;
 	int allocation_number;
+	size_t length;
 
 	struct list node;
 };
