@@ -151,18 +151,27 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
 }
 
-/* Fragment payload */
+/* Generate a fragment job. This should be called once per frame. (According to
+ * presentations, this is supposed to correspond to eglSwapBuffers) */
 
-struct mali_payload_fragment
-trans_fragment_payload(struct panfrost_context *ctx, mali_ptr fbd)
+mali_ptr
+trans_fragment_job(struct panfrost_context *ctx, mali_ptr fbd)
 {
-	struct mali_payload_fragment ret = {
+	struct mali_job_descriptor_header header = {
+		.job_type = JOB_TYPE_FRAGMENT,
+		.job_index = 1,
+	};
+
+	struct mali_payload_fragment payload = {
 		.min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
 		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(ctx->width, ctx->height, 0),
 		.framebuffer = fbd | PANFROST_DEFAULT_FBD,
 	};
 
-	return ret;
+	mali_ptr job_pointer = pandev_upload(-1, ctx->cmdstream_va, ctx->cmdstream_ua, &header, sizeof(header) - 4, true);
+	pandev_upload_sequential(ctx->cmdstream_va, ctx->cmdstream_ua, &payload, sizeof(payload));
+
+	return job_pointer;
 }
 
 /* Eventually will be folded into Gallium driver */

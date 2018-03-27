@@ -25,6 +25,10 @@ struct panfrost_context {
 	/* Gallium context */
 	struct pipe_context base;
 
+	/* TODO: Abstract memory better */
+	uint8_t *cmdstream_ua;
+	mali_ptr cmdstream_va;
+
 	/* Common framebuffer settings */
 	int width;
 	int height;
@@ -60,7 +64,7 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 
 struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices);
 
-struct mali_payload_fragment
-trans_fragment_payload(struct panfrost_context *ctx, mali_ptr fbd);
+mali_ptr
+trans_fragment_job(struct panfrost_context *ctx, mali_ptr fbd);
 
 #endif
