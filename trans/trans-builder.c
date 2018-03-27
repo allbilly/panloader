@@ -154,12 +154,12 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 /* Fragment payload */
 
 struct mali_payload_fragment
-trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type)
+trans_fragment_payload(struct panfrost_context *ctx, mali_ptr fbd)
 {
 	struct mali_payload_fragment ret = {
 		.min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
-		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(width, height, 0),
-		.framebuffer = fbd | type,
+		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(ctx->width, ctx->height, 0),
+		.framebuffer = fbd | PANFROST_DEFAULT_FBD,
 	};
 
 	return ret;

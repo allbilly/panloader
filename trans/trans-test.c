@@ -16,6 +16,9 @@ void main(void) {
 	struct pipe_context *gallium = &ctx.base;
 	trans_hook_gallium(gallium);
 
+	ctx.width = 400;
+	ctx.height = 320;
+
   int fd = pandev_raw_open(), rc;
   
   if (fd < 0) {
@@ -449,14 +452,10 @@ void main(void) {
 
     union pipe_color_union u = { .f = { 0.0, 1.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
-    
+
     mali_ptr framebuffer_3_p = pandev_upload(-1, alloc_gpu_va_24, memory_24, &ctx.fragment_fbd, sizeof(ctx.fragment_fbd), false);
 
-    struct mali_payload_fragment payload_3 = {
-      .min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
-      .max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(400, 320, 0),
-      .framebuffer = framebuffer_3_p | MALI_SFBD,
-    };
+    struct mali_payload_fragment payload_3 = trans_fragment_payload(&ctx, framebuffer_3_p);
     
     mali_ptr job_3_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_3, sizeof(job_3) - 4, true);
 

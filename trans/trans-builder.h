@@ -18,9 +18,16 @@
 #include "pandev.h"
 #include "pipe/pipe.h"
 
+/* TODO: Handle on newer hardware */
+#define PANFROST_DEFAULT_FBD (MALI_SFBD)
+
 struct panfrost_context {
 	/* Gallium context */
 	struct pipe_context base;
+
+	/* Common framebuffer settings */
+	int width;
+	int height;
 
 	/* Each render job has multiple framebuffer descriptors associated with
 	 * it, used for various purposes with more or less the same format. The
@@ -53,7 +60,7 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 
 struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices);
 
-struct mali_payload_fragment trans_fragment_payload(int width, int height, mali_ptr fbd, enum mali_fbd_type type);
-
+struct mali_payload_fragment
+trans_fragment_payload(struct panfrost_context *ctx, mali_ptr fbd);
 
 #endif
