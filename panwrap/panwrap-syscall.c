@@ -530,7 +530,7 @@ ioctl_decode_pre_sync(unsigned long int request, void *ptr)
 	panwrap_prop("handle = %s", a);
 	free(a);
 
-	panwrap_prop("user_addr = %s + %d", mem->name, args->user_addr - mem->addr);
+	panwrap_prop("user_addr = %s + %zd", mem->name, args->user_addr - mem->addr);
 
 	panwrap_prop("type = %s", args->type == MALI_SYNC_TO_DEVICE ? "MALI_SYNC_TO_DEVICE" : "MALI_SYNC_TO_CPU");
 }

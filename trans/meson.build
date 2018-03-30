@@ -7,7 +7,11 @@ srcs = [
     'trans-builder.c'
 ]
 
-X_dep = cc.find_library('X11', required: true)
+if is_android
+    X_dep = []
+else
+    X_dep = cc.find_library('X11', required: true)
+endif
 
 executable(
     'panloader',

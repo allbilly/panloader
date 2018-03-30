@@ -943,7 +943,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	panwrap_prop("flags = %d", v->flags); 
 
 	if (v->unknown6)
-		panwrap_prop("unknown6 = (unknown6_%d_p) | 0x%X", job_no, v->unknown6 & 0xF);
+		panwrap_prop("unknown6 = (unknown6_%d_p) | 0x%zX", job_no, v->unknown6 & 0xF);
 
 	panwrap_indent--;
 	panwrap_log("};\n");

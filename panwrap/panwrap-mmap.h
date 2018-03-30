@@ -50,12 +50,12 @@ struct panwrap_mapped_memory {
 #define DISABLE_CPU_CACHING 1
 
 #define TOUCH_MEMSET(mem, addr, sz, offset) \
-	memset(mem->touched + (((addr) - mem->gpu_va) / sizeof(uint32_t)), 1, ((sz) - (offset)) / sizeof(uint32_t)); \
+	memset((mem)->touched + (((addr) - (mem)->gpu_va) / sizeof(uint32_t)), 1, ((sz) - (offset)) / sizeof(uint32_t)); \
 	panwrap_log("\n");
 
 #define TOUCH_LEN(mem, addr, sz, ename, number, dyn) \
 	TOUCH_MEMSET(mem, addr, sz, 0) \
-	panwrap_log("mali_ptr %s_%d_p = pandev_upload(%d, NULL, alloc_gpu_va_%d, %s, &%s_%d, sizeof(%s_%d), false);\n\n", ename, number, dyn ? -1 : (int) (((addr) - mem->gpu_va)), mem->allocation_number, mem->name, ename, number, ename, number);
+	panwrap_log("mali_ptr %s_%d_p = pandev_upload(%d, NULL, alloc_gpu_va_%d, %s, &%s_%d, sizeof(%s_%d), false);\n\n", ename, number, (dyn) ? -1 : (int) (((addr) - (mem)->gpu_va)), (mem)->allocation_number, (mem)->name, ename, number, ename, number);
 
 /* Job payloads are touched somewhat different than other structures, due to the
  * variable lengths and odd packing requirements */

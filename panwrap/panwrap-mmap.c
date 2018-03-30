@@ -228,7 +228,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 	/* Map region itself */
 
-	panwrap_log("uint32_t *%s = mmap64(NULL, %d, %d, %d, fd, alloc_gpu_va_%d);\n\n",
+	panwrap_log("uint32_t *%s = mmap64(NULL, %zd, %d, %d, fd, alloc_gpu_va_%d);\n\n",
 		    mapped_mem->name, length, prot, flags, mapped_mem->allocation_number);
 
 	panwrap_log("if (%s == MAP_FAILED) printf(\"Error mapping %s\\n\");\n\n",
@@ -375,7 +375,7 @@ __panwrap_fetch_mem_err(const struct panwrap_mapped_memory *mem,
 		struct panwrap_mapped_memory *pos;
 
 		list_for_each_entry(pos, &mmaps, node) {
-			panwrap_msg("%llx (%p)\n", pos->gpu_va, pos->addr);
+			panwrap_msg(MALI_PTR_FMT " (%p)\n", pos->gpu_va, pos->addr);
 		}
 	}
 

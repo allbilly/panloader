@@ -1,6 +1,9 @@
-#include <X11/Xlib.h>
 #include <stdint.h>
 #include "slow-framebuffer.h"
+
+#ifndef __ANDROID__
+
+#include <X11/Xlib.h>
 
 Display *d;
 Window w;
@@ -24,3 +27,13 @@ void slowfb_init(uint8_t *framebuffer, int width, int height) {
 void slowfb_update(uint8_t *framebuffer, int width, int height) {
 	XPutImage(d, w, gc, image, 0, 0, 0, 0, width, height);
 }
+
+#else
+
+void slowfb_init(uint8_t *framebuffer, int width, int height) {
+}
+
+void slowfb_update(uint8_t *framebuffer, int width, int height) {
+}
+
+#endif
