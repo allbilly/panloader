@@ -48,17 +48,32 @@ static const struct panwrap_flag_info clear_flag_info[] = {
 };
 #undef FLAG_INFO
 
+#define FLAG_INFO(flag) { MALI_MASK_##flag, "MALI_MASK_" #flag }
+static const struct panwrap_flag_info mask_flag_info[] = {
+	FLAG_INFO(R),
+	FLAG_INFO(G),
+	FLAG_INFO(B),
+	FLAG_INFO(A),
+	{}
+};
+#undef FLAG_INFO
+
 #define FLAG_INFO(flag) { MALI_##flag, "MALI_" #flag }
 static const struct panwrap_flag_info u3_flag_info[] = {
 	FLAG_INFO(HAS_MSAA),
 	FLAG_INFO(CAN_DISCARD),
 	FLAG_INFO(HAS_BLEND_SHADER),
+	FLAG_INFO(DEPTH_TEST),
 	{}
 };
 
 static const struct panwrap_flag_info u4_flag_info[] = {
 	FLAG_INFO(NO_MSAA),
+	FLAG_INFO(NO_DITHER),
+	FLAG_INFO(DEPTH_RANGE_A),
+	FLAG_INFO(DEPTH_RANGE_B),
 	FLAG_INFO(STENCIL_TEST),
+	FLAG_INFO(SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER),
 	{}
 };
 #undef FLAG_INFO
@@ -112,9 +127,9 @@ static char *panwrap_gl_mode_name(enum mali_gl_mode mode)
 #undef DEFINE_CASE
 }
 
-static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
+#define DEFINE_CASE(name) case MALI_FUNC_ ## name: return "MALI_FUNC_" #name
+static char *panwrap_func_name(enum mali_func mode)
 {
-#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
 	switch(mode) {
 	DEFINE_CASE(NEVER);
 	DEFINE_CASE(LESS);
@@ -124,10 +139,79 @@ static char *panwrap_stencil_func_name(enum mali_stencil_func mode)
 	DEFINE_CASE(NOTEQUAL);
 	DEFINE_CASE(GEQUAL);
 	DEFINE_CASE(ALWAYS);
-	default: return "MALI_STENCIL_NEVER /* XXX: Unknown stencil function, check dump */";
+	default: return "MALI_FUNC_NEVER /* XXX: Unknown function, check dump */";
 	}
-#undef DEFINE_CASE
 }
+#undef DEFINE_CASE
+
+/* Why is this duplicated? Who knows... */
+#define DEFINE_CASE(name) case MALI_ALT_FUNC_ ## name: return "MALI_ALT_FUNC_" #name
+static char *panwrap_alt_func_name(enum mali_alt_func mode)
+{
+	switch(mode) {
+	DEFINE_CASE(NEVER);
+	DEFINE_CASE(LESS);
+	DEFINE_CASE(EQUAL);
+	DEFINE_CASE(LEQUAL);
+	DEFINE_CASE(GREATER);
+	DEFINE_CASE(NOTEQUAL);
+	DEFINE_CASE(GEQUAL);
+	DEFINE_CASE(ALWAYS);
+	default: return "MALI_FUNC_NEVER /* XXX: Unknown function, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
+
+
+#define DEFINE_CASE(name) case MALI_STENCIL_ ## name: return "MALI_STENCIL_" #name
+static char *panwrap_stencil_op_name(enum mali_stencil_op op)
+{
+	switch(op) {
+	DEFINE_CASE(KEEP);
+	DEFINE_CASE(REPLACE);
+	DEFINE_CASE(ZERO);
+	DEFINE_CASE(INVERT);
+	DEFINE_CASE(INCR_WRAP);
+	DEFINE_CASE(DECR_WRAP);
+	DEFINE_CASE(INCR);
+	DEFINE_CASE(DECR);
+	default: return "MALI_STENCIL_KEEP /* XXX: Unknown stencil op, check dump */";
+	}
+}
+
+#undef DEFINE_CASE
+
+#define DEFINE_CASE(name) case MALI_CHANNEL_## name: return "MALI_CHANNEL_" #name
+static char *panwrap_channel_name(enum mali_stencil_op op)
+{
+	switch(op) {
+	DEFINE_CASE(RED);
+	DEFINE_CASE(GREEN);
+	DEFINE_CASE(BLUE);
+	DEFINE_CASE(ALPHA);
+	DEFINE_CASE(ZERO);
+	DEFINE_CASE(ONE);
+	DEFINE_CASE(RESERVED_0);
+	DEFINE_CASE(RESERVED_1);
+	default: return "MALI_CHANNEL_ZERO /* XXX: Unknown channel, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
+#define DEFINE_CASE(name) case MALI_WRAP_## name: return "MALI_WRAP_" #name
+static char *panwrap_wrap_mode_name(enum mali_wrap_mode op)
+{
+	switch(op) {
+	DEFINE_CASE(REPEAT);
+	DEFINE_CASE(CLAMP_TO_EDGE);
+	DEFINE_CASE(MIRRORED_REPEAT);
+	default: return "MALI_WRAP_REPEAT /* XXX: Unknown wrap mode, check dump */";
+	}
+}
+#undef DEFINE_CASE
+
+
 
 static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
 {
@@ -333,6 +417,52 @@ panwrap_replay_shader_address(const char *name, mali_ptr ptr)
 	return shader_ptr;
 }
 
+static void
+panwrap_replay_stencil(const char *name, const u32 *raw)
+{
+	const struct mali_stencil_test *stencil = (struct mali_stencil_test *) raw;
+
+	const char *func = panwrap_func_name(stencil->func);
+	const char *sfail = panwrap_stencil_op_name(stencil->sfail);
+	const char *dpfail = panwrap_stencil_op_name(stencil->dpfail);
+	const char *dppass = panwrap_stencil_op_name(stencil->dppass);
+
+	if (stencil->zero)
+		panwrap_msg("Stencil zero tripped: %X\n", stencil->zero);
+
+	panwrap_log(".stencil_%s = {\n", name);
+	panwrap_indent++;
+	panwrap_prop("ref = %d", stencil->ref);
+	panwrap_prop("mask = 0x%02X", stencil->mask);
+	panwrap_prop("func = %s", func);
+	panwrap_prop("sfail = %s", sfail);
+	panwrap_prop("dpfail = %s", dpfail);
+	panwrap_prop("dppass = %s", dppass);
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
+static void
+panwrap_replay_blend_equation(const u32 *raw)
+{
+	const struct mali_blend_equation *blend = (struct mali_blend_equation *) raw;
+
+	if (blend->zero)
+		panwrap_msg("Blend zero tripped: %X\n", blend->zero);
+
+	panwrap_log(".blend_equation = {\n");
+	panwrap_indent++;
+
+	panwrap_prop("unknown = 0x%X", blend->unknown);
+
+	panwrap_log(".color_mask = ");
+	panwrap_log_decoded_flags(mask_flag_info, blend->color_mask);
+	panwrap_log_cont(",\n");
+
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
 static int
 panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					const struct panwrap_mapped_memory *mem,
@@ -364,7 +494,9 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_prop("varying_count = %" PRId16, s->varying_count);
 		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
 		panwrap_prop("work_count = %" PRId16, s->work_count);
-		panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
+		panwrap_prop("unknown1 = %s0x%" PRIx32,
+				s->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
+				s->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
 		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
 		/* Save for dumps */
@@ -381,28 +513,46 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_prop("depth_factor = %f", s->depth_factor);
 		}
 
+		bool invert_alpha_coverage = s->alpha_coverage & 0xFFF0;
+		uint16_t inverted_coverage = invert_alpha_coverage ? ~s->alpha_coverage : s->alpha_coverage;
+
+		panwrap_prop("alpha_coverage = %sMALI_ALPHA_COVERAGE(%f)",
+				invert_alpha_coverage ? "~" : "",
+				MALI_GET_ALPHA_COVERAGE(inverted_coverage));
+
 		panwrap_log(".unknown2_3 = ");
-		panwrap_log_decoded_flags(u3_flag_info, s->unknown2_3);
+
+		int unknown2_3 = s->unknown2_3;
+		int unknown2_4 = s->unknown2_4;
+		
+		/* We're not quite sure what these flags mean without the depth test, if anything */
+
+		if (unknown2_3 & (MALI_DEPTH_TEST | MALI_DEPTH_FUNC_MASK)) {
+			const char *func = panwrap_func_name(MALI_GET_DEPTH_FUNC(unknown2_3));
+			unknown2_3 &= ~MALI_DEPTH_FUNC_MASK;
+
+			panwrap_log_cont("MALI_DEPTH_FUNC(%s) | ", func);
+		}
+
+
+		panwrap_log_decoded_flags(u3_flag_info, unknown2_3);
 		panwrap_log_cont(",\n");
 
 		panwrap_log(".unknown2_4 = ");
-		panwrap_log_decoded_flags(u4_flag_info, s->unknown2_4);
+
+		/* TODO: Make less ugly */
+
+		panwrap_log_cont("MALI_STENCIL_MASK_FRONT(0x%02X) | MALI_STENCIL_MASK_BACK(0x%02X) | ",
+				MALI_GET_STENCIL_MASK_FRONT(unknown2_4),
+				MALI_GET_STENCIL_MASK_BACK(unknown2_4));
+
+		unknown2_4 &= ~MALI_STENCIL_MASK_MASK;
+
+		panwrap_log_decoded_flags(u4_flag_info, unknown2_4);
 		panwrap_log_cont(",\n");
 
-		if (s->stencil_0 != s->stencil_1) {
-			panwrap_msg("Stencil fields are not equal, not decoding");
-			panwrap_prop("stencil_0 = 0x%" PRIx32, s->stencil_0);
-			panwrap_prop("stencil_1 = 0x%" PRIx32, s->stencil_1);
-		} else if (s->stencil_0) {
-			uint8_t ref 	= s->stencil_0 & 0xFF;
-			uint8_t mask 	= (s->stencil_0 >> 8) & 0xFF;
-			uint8_t func	= s->stencil_0 >> 16;
-
-			const char *func_str = panwrap_stencil_func_name(func);
-
-			panwrap_prop("stencil_0 = MAKE_STENCIL_TEST(%s, 0x%02X, %d)", func_str, mask, ref);
-			panwrap_prop("stencil_1 = MAKE_STENCIL_TEST(%s, 0x%02X, %d)", func_str, mask, ref);
-		}
+		panwrap_replay_stencil("front", &s->stencil_front);
+		panwrap_replay_stencil("back", &s->stencil_back);
 
 		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
 		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
@@ -410,7 +560,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
 			panwrap_replay_shader_address("blend_shader", s->blend_shader);
 		} else {
-			panwrap_prop("blend_equation = 0x%" PRIx64, s->blend_equation);
+			panwrap_replay_blend_equation(&s->blend_equation);
 		}
 
 		panwrap_indent--;
@@ -436,6 +586,9 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 		panwrap_indent--;
 		panwrap_log("},\n");
+
+		panwrap_prop("depth_range_n = %f", f->depth_range_n);
+		panwrap_prop("depth_range_f = %f", f->depth_range_f);
 
 		/* Only the higher coordinates are MALI_POSITIVE scaled */
 
@@ -593,9 +746,19 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 				panwrap_prop("unknown1 = 0x%" PRIx32, t->unknown1);
 				
-				/* TODO: I don't understand how these work at all yet */
+				/* TODO: I don't understand how this works at all yet */
 				panwrap_prop("format1 = 0x%" PRIx32, t->format1);
-				panwrap_prop("format2 = 0x%" PRIx32, t->format2);
+
+				panwrap_prop("swizzle_r = %s", panwrap_channel_name(t->swizzle_r));
+				panwrap_prop("swizzle_g = %s", panwrap_channel_name(t->swizzle_g));
+				panwrap_prop("swizzle_b = %s", panwrap_channel_name(t->swizzle_b));
+				panwrap_prop("swizzle_a = %s", panwrap_channel_name(t->swizzle_a));
+
+				if (t->swizzle_zero) {
+					/* Shouldn't happen */
+					panwrap_msg("Swizzle zero tripped but replay will be fine anyway");
+					panwrap_prop("swizzle_zero = %d", t->swizzle_zero);
+				}
 
 				panwrap_prop("unknown3 = 0x%" PRIx32, t->unknown3);
 
@@ -630,7 +793,19 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 					s->filter_mode & ~3);
 
 			panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
-			panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
+
+			panwrap_prop("wrap_s = %s", panwrap_wrap_mode_name(s->wrap_s));
+			panwrap_prop("wrap_t = %s", panwrap_wrap_mode_name(s->wrap_t));
+			panwrap_prop("wrap_r = %s", panwrap_wrap_mode_name(s->wrap_r));
+
+			panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
+
+			if (s->zero) {
+				panwrap_msg("Zero tripped\n");
+				panwrap_prop("zero = 0x%X\n", s->zero);
+			}
+
+			panwrap_prop("unknown2 = %d\n", s->unknown2);
 
 			panwrap_indent--;
 			panwrap_log("};\n");

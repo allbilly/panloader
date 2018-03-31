@@ -62,35 +62,118 @@ enum mali_gl_mode {
 	: (field == 0) ? "0" \
 	: "0 /* XXX: Unknown, check hexdump */"
 
-/* Flags apply to unknown2_3? */
-#define MALI_HAS_MSAA		(1 << 16)
-#define MALI_CAN_DISCARD 	(1 << 21)
-#define MALI_HAS_BLEND_SHADER 	(1 << 22)
+/* Used in stencil and depth tests */
 
-/* Next flags to unknown4 */
-#define MALI_NO_MSAA		(1 << 30)
-#define MALI_STENCIL_TEST       (1 << 16)
-
-/* These are packed, but also duplicated so it's better to construct like this.
- * func should be a value from mali_stencil_func, corresponding to the
- * according OpenGL stencil functions.
- *
- * Applies to stencil_0 and stencil_1
- */
-
-#define MAKE_STENCIL_TEST(func, mask, ref) \
-	(func << 16) | (mask << 8) | (ref << 0)
-
-enum mali_stencil_func {
-	MALI_STENCIL_NEVER    = 0,
-	MALI_STENCIL_LESS     = 1,
-	MALI_STENCIL_EQUAL    = 2,
-	MALI_STENCIL_LEQUAL   = 3,
-	MALI_STENCIL_GREATER  = 4,
-	MALI_STENCIL_NOTEQUAL = 5,
-	MALI_STENCIL_GEQUAL   = 6,
-	MALI_STENCIL_ALWAYS   = 7
+enum mali_func {
+	MALI_FUNC_NEVER    = 0,
+	MALI_FUNC_LESS     = 1,
+	MALI_FUNC_EQUAL    = 2,
+	MALI_FUNC_LEQUAL   = 3,
+	MALI_FUNC_GREATER  = 4,
+	MALI_FUNC_NOTEQUAL = 5,
+	MALI_FUNC_GEQUAL   = 6,
+	MALI_FUNC_ALWAYS   = 7
 };
+
+/* Same OpenGL, but mixed up. Why? Because forget me, that's why! */
+
+enum mali_alt_func {
+	MALI_ALT_FUNC_NEVER    = 0,
+	MALI_ALT_FUNC_GREATER  = 1,
+	MALI_ALT_FUNC_EQUAL    = 2,
+	MALI_ALT_FUNC_GEQUAL   = 3,
+	MALI_ALT_FUNC_LESS     = 4,
+	MALI_ALT_FUNC_NOTEQUAL = 5,
+	MALI_ALT_FUNC_LEQUAL   = 6,
+	MALI_ALT_FUNC_ALWAYS   = 7
+};
+
+/* Flags apply to unknown2_3? */
+
+#define MALI_HAS_MSAA		(1 << 0)
+#define MALI_CAN_DISCARD 	(1 << 5)
+#define MALI_HAS_BLEND_SHADER 	(1 << 6)
+
+/* func is mali_func */
+#define MALI_DEPTH_FUNC(func)	   (func << 8)
+#define MALI_GET_DEPTH_FUNC(flags) ((flags >> 8) & 0x7)
+#define MALI_DEPTH_FUNC_MASK	   MALI_DEPTH_FUNC(0x7)
+ 
+#define MALI_DEPTH_TEST		(1 << 11)
+
+/* Next flags to unknown2_4 */
+#define MALI_STENCIL_TEST      	(1 << 16)
+
+/* What?! */
+#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 17)
+
+#define MALI_NO_DITHER		(1 << 25)
+#define MALI_DEPTH_RANGE_A	(1 << 28)
+#define MALI_DEPTH_RANGE_B	(1 << 29)
+#define MALI_NO_MSAA		(1 << 30)
+
+/* glStencilMask state plonked onto unknown2_4, a bit like glDepthFunc plonked
+ * onto unknown2_3 */
+
+#define MALI_STENCIL_MASK_FRONT(f) 	(f << 0)
+#define MALI_STENCIL_MASK_BACK(f)  	(f << 8)
+#define MALI_GET_STENCIL_MASK_FRONT(f) 	(f & 0xFF)
+#define MALI_GET_STENCIL_MASK_BACK(f)  	((f >> 8) & 0xFF)
+#define MALI_STENCIL_MASK_MASK     	0xFFFF
+
+/* Stencil test state is all encoded in a single u32, just with a lot of
+ * enums... */
+
+enum mali_stencil_op {
+	MALI_STENCIL_KEEP 	= 0,
+	MALI_STENCIL_REPLACE 	= 1,
+	MALI_STENCIL_ZERO 	= 2,
+	MALI_STENCIL_INVERT 	= 3,
+	MALI_STENCIL_INCR_WRAP 	= 4,
+	MALI_STENCIL_DECR_WRAP 	= 5,
+	MALI_STENCIL_INCR 	= 6,
+	MALI_STENCIL_DECR 	= 7
+};
+
+struct mali_stencil_test {
+	unsigned ref  			: 8;
+	unsigned mask 			: 8;
+	enum mali_func func 		: 3;
+	enum mali_stencil_op sfail 	: 3;
+	enum mali_stencil_op dpfail 	: 3;
+	enum mali_stencil_op dppass 	: 3;
+	unsigned zero			: 4;
+} __attribute__((packed));
+
+/* Blending is a mess, since anything fancy triggers a blend shader, and
+ * -those- are not understood whatsover yet */
+
+#define MALI_MASK_R (1 << 0)
+#define MALI_MASK_G (1 << 1)
+#define MALI_MASK_B (1 << 2)
+#define MALI_MASK_A (1 << 3)
+
+struct mali_blend_equation {
+	unsigned unknown : 28;
+
+	/* Corresponds to MALI_MASK_* above and glColorMask arguments */
+
+	unsigned color_mask : 4;
+
+	/* Probably doesn't actually exist, but keeps the union with mali_ptr
+	 * from spilling and masking zero trips and other ugliness */
+	unsigned zero    : 32;
+};
+
+/* Alpha coverage is encoded as 4-bits (from a clampf), with inversion
+ * literally performing a bitwise invert. This function produces slightly wrong
+ * results and I'm not sure why; some rounding issue I suppose... */
+
+#define MALI_ALPHA_COVERAGE(clampf) ((uint16_t) (int) (clampf * 15.0f))
+#define MALI_GET_ALPHA_COVERAGE(nibble) ((float) nibble / 15.0f)
+
+/* Applies to unknown1 */
+#define MALI_NO_ALPHA_TO_COVERAGE (1 << 10)
 
 struct mali_shader_meta {
 	mali_ptr shader;
@@ -100,7 +183,7 @@ struct mali_shader_meta {
 	u16 attribute_count;
 	u16 varying_count;
 
-	/* 0x20000600, 0x20000001, etc... not sure */
+	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE */
 	u16 unknown1; 
 
 	 /* Whole number of uniform registers used, times two; whole number of
@@ -119,13 +202,14 @@ struct mali_shader_meta {
 	float depth_factor;
 
 	u32 unknown2_2;
-	u32 unknown2_3;
+
+	u16 alpha_coverage;
+	u16 unknown2_3;
+
 	u32 unknown2_4;
 
-	/* Like clear_color, these fields appear to always be duplicated */
-
-	u32 stencil_0;
-	u32 stencil_1;
+	struct mali_stencil_test stencil_front;
+	struct mali_stencil_test stencil_back;
 
 	u32 unknown2_7;
 	u32 unknown2_8;
@@ -136,7 +220,7 @@ struct mali_shader_meta {
 		mali_ptr blend_shader;
 
 		/* Exact format of this is not known yet */
-		u64 blend_equation;
+		struct mali_blend_equation blend_equation;
 	};
 } __attribute__((packed));
 
@@ -261,19 +345,47 @@ struct mali_payload_vertex_tiler {
 
 #define MALI_NEGATIVE(dim) (dim + 1)
 
+/* Used with channel swizzling */
+enum mali_channel {
+	MALI_CHANNEL_RED = 0,
+	MALI_CHANNEL_GREEN = 1,
+	MALI_CHANNEL_BLUE = 2,
+	MALI_CHANNEL_ALPHA = 3,
+	MALI_CHANNEL_ZERO = 4,
+	MALI_CHANNEL_ONE = 5,
+	MALI_CHANNEL_RESERVED_0 = 6,
+	MALI_CHANNEL_RESERVED_1 = 7,
+};
+
+/* Used with wrapping. Incomplete (there's a fourth mode in ES 3.2; also, this
+ * is a 4-bit field...) */
+
+enum mali_wrap_mode {
+	MALI_WRAP_REPEAT = 0x8,
+	MALI_WRAP_CLAMP_TO_EDGE = 0x9,
+	MALI_WRAP_MIRRORED_REPEAT = 0xC
+};
+
 struct mali_texture_descriptor {
 	uint16_t width;
 	uint16_t height;
 
 	uint32_t unknown1;
 
-	/* No idea on format1 and format2 */
-
 	uint32_t format1;
 
 	uint32_t unknown3;
 
-	uint32_t format2;
+	/* Swizzling is a single 32-bit word, broken up here for convenience.
+	 * Here, swizzling refers to the ES 3.0 texture parameters for channel
+	 * level swizzling, not the internal pixel-level swizzling which is
+	 * below OpenGL's reach */
+
+	enum mali_channel swizzle_r : 3;
+	enum mali_channel swizzle_g : 3;
+	enum mali_channel swizzle_b : 3;
+	enum mali_channel swizzle_a : 3;
+	unsigned swizzle_zero       : 20;
 
 	uint32_t unknown5;
 	uint32_t unknown6;
@@ -301,22 +413,35 @@ struct mali_texture_descriptor {
 struct mali_sampler_descriptor {
 	uint32_t filter_mode;
 	
-	/* Apparently the same as one of the fields in texture_descriptor, so
-	 * maybe it's how linkage is specified */
+	/* Who knows? ("Someone under NDA" "Um, who else?" "You, in the future,
+	 * I hope?") */
 	uint32_t unknown1;
 
-	uint32_t unknown2;
+	/* All one word in reality, but packed a bit */
+
+	enum mali_wrap_mode wrap_s : 4;
+	enum mali_wrap_mode wrap_t : 4;
+	enum mali_wrap_mode wrap_r : 4;
+	enum mali_alt_func compare_func : 3;
+
+	/* A single set bit of unknown, ha! */
+	unsigned unknown2 : 1;
+
+	unsigned zero : 16;
 } __attribute__((packed));
 
-/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf, 0.0,
- * 1.0 }
+/* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf },
+ * unless the scissor test is enabled.
  *
  * viewport0/viewport1 form the arguments to glViewport. viewport1 is modified
  * by MALI_POSITIVE; viewport0 is as-is.
  */
 
 struct mali_viewport {
-	float floats[6];
+	float floats[4];
+
+	float depth_range_n;
+	float depth_range_f;
 
 	u16 viewport0[2];
 	u16 viewport1[2];

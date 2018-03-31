@@ -541,12 +541,9 @@ ioctl_decode_pre_sync(unsigned long int request, void *ptr)
 		return;
 	}
 
-	/* Only fix up addresses if they are SAME_VA and therefore can be fixe d*/
-
-	if (args->handle == (mali_ptr) (uintptr_t) mem->addr)
-		panwrap_prop("handle = (mali_ptr) (void*) %s", mem->name);
-	else
-		panwrap_prop("handle = " MALI_PTR_FMT, args->handle);
+	char *a = pointer_as_memory_reference(mem->gpu_va);
+	panwrap_prop("handle = %s", a);
+	free(a);
 
 	panwrap_prop("user_addr = %s + %d", mem->name, args->user_addr - mem->addr);
 
@@ -1021,8 +1018,10 @@ int ioctl(int fd, int request, ...)
 		ignore = true;
 	
 	/* Syncs -are-, but we disable caching */
+#if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC))
 		ignore = true;
+#endif
 	
 	lname = panwrap_lower_string(name);
 	number = ioctl_count++;
@@ -1053,7 +1052,7 @@ int ioctl(int fd, int request, ...)
 		else
 			panwrap_log("pandev_general_allocate(fd, %" PRId64 ", %" PRId64", %" PRId64 ", ", args->va_pages, args->commit_pages, args->extent);
 
-		panwrap_log_decoded_flags(mem_flag_info, args->flags & ~MALI_MEM_CACHED_CPU);
+		panwrap_log_decoded_flags(mem_flag_info, args->flags);
 		panwrap_log_cont(", &alloc_gpu_va_%d);\n", number);
 
 		ignore = true;
@@ -1067,6 +1066,13 @@ int ioctl(int fd, int request, ...)
 
 	ret = orig_ioctl(fd, request, ptr);
 
+	/* Close up the struct */
+
+	if (!ignore) {
+		panwrap_indent--;
+		panwrap_log("};\n\n");
+	}
+
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
 		const struct mali_ioctl_mem_alloc *args = ptr;
@@ -1074,9 +1080,22 @@ int ioctl(int fd, int request, ...)
 		panwrap_track_allocation(args->gpu_va, args->flags, number, args->va_pages * 4096);
 	}
 
+	/* Replay synced memory if that's an issue */
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC)) {
+		const struct mali_ioctl_sync *args = ptr;
+
+		if (args->type == MALI_SYNC_TO_DEVICE) {
+			struct panwrap_mapped_memory *mem = panwrap_find_mapped_mem_containing(args->user_addr);
+
+			if (mem)
+				replay_memory_specific(mem, args->user_addr - mem->addr, args->size);
+			else
+				panwrap_msg("Bad synced memory\n");
+		}
+	}
+
+	/* Call the actual ioctl */
 	if (!ignore) {
-		panwrap_indent--;
-		panwrap_log("};\n\n");
 		panwrap_log("rc = pandev_ioctl(fd, MALI_IOCTL_%s, &%s_%d);\n", name, lname, number);
 		panwrap_log("if (rc) printf(\"Error %%d in %s_%d\\n\", rc);\n\n", name, number);
 	}
