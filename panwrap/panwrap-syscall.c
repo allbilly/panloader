@@ -956,12 +956,13 @@ static char *panwrap_lower_string(const char *str)
 static int ioctl_count = 0;
 
 /* XXX: Android has a messed up ioctl signature */
-int ioctl(int fd, int request, ...)
+int ioctl(int fd, int _request, ...)
 {
 	const char *name;
 	char *lname;
 	int number;
 	PROLOG(ioctl);
+	unsigned long int request = _request;
 	int ioc_size = _IOC_SIZE(request);
 	int ret;
 	void *ptr;
