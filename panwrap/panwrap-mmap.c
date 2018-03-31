@@ -105,6 +105,12 @@ void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int l
 	/* If we don't have write access, no replay :) */
 	if (!(pos->flags & MALI_MEM_PROT_CPU_WR)) return;
 
+	/* Tracking these types of mappings would require more
+	 * sophistication to avoid faulting when reading pages that
+	 * haven't been committed yet, so don't try and read them.
+	 */
+	if (pos->flags & MALI_MEM_GROW_ON_GPF) return;
+
 	if (pos->flags & MALI_MEM_PROT_GPU_EX) {
 		if (offset)
 			panwrap_msg("Shader sync not supported!\n");

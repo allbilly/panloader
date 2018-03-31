@@ -556,7 +556,7 @@ ioctl_decode_pre_stream_create(unsigned long int request, void *ptr)
 
 static int job_count = 0;
 
-static void emit_atoms(void *ptr) {
+static void emit_atoms(void *ptr, bool bifrost) {
 	const struct mali_ioctl_job_submit *args = ptr;
 	const struct mali_jd_atom_v2 *atoms = args->addr;
 
@@ -571,7 +571,7 @@ static void emit_atoms(void *ptr) {
 			int req = a->core_req | a->compat_core_req;
 
 			if (!(req & MALI_JD_REQ_SOFT_JOB))
-				job_numbers[i] = panwrap_replay_jc(a->jc);
+				job_numbers[i] = panwrap_replay_jc(a->jc, bifrost);
 			else if (req & MALI_JD_REQ_SOFT_REPLAY)
 				job_numbers[i] = panwrap_replay_soft_replay(a->jc);
 		}
@@ -955,6 +955,9 @@ static char *panwrap_lower_string(const char *str)
 
 static int ioctl_count = 0;
 
+/* HW version */
+static bool bifrost = false;
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -1010,7 +1013,7 @@ int ioctl(int fd, int _request, ...)
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		panwrap_log("for (int i = 0; i < 30; ++i) {\n");
 		panwrap_indent++;
-		emit_atoms(ptr);
+		emit_atoms(ptr, bifrost);
 		replay_memory();
 	}
 
@@ -1083,7 +1086,17 @@ int ioctl(int fd, int _request, ...)
 	}
 #endif
 
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GPU_PROPS_REG_DUMP)) {
+		const struct mali_ioctl_gpu_props_reg_dump *dump = ptr;
+		unsigned product_id = dump->core.product_id;
+		panwrap_msg("product id: %d\n", product_id);
+		/* based on mali_kbase_gpu_id.h and mali_kbase_hw.c */
+		if (product_id >> 12 == 6 && product_id != 0x6956 /* T60x */)
+			bifrost = true;
+	}
+
 	/* Call the actual ioctl */
+
 	if (!ignore) {
 		panwrap_log("rc = pandev_ioctl(fd, MALI_IOCTL_%s, &%s_%d);\n", name, lname, number);
 		panwrap_log("if (rc) printf(\"Error %%d in %s_%d\\n\", rc);\n\n", name, number);

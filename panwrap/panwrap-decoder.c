@@ -503,7 +503,17 @@ panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_v
 }
 
 static int
-panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
+panwrap_replay_vertex_or_tiler_job_bfr(const struct mali_job_descriptor_header *h,
+					const struct panwrap_mapped_memory *mem,
+					mali_ptr payload, int job_no)
+{
+	const uint8_t *PANWRAP_PTR_VAR(v, mem, payload);
+	panwrap_log_hexdump(v, sizeof(struct mali_payload_vertex_tiler));
+	return sizeof(struct mali_payload_vertex_tiler);
+}
+
+static int
+panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *h,
 					const struct panwrap_mapped_memory *mem,
 					mali_ptr payload, int job_no)
 {
@@ -1011,7 +1021,7 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 
 static int job_descriptor_number = 0;
 
-int panwrap_replay_jc(mali_ptr jc_gpu_va)
+int panwrap_replay_jc(mali_ptr jc_gpu_va, bool bifrost)
 {
 	struct mali_job_descriptor_header *h;
 
@@ -1102,7 +1112,10 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 			}
 		case JOB_TYPE_TILER:
 		case JOB_TYPE_VERTEX:
-			payload_size = panwrap_replay_vertex_or_tiler_job(h, mem, payload_ptr, job_no);
+			if (bifrost)
+				payload_size = panwrap_replay_vertex_or_tiler_job_bfr(h, mem, payload_ptr, job_no);
+			else
+				payload_size = panwrap_replay_vertex_or_tiler_job_mdg(h, mem, payload_ptr, job_no);
 
 			break;
 		case JOB_TYPE_FRAGMENT:

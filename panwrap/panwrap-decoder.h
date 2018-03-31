@@ -19,7 +19,7 @@
 #include <mali-job.h>
 #include "panwrap.h"
 
-int panwrap_replay_jc(mali_ptr jc_gpu_va);
+int panwrap_replay_jc(mali_ptr jc_gpu_va, bool bifrost);
 int panwrap_replay_soft_replay(mali_ptr jc_gpu_va);
 
 #endif /* !PANWRAP_DECODER_H */
