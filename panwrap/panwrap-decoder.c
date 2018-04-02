@@ -636,8 +636,15 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			attr_meta = panwrap_fetch_gpu_mem(attr_mem, p,
 							  sizeof(*attr_mem));
 
-			panwrap_log("{ .index = %d, .flags = 0x%" PRIx64 "},\n",
-					attr_meta->index, (u64) attr_meta->flags);
+			panwrap_log("{\n");
+			panwrap_indent++;
+			panwrap_prop("index = %d", attr_meta->index);
+			panwrap_prop("nr_components = MALI_POSITIVE(%d)", MALI_NEGATIVE(attr_meta->nr_components));
+			panwrap_prop("unknown1 = 0x%" PRIx64, (u64) attr_meta->unknown1);
+			panwrap_prop("unknown2 = 0x%" PRIx64, (u64) attr_meta->unknown2);
+			panwrap_indent--;
+			panwrap_log("},\n");
+
 		}
 
 		panwrap_indent--;

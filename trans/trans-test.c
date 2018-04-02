@@ -208,8 +208,8 @@ void main(void) {
     pandev_shader_compile(shader_12 + 240, shader_src_1, 5);
 
     struct mali_attr_meta attribute_meta_1[] = {
-      { .index = 0, .flags = 0x2dea22},
-      { .index = 1, .flags = 0x2fda22},
+      //{ .index = 0, .flags = 0x2dea22},
+      //{ .index = 1, .flags = 0x2fda22},
     };
     
     mali_ptr attribute_meta_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attribute_meta_1, sizeof(attribute_meta_1), false);

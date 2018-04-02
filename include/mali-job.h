@@ -260,9 +260,17 @@ struct mali_attr {
 	u32 size;
 } __attribute__((packed));
 
+/* TODO: I'm pretty sure this isn't really right in the presence of more
+ * complicated metadata, like matrices or varyings */
+
 struct mali_attr_meta {
 	u8 index;
-	u64 flags :56;
+	u64 unknown1 :17;
+
+	/* After MALI_POSITIVE, 4 for vec4, 1 for scalar, etc */
+	unsigned nr_components : 2;
+
+	u64 unknown2 :37;
 } __attribute__((packed));
 ASSERT_SIZEOF_TYPE(struct mali_attr_meta,
 		   sizeof(u64), sizeof(u64));
@@ -447,7 +455,8 @@ struct mali_viewport {
 	u16 viewport1[2];
 } __attribute__((packed));
 
-/* TODO: I have no idea what this could possibly be, whatsoever. */
+/* TODO: Varying meta is symmetrical with attr_meta, but there is some
+ * weirdness associated. Figure it out. */
 
 struct mali_unknown6 {
 	u64 unknown0;
