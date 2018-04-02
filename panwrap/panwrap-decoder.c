@@ -729,7 +729,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, true);
+			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
 		}
 	}
 
