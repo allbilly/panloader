@@ -270,7 +270,14 @@ struct mali_attr_meta {
 	/* After MALI_POSITIVE, 4 for vec4, 1 for scalar, etc */
 	unsigned nr_components : 2;
 
-	u64 unknown2 :37;
+	unsigned unknown2 : 1;
+
+	/* If the type is a signed integer, this is set. Otherwise, it is
+	 * clear. */
+
+	unsigned is_int_signed : 1;
+
+	u64 unknown3 :35;
 } __attribute__((packed));
 ASSERT_SIZEOF_TYPE(struct mali_attr_meta,
 		   sizeof(u64), sizeof(u64));
