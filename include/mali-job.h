@@ -270,6 +270,7 @@ struct mali_attr_meta {
 	/* After MALI_POSITIVE, 4 for vec4, 1 for scalar, etc */
 	unsigned nr_components : 2;
 
+	/* Somewhat correlated to the opposite of not_normalised? */
 	unsigned unknown2 : 1;
 
 	/* If the type is a signed integer, this is set. Otherwise, it is
@@ -277,7 +278,10 @@ struct mali_attr_meta {
 
 	unsigned is_int_signed : 1;
 
-	u64 unknown3 :35;
+	/* if `normalized` passed to VertexAttribPointer is clear */
+	unsigned not_normalised : 1;
+
+	u64 unknown3 :34;
 } __attribute__((packed));
 ASSERT_SIZEOF_TYPE(struct mali_attr_meta,
 		   sizeof(u64), sizeof(u64));

@@ -641,6 +641,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_prop("index = %d", attr_meta->index);
 			panwrap_prop("nr_components = MALI_POSITIVE(%d)", MALI_NEGATIVE(attr_meta->nr_components));
 			panwrap_prop("is_int_signed = %d", attr_meta->is_int_signed);
+			panwrap_prop("not_normalised = %d", attr_meta->not_normalised);
 			panwrap_prop("unknown1 = 0x%" PRIx64, (u64) attr_meta->unknown1);
 			panwrap_prop("unknown2 = 0x%" PRIx64, (u64) attr_meta->unknown2);
 			panwrap_prop("unknown3 = 0x%" PRIx64, (u64) attr_meta->unknown3);
