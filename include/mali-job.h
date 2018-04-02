@@ -265,16 +265,26 @@ struct mali_attr {
 
 struct mali_attr_meta {
 	u8 index;
-	u64 unknown1 :17;
+	u64 unknown1 :14;
+
+	/* Part of the type specifier, anyway:
+	 * 1: packed (with other encoding weirdness)
+	 * 3: byte
+	 * 4: short
+	 * 5: int
+	 * 7: half, float, packed
+	 */
+
+	unsigned type : 3;
 
 	/* After MALI_POSITIVE, 4 for vec4, 1 for scalar, etc */
 	unsigned nr_components : 2;
 
-	/* Somewhat correlated to the opposite of not_normalised? */
+	/* Somewhat correlated to the opposite of not_normalised, or the opposite of is_half_float? */
 	unsigned unknown2 : 1;
 
-	/* If the type is a signed integer, this is set. Otherwise, it is
-	 * clear. */
+	/* If the type is a signed integer, is_int_signed is set. If the type
+	 * is a half-float, it's also set. Otherwise, it is clear. */
 
 	unsigned is_int_signed : 1;
 
