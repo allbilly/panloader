@@ -235,11 +235,9 @@ trans_setup_hardware(struct panfrost_context *ctx)
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
   u64 alloc_gpu_va_5;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_5);
-  uint32_t *memory_5 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_5);
 
   u64 alloc_gpu_va_6;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
-  uint32_t *memory_6 = mmap64(NULL, 4096, 2, 1, fd, alloc_gpu_va_6);
 
   struct mali_ioctl_stream_create stream_create_7 = {
     .name = "stream_0",
@@ -252,7 +250,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
   u64 alloc_gpu_va_9;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_9);
-  uint32_t *memory_9 = mmap64(NULL, 262144, 3, 1, fd, alloc_gpu_va_9);
 
   u64 alloc_gpu_va_11;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
@@ -269,7 +266,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_14;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_SAME_VA, &alloc_gpu_va_14);
-  uint32_t *memory_14 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_14);
 
   u64 alloc_gpu_va_15;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_15);
@@ -295,7 +291,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_20;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
-  uint32_t *memory_20 = mmap64(NULL, 131072, 3, 1, fd, alloc_gpu_va_20);
 
   uint32_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
 
@@ -303,7 +298,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
   u64 alloc_gpu_va_24;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_24);
-  uint32_t *memory_24 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_24);
 
   /* Store the relevant data back in the context */
   ctx->fd = fd;
