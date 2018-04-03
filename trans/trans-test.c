@@ -26,10 +26,27 @@ void main(void) {
 
   for (int i = 0; i < 30; ++i) {
 	  mali_ptr job_0_p = trans_set_value_job(&ctx);
-    
+
+     trans_emit_vertex_payload(&ctx);
+
+	ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
+
+     trans_emit_tiler_payload(&ctx);
+
+      ctx.payload_tiler.line_width = 1.000000f;
+      ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
+      ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
+      ctx.payload_tiler.index_count = MALI_POSITIVE(3);
+      ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
+
+      ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64;
+
     struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
     mali_ptr framebuffer_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &framebuffer_1, sizeof(framebuffer_1), false);
+	ctx.payload_vertex.framebuffer = framebuffer_1_p;
+	ctx.payload_tiler.framebuffer = framebuffer_1_p;
+
 
     struct mali_shader_meta shader_meta_1 = {
       .shader = (ctx.shaders.gpu + 960) | 5,
@@ -42,6 +59,8 @@ void main(void) {
     };
     
     mali_ptr shader_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_1, sizeof(shader_meta_1), false);
+
+	ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
 
     const char shader_src_1[] = R"(
     )";
@@ -104,6 +123,10 @@ void main(void) {
     
     mali_ptr attributes_1_p = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
+
+	ctx.payload_vertex.attributes = attributes_1_p;
+	ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
+
     mali_ptr varyings_data_1_0_p = ctx.varyings.gpu + 0;
     mali_ptr varyings_data_1_1_p = ctx.varyings.gpu + 64;
     struct mali_attr varyings_1[] = {
@@ -120,6 +143,8 @@ void main(void) {
     };
     
     mali_ptr varyings_1_p = panfrost_upload(&ctx.cmdstream, &varyings_1, sizeof(varyings_1), false);
+	ctx.payload_vertex.varyings = varyings_1_p;
+	ctx.payload_tiler.varyings = varyings_1_p;
 
     float uniforms_1[] = {
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
@@ -127,6 +152,7 @@ void main(void) {
     };
     
     mali_ptr uniforms_1_p = panfrost_upload(&ctx.cmdstream, &uniforms_1, sizeof(uniforms_1), false);
+	ctx.payload_vertex.uniforms = uniforms_1_p;
 
     u32 inner_unknown1_1 = 0; /* XXX */
     
@@ -135,6 +161,7 @@ void main(void) {
     u64 unknown1_1 = ((inner_unknown1_1_p) << 8) | 1;
     
     mali_ptr unknown1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown1_1, sizeof(unknown1_1), false);
+	ctx.payload_vertex.unknown1 = unknown1_1_p;
 
     struct mali_unknown6 unknown6_1 = {
       .unknown0 = 0x179a2201,
@@ -142,24 +169,12 @@ void main(void) {
     };
     
     mali_ptr unknown6_1_p = pandev_upload(704, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_1, sizeof(unknown6_1), false);
-
-     trans_emit_vertex_payload(&ctx);
-
-	ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
-	ctx.payload_vertex.unknown1 = unknown1_1_p;
-	ctx.payload_vertex.uniforms = uniforms_1_p;
-	ctx.payload_vertex.attributes = attributes_1_p;
-	ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
-	ctx.payload_vertex.varyings = varyings_1_p;
-	ctx.payload_vertex.framebuffer = framebuffer_1_p;
-	ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
-	ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+    ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
 	mali_ptr job_1_p = trans_vertex_tiler_job(&ctx, false);
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
 
-    mali_ptr framebuffer_2_p = framebuffer_1_p;
     struct mali_shader_meta shader_meta_2 = {
       .shader = (ctx.shaders.gpu + 1280) | 5,
       .attribute_count = 0,
@@ -196,6 +211,7 @@ void main(void) {
     };
     
     mali_ptr shader_meta_2_p = pandev_upload(768, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_2, sizeof(shader_meta_2), false);
+      ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
 
     const char shader_src_2[] = R"(
     )";
@@ -204,29 +220,16 @@ void main(void) {
 
     struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
     mali_ptr viewport_2_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &viewport_2, sizeof(viewport_2), false);
+      ctx.payload_tiler.viewport = viewport_2_p;
 
-    mali_ptr varyings_2_p = varyings_1_p;
     struct mali_unknown6 unknown6_2 = {
       .unknown0 = 0x2fda2200,
       .unknown1 = 0x2fda2200,
     };
     
     mali_ptr unknown6_2_p = pandev_upload(720, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_2, sizeof(unknown6_2), false);
-
-
-     trans_emit_tiler_payload(&ctx);
-
-      ctx.payload_tiler.line_width = 1.000000f;
-      ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
-      ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
-      ctx.payload_tiler.index_count = MALI_POSITIVE(3);
-      ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
-      ctx.payload_tiler.varyings = varyings_2_p;
-      ctx.payload_tiler.viewport = viewport_2_p;
-      ctx.payload_tiler.framebuffer = framebuffer_2_p;
-      ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64;
-      ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
       ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
+
 
     
     mali_ptr job_2_p = trans_vertex_tiler_job(&ctx, true);
