@@ -233,20 +233,13 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_4;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
-  // 102000000
   u64 alloc_gpu_va_5;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_5);
-  // 41000
   uint32_t *memory_5 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_5);
-
-  if (memory_5 == MAP_FAILED) printf("Error mapping memory_5\n");
 
   u64 alloc_gpu_va_6;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
-  // 102020000
   uint32_t *memory_6 = mmap64(NULL, 4096, 2, 1, fd, alloc_gpu_va_6);
-
-  if (memory_6 == MAP_FAILED) printf("Error mapping memory_6\n");
 
   struct mali_ioctl_stream_create stream_create_7 = {
     .name = "stream_0",
@@ -257,23 +250,15 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_8;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
-  // 102021000
   u64 alloc_gpu_va_9;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_9);
-  // 41000
   uint32_t *memory_9 = mmap64(NULL, 262144, 3, 1, fd, alloc_gpu_va_9);
-
-  if (memory_9 == MAP_FAILED) printf("Error mapping memory_9\n");
 
   u64 alloc_gpu_va_11;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
-  // 102061000
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
-  // 101000000
   uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
-
-  if (shader_12 == MAP_FAILED) printf("Error mapping shader_12\n");
 
   struct mali_ioctl_stream_create stream_create_13 = {
     .name = "stream_1",
@@ -284,14 +269,10 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_14;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_SAME_VA, &alloc_gpu_va_14);
-  // 41000
   uint32_t *memory_14 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_14);
-
-  if (memory_14 == MAP_FAILED) printf("Error mapping memory_14\n");
 
   u64 alloc_gpu_va_15;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_15);
-  // 102069000
   uint32_t *framebuffer;
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, 4096*4096*4);
   slowfb_init((uint8_t*) (framebuffer + 144), 400, 320);
@@ -308,37 +289,21 @@ trans_setup_hardware(struct panfrost_context *ctx)
   uint64_t framebuffer_va = mem_import_16.gpu_va;
   u64 alloc_gpu_va_18;
   pandev_standard_allocate(fd, 126, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
-  // 1020e7000
   u64 alloc_gpu_va_19;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
-  // 41000
   uint32_t *memory_19 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_19);
-
-  if (memory_19 == MAP_FAILED) printf("Error mapping memory_19\n");
 
   u64 alloc_gpu_va_20;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
-  // 41000
   uint32_t *memory_20 = mmap64(NULL, 131072, 3, 1, fd, alloc_gpu_va_20);
-
-  if (memory_20 == MAP_FAILED) printf("Error mapping memory_20\n");
 
   uint32_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
 
-  if (memory_11 == MAP_FAILED) printf("Error mapping memory_11\n");
-
   u64 alloc_gpu_va_21;
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
-  // 102165000
   u64 alloc_gpu_va_24;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_24);
-  // 41000
   uint32_t *memory_24 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_24);
-
-  if (memory_24 == MAP_FAILED) printf("Error mapping memory_24\n");
-
-
-
 
   /* Store the relevant data back in the context */
   ctx->fd = fd;
@@ -352,10 +317,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
   ctx->shaders.cpu = shader_12;
   ctx->shaders.gpu = alloc_gpu_va_12;
 
-  //ctx->tiler_jc_list.cpu = memory_21;
   ctx->tiler_jc_list.gpu = alloc_gpu_va_21;
 
-  //ctx->varyings.cpu = memory_20;
   ctx->varyings.gpu = alloc_gpu_va_20;
 
   ctx->framebuffer.cpu = framebuffer;
