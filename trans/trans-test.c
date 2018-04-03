@@ -284,23 +284,12 @@ void main(void) {
       .job_type = JOB_TYPE_FRAGMENT,
       .job_index = 1,
     };
-    struct mali_single_framebuffer framebuffer_3 = {
-      .unknown1 = 0x0,
-      .flags = 0x1f,
-      .heap_free_address = 0x0,
-      .unknown2 = 0xb84e0281,
-      .width = MALI_POSITIVE(400),
-      .height = MALI_POSITIVE(320),
-      .unknown_address_5 = 0x1020e69c0,
-      .unknown10 = 0xfffff9c0,
-      .unknown_address_0 = ctx.scratchpad.gpu + 0,
-      .unknown_address_1 = ctx.scratchpad.gpu + 24576,
-      .unknown_address_2 = ctx.scratchpad.gpu + 25088,
-      .unknown8 = 0x1000,
-      .unknown9 = 0xf0,
-      .tiler_jc_list = ctx.tiler_jc_list.gpu + 0,
-      .unknown_address_4 = 0x10a165000,
-    };
+
+    struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
+
+    framebuffer_3.unknown2 = 0xb84e0281;
+    framebuffer_3.unknown_address_5 = 0x1020e69c0;
+    framebuffer_3.unknown10 = 0xfffff9c0;
 
     memcpy(&ctx.fragment_fbd, &framebuffer_3, sizeof(framebuffer_3));
 

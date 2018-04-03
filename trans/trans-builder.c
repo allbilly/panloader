@@ -28,10 +28,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 {
     struct mali_single_framebuffer framebuffer = {
       .flags = 0x1f,
-      .heap_free_address = 0x0,
       .unknown2 = 0x30000000,
-      .width = MALI_POSITIVE(400),
-      .height = MALI_POSITIVE(320),
       .clear_flags = 0x1000,
       .unknown_address_0 = ctx->scratchpad.gpu + 0,
       .unknown_address_1 = ctx->scratchpad.gpu + 24576,
@@ -41,6 +38,10 @@ trans_emit_fbd(struct panfrost_context *ctx)
       .tiler_jc_list = ctx->tiler_jc_list.gpu,
       .unknown_address_4 = 0x10a165000,
     };
+
+    /* Attach dimension information. TODO: Update unknown8 */
+    framebuffer.width = ctx->width;
+    framebuffer.height = ctx->height;
 
     return framebuffer;
 }
