@@ -116,11 +116,11 @@ panfrost_clear(
 	fbd->clear_flags = clear_flags;
 }
 
-/* nullForVertex */
-
 struct mali_viewport
-trans_viewport(int viewport_x0, int viewport_y0,
-		  int viewport_x1, int viewport_y1)
+trans_viewport(float depth_range_n,
+		float depth_range_f,
+		int viewport_x0, int viewport_y0,
+		int viewport_x1, int viewport_y1)
 {
 	/* Viewport encoding is asymmetric. Purpose of the floats is unknown? */
 
@@ -128,8 +128,11 @@ trans_viewport(int viewport_x0, int viewport_y0,
 		.floats = {
 			-inff, -inff,
 			inff, inff,
-			0.000000f, 1.000000f,
 		},
+
+		.depth_range_n = 0.000000,
+		.depth_range_f = 1.000000,
+
 		.viewport0 = { viewport_x0, viewport_y0 },
 		.viewport1 = { MALI_POSITIVE(viewport_x1), MALI_POSITIVE(viewport_y1) },
 	};

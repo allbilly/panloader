@@ -223,17 +223,7 @@ void main(void) {
 
     pandev_shader_compile(ctx.shaders.cpu + 320*4, shader_src_2, 7);
 
-    struct mali_viewport viewport_2 = {
-      .floats = {
-        -inff, -inff,
-        inff, inff,
-      },
-      .depth_range_n = 0.000000,
-      .depth_range_f = 1.000000,
-      .viewport0 = { 0, 0 },
-      .viewport1 = { MALI_POSITIVE(400), MALI_POSITIVE(320) },
-    };
-    
+    struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
     mali_ptr viewport_2_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &viewport_2, sizeof(viewport_2), false);
 
     mali_ptr varyings_2_p = varyings_1_p;
