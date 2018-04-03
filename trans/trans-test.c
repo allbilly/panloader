@@ -280,11 +280,6 @@ void main(void) {
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_1_p)->next_job_32 = (u32) (uintptr_t) job_2_p;
 
-    struct mali_job_descriptor_header job_3 = {
-      .job_type = JOB_TYPE_FRAGMENT,
-      .job_index = 1,
-    };
-
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
 
     framebuffer_3.unknown2 = 0xb84e0281;
