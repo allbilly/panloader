@@ -85,7 +85,7 @@ void main(void) {
       0.500000f, -0.500000f, 0.000000f, 
     };
     
-    mali_ptr attributes_data_1_0_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
+    mali_ptr attributes_data_1_0_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
 
     float attributes_data_1_1[] = {
       1.000000f, 0.000000f, 0.000000f, 0.800000f, 
@@ -93,7 +93,7 @@ void main(void) {
       0.000000f, 0.000000f, 1.000000f, 0.800000f, 
     };
     
-    mali_ptr attributes_data_1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
+    mali_ptr attributes_data_1_1_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
 
     struct mali_attr attributes_1[] = {
       {
@@ -108,7 +108,7 @@ void main(void) {
       }, 
     };
     
-    mali_ptr attributes_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_1, sizeof(attributes_1), false);
+    mali_ptr attributes_1_p = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
     mali_ptr varyings_data_1_0_p = ctx.varyings.gpu + 0;
     mali_ptr varyings_data_1_1_p = ctx.varyings.gpu + 64;
@@ -125,14 +125,14 @@ void main(void) {
       }, 
     };
     
-    mali_ptr varyings_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &varyings_1, sizeof(varyings_1), false);
+    mali_ptr varyings_1_p = panfrost_upload(&ctx.cmdstream, &varyings_1, sizeof(varyings_1), false);
 
     float uniforms_1[] = {
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
     };
     
-    mali_ptr uniforms_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &uniforms_1, sizeof(uniforms_1), false);
+    mali_ptr uniforms_1_p = panfrost_upload(&ctx.cmdstream, &uniforms_1, sizeof(uniforms_1), false);
 
     u32 inner_unknown1_1 = 0; /* XXX */
     
@@ -150,7 +150,6 @@ void main(void) {
     mali_ptr unknown6_1_p = pandev_upload(704, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_1, sizeof(unknown6_1), false);
 
     struct mali_payload_vertex_tiler payload_1 = {
-      .line_width = 0.000000f,
       .vertex_count = MALI_POSITIVE(3),
       .unk1 = 0x28000000,
       .draw_mode = 0x14000000,
@@ -161,15 +160,11 @@ void main(void) {
       .attribute_meta = attribute_meta_1_p,
       .varyings = varyings_1_p,
       .framebuffer = framebuffer_1_p,
-      .unknown0 = 0x0,
       ._shader_upper = (shader_meta_1_p) >> 4,
-      .flags = 0,
       .unknown6 = (unknown6_1_p) | 0x0,
     };
     
     mali_ptr job_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_1, sizeof(job_1) - 4, true);
-
-    
     mali_ptr payload_1_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_1, sizeof(payload_1));
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
