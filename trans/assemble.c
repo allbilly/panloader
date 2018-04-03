@@ -48,7 +48,7 @@ pandev_shader_assemble(uint32_t *dst, const char *src, int type)
 
 /* TODO: Actually interface with Mesa here */
 
-void
+void *
 pandev_shader_compile(uint32_t *dst, const char *src, int type)
 {
 	FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
@@ -63,8 +63,21 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 	size_t sz = ftell(fp1);
 	fseek(fp1, 0, SEEK_SET);
 
+	/* Allocate space if necessary */
+
+	if (!dst)
+		dst = malloc(sz * 16);
+
 	fread(dst, 1, sz, fp1);
 	fclose(fp1);
+
+	return dst;
 }
 
+/* TODO: Is there a sane way of approaching this? */
 
+void
+panfrost_shader_compile(int type)
+{
+
+}

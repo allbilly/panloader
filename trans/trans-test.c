@@ -65,7 +65,8 @@ void main(void) {
     const char shader_src_1[] = R"(
     )";
 
-    pandev_shader_compile(ctx.shaders.cpu + 240*4, shader_src_1, 5);
+    void *dst = pandev_shader_compile(ctx.shaders.cpu + 240*4, shader_src_1, 5);
+    memcpy(ctx.shaders.cpu + 240*4, dst, 256);
 
     struct mali_attr_meta attribute_meta_1[] = {
       {
@@ -178,10 +179,6 @@ void main(void) {
     mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx.cmdstream, &unknown6_2, sizeof(unknown6_2));
     ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
     ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
-
-
-
-
 
     struct mali_shader_meta shader_meta_2 = {
       .shader = (ctx.shaders.gpu + 1280) | 5,
