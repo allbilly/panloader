@@ -304,6 +304,56 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
+/* Use to allocate atom numbers for jobs. We probably want to overhaul this in kernel space at some point. */
+uint8_t atom_counter = 0;
+
+static uint8_t
+allocate_atom()
+{
+	atom_counter++;
+
+	/* Workaround quirk where atoms must be strictly positive */
+
+	if (atom_counter == 0)
+		atom_counter++;
+
+	return atom_counter;
+}
+
+/* The entire frame is in memory -- send it off to the kernel! */
+
+void
+trans_submit_frame(struct panfrost_context *ctx)
+{
+	mali_external_resource framebuffer[] = {
+		ctx->framebuffer.gpu | MALI_EXT_RES_ACCESS_EXCLUSIVE,
+	};
+
+	struct mali_jd_atom_v2 atoms[] = {
+		{
+			.jc = ctx->set_value_job,
+			.atom_number = allocate_atom(),
+			.compat_core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP
+		},
+		{
+			.jc = trans_fragment_job(ctx),
+			.nr_ext_res = 1,
+			.ext_res_list = framebuffer,
+			.atom_number = allocate_atom(),
+			.compat_core_req = MALI_JD_REQ_FS | MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SKIP_CACHE_START
+		},
+	};
+
+	struct mali_ioctl_job_submit submit = {
+		.addr = atoms,
+		.nr_atoms = 2,
+		.stride = sizeof(struct mali_jd_atom_v2),
+	};
+
+	if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
+	    printf("Error submitting\n");
+}
+
 /* Eventually will be folded into Gallium driver */
 
 void

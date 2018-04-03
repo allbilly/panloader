@@ -21,10 +21,8 @@ void main(void) {
 
   trans_setup_hardware(&ctx);
 
-  int fd = ctx.fd;
-
   for (int i = 0; i < 30; ++i) {
-	  mali_ptr job_0_p = trans_set_value_job(&ctx);
+	  ctx.set_value_job = trans_set_value_job(&ctx);
 
      trans_emit_vertex_payload(&ctx);
 
@@ -34,8 +32,8 @@ void main(void) {
 
       ctx.payload_tiler.line_width = 1.000000f;
       ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
-      ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
       ctx.payload_tiler.index_count = MALI_POSITIVE(3);
+      ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
       ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
       ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64;
@@ -183,7 +181,7 @@ void main(void) {
 
     /* Link jobs */
 
-    ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
+    ((struct mali_job_descriptor_header *) (uintptr_t) ctx.set_value_job)->next_job_32 = (u32) (uintptr_t) job_1_p;
     ((struct mali_job_descriptor_header *) (uintptr_t) job_1_p)->next_job_32 = (u32) (uintptr_t) job_2_p;
 
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
@@ -197,36 +195,10 @@ void main(void) {
     union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
 
-    mali_external_resource resources_0_1[] = {
-      ctx.framebuffer.gpu | MALI_EXT_RES_ACCESS_EXCLUSIVE,
-    };
+    trans_submit_frame(&ctx);
 
-    struct mali_jd_atom_v2 atoms_0[] = {
-      {
-        .jc = job_0_p,
-        .atom_number = 1 + 3*i,
-        .compat_core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP
-      },
-      {
-        .jc = trans_fragment_job(&ctx),
-        .nr_ext_res = 1,
-        .ext_res_list = resources_0_1,
-        .atom_number = 2 + 3*i,
-        .compat_core_req = MALI_JD_REQ_FS | MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SKIP_CACHE_START
-      },
-    };
-    
-    struct mali_ioctl_job_submit job_submit_27 = {
-      .addr = atoms_0,
-      .nr_atoms = 2,
-      .stride = 48,
-    };
-
-    if (pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27))
-	    printf("Error submitting\n");
-
-    slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
-    uint8_t kernel_events[128];
-    read(fd, kernel_events, 128);
+	slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
+	uint8_t kernel_events[128];
+	read(ctx.fd, kernel_events, 128);
   }
 }

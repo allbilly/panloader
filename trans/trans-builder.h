@@ -59,6 +59,12 @@ struct panfrost_context {
 
 	struct mali_shader_meta fragment_shader_core;
 
+	/* A frame is composed of a starting set value job, a number of vertex
+	 * and tiler jobs, linked to the fragment job at the end. See the
+	 * presentations for more information how this works */
+
+	mali_ptr set_value_job;
+
 	mali_ptr depth_stencil_buffer;
 };
 
@@ -101,6 +107,9 @@ trans_set_value_job(struct panfrost_context *ctx);
 
 mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler);
+
+void
+trans_submit_frame(struct panfrost_context *ctx);
 
 void
 trans_setup_hardware(struct panfrost_context *ctx);
