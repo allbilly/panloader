@@ -213,24 +213,9 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   pandev_map_mtp(fd);
   
-  struct mali_ioctl_set_flags set_flags_1 = {
-    .create_flags = 00000000,
-  };
-
+  struct mali_ioctl_set_flags set_flags_1 = {};
   rc = pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
   if (rc) printf("Error %d in SET_FLAGS_1\n", rc);
-
-  struct mali_ioctl_gpu_props_reg_dump gpu_props_reg_dump_2 = {
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_GPU_PROPS_REG_DUMP, &gpu_props_reg_dump_2);
-  if (rc) printf("Error %d in GPU_PROPS_REG_DUMP_2\n", rc);
-
-  struct mali_ioctl_get_context_id get_context_id_3 = {
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_GET_CONTEXT_ID, &get_context_id_3);
-  if (rc) printf("Error %d in GET_CONTEXT_ID_3\n", rc);
 
   u64 alloc_gpu_va_4;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
@@ -243,16 +228,21 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_11;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
+
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
+
   uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
 
   u64 alloc_gpu_va_15;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_15);
+
   uint32_t *framebuffer;
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, 4096*4096*4);
   slowfb_init((uint8_t*) (framebuffer + 144), 400, 320);
+
   struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = 4096*4096*4 };
+
   struct mali_ioctl_mem_import mem_import_16 = {
     .phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
     .type = MALI_MEM_IMPORT_TYPE_USER_BUFFER,
@@ -263,8 +253,10 @@ trans_setup_hardware(struct panfrost_context *ctx)
   if (rc) printf("Error %d in MEM_IMPORT_16\n", rc);
 
   uint64_t framebuffer_va = mem_import_16.gpu_va;
+
   u64 alloc_gpu_va_18;
   pandev_standard_allocate(fd, 126, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
+
   u64 alloc_gpu_va_19;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
   uint32_t *memory_19 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_19);
