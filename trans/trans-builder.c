@@ -192,6 +192,41 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 	memcpy(&ctx->payload_tiler, &payload_1, sizeof(payload_1));
 }
 
+void
+trans_default_shader_backend(struct panfrost_context *ctx)
+{
+    struct mali_shader_meta shader = {
+      .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
+      .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
+      .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
+      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
+      .stencil_front = {
+        .ref = 0,
+        .mask = 0xFF,
+        .func = MALI_FUNC_ALWAYS,
+        .sfail = MALI_STENCIL_KEEP,
+        .dpfail = MALI_STENCIL_KEEP,
+        .dppass = MALI_STENCIL_KEEP,
+      },
+      .stencil_back = {
+        .ref = 0,
+        .mask = 0xFF,
+        .func = MALI_FUNC_ALWAYS,
+        .sfail = MALI_STENCIL_KEEP,
+        .dpfail = MALI_STENCIL_KEEP,
+        .dppass = MALI_STENCIL_KEEP,
+      },
+      .unknown2_7 = 0x0,
+      .unknown2_8 = 0x0,
+      .blend_equation = {
+        .unknown = 0x122122,
+        .color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
+      },
+    };
+
+    memcpy(&ctx->fragment_shader_core, &shader, sizeof(shader));
+}
+
 /* Generates a vertex/tiler job. This is, in some sense, the heart of the
  * graphics command stream. It should be called once per draw, accordding to
  * presentations. Set is_tiler for "tiler" jobs (fragment shader jobs, but in

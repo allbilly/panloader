@@ -168,38 +168,11 @@ void main(void) {
     ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
     ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
-    struct mali_shader_meta shader_meta_2 = {
-      .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
-      .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
-      .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
-      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
-      .stencil_front = {
-        .ref = 0,
-        .mask = 0xFF,
-        .func = MALI_FUNC_ALWAYS,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .stencil_back = {
-        .ref = 0,
-        .mask = 0xFF,
-        .func = MALI_FUNC_ALWAYS,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .unknown2_7 = 0x0,
-      .unknown2_8 = 0x0,
-      .blend_equation = {
-        .unknown = 0x122122,
-        .color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
-      },
-    };
-    
-    panfrost_shader_compile(&ctx, &shader_meta_2, NULL, JOB_TYPE_TILER);
+    trans_default_shader_backend(&ctx);
+   
+    panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
 
-    mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &shader_meta_2, sizeof(shader_meta_2), false);
+    mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &ctx.fragment_shader_core, sizeof(ctx.fragment_shader_core), false);
       ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
 
     struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);

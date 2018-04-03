@@ -53,6 +53,12 @@ struct panfrost_context {
 	struct mali_payload_vertex_tiler payload_vertex;
 	struct mali_payload_vertex_tiler payload_tiler;
 
+	/* The fragment shader binary itself is pointed here (for the tripipe) but
+	 * also everything else in the shader core, including blending, the
+	 * stencil/depth tests, etc. Refer to the presentations. */
+
+	struct mali_shader_meta fragment_shader_core;
+
 	mali_ptr depth_stencil_buffer;
 };
 
@@ -64,6 +70,8 @@ panfrost_context(struct pipe_context *pcontext)
 
 void trans_hook_gallium(struct pipe_context *pctx);
 
+void
+trans_default_shader_backend(struct panfrost_context *ctx);
 
 void
 trans_emit_vertex_payload(struct panfrost_context *ctx);
