@@ -40,7 +40,7 @@ void* pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
 struct panfrost_context;
 void
-panfrost_shader_compile(struct panfrost_context *ctx, const char *src, int type);
+panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *meta, const char *src, int type);
 
 struct panfrost_memory {
 	uint8_t* cpu;

@@ -48,11 +48,17 @@ void main(void) {
 	ctx.payload_tiler.framebuffer = framebuffer_1_p;
 
 
-
     const char shader_src_1[] = R"(
     )";
 
-	panfrost_shader_compile(&ctx, shader_src_1, JOB_TYPE_VERTEX);
+    struct mali_shader_meta shader_meta_1 = {
+	    .unknown1 = 1
+    };
+
+    panfrost_shader_compile(&ctx, &shader_meta_1, shader_src_1, JOB_TYPE_VERTEX);
+
+    mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
+    ctx.payload_vertex._shader_upper = shader_meta_1_p;
 
     struct mali_attr_meta attribute_meta_1[] = {
       {
