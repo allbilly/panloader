@@ -233,8 +233,8 @@ trans_set_value_job(struct panfrost_context *ctx)
 		.unknown = 0x3,
 	};
 
-	mali_ptr job_0_p = pandev_upload(-1, ctx->cmdstream.gpu, ctx->cmdstream.cpu, &job_0, sizeof(job_0) - 0, true);
-	mali_ptr payload_0_p = pandev_upload_sequential(ctx->cmdstream.gpu, ctx->cmdstream.cpu, &payload_0, sizeof(payload_0));
+	mali_ptr job_0_p = panfrost_upload(&ctx->cmdstream, &job_0, sizeof(job_0) - 0, true);
+	mali_ptr payload_0_p = panfrost_upload_sequential(&ctx->cmdstream, &payload_0, sizeof(payload_0));
 
 	return job_0_p;
 }
