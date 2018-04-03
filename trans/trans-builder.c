@@ -304,6 +304,21 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
+/* Corresponds to exactly one draw, but does not submit anything */
+
+void
+trans_queue_draw(struct panfrost_context *ctx)
+{
+	if (ctx->draw_count >= MAX_DRAW_CALLS) {
+		printf("Job buffer overflow, ignoring draw\n");
+		return;
+	}
+
+	ctx->vertex_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, false);
+	ctx->tiler_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, true);
+	ctx->draw_count++;
+}
+
 /* At the end of the frame, the vertex and tiler jobs are linked together and
  * then the fragment job is plonked at the end. Set value job is first for
  * unknown reasons. */

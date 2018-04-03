@@ -176,9 +176,7 @@ void main(void) {
     mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
       ctx.payload_tiler.viewport = viewport_2_p;
 
-    ctx.vertex_jobs[ctx.draw_count] = trans_vertex_tiler_job(&ctx, false);
-    ctx.tiler_jobs[ctx.draw_count] = trans_vertex_tiler_job(&ctx, true);
-    ctx.draw_count++;
+    trans_queue_draw(&ctx);
 
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
 
