@@ -38,6 +38,10 @@ int pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, 
 void pandev_shader_assemble(uint32_t *dst, const char *src, int type);
 void* pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
+struct panfrost_context;
+void
+panfrost_shader_compile(struct panfrost_context *ctx, const char *src, int type);
+
 struct panfrost_memory {
 	uint8_t* cpu;
 	mali_ptr gpu;

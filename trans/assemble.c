@@ -75,9 +75,26 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 }
 
 /* TODO: Is there a sane way of approaching this? */
+#include "trans-builder.h"
 
 void
-panfrost_shader_compile(int type)
+panfrost_shader_compile(struct panfrost_context *ctx, const char *src, int type)
 {
+    void *dst = pandev_shader_compile(NULL, src, 5);
 
+    struct mali_shader_meta shader_meta_1 = {
+      .shader = panfrost_upload(&ctx->shaders, dst, 256, true) | 5,
+      .attribute_count = 2,
+      .varying_count = 3,
+      .uniform_count = 2,
+      .work_count = 8,
+      .unknown1 = 0x1,
+    };
+    
+    mali_ptr shader_meta_1_p = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
+
+    if (type == JOB_TYPE_VERTEX)
+	    ctx->payload_vertex._shader_upper = shader_meta_1_p;
+    else if (type == JOB_TYPE_TILER)
+	    ctx->payload_tiler._shader_upper = shader_meta_1_p;
 }

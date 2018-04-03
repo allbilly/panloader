@@ -52,23 +52,7 @@ void main(void) {
     const char shader_src_1[] = R"(
     )";
 
-    void *dst = pandev_shader_compile(NULL, shader_src_1, 5);
-    //memcpy(ctx.shaders.cpu + 240*4, dst, 256);
-
-    struct mali_shader_meta shader_meta_1 = {
-      .shader = panfrost_upload(&ctx.shaders, dst, 256, true) | 5,
-      .attribute_count = 2,
-      .varying_count = 3,
-      .uniform_count = 2,
-      .work_count = 8,
-      .unknown1 = 0x1,
-      .unknown2 = 0x0,
-    };
-    
-    mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false);
-    ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
-
-
+	panfrost_shader_compile(&ctx, shader_src_1, JOB_TYPE_VERTEX);
 
     struct mali_attr_meta attribute_meta_1[] = {
       {
@@ -189,7 +173,6 @@ void main(void) {
       .uniform_count = 0,
       .work_count = 8,
       .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
-      .unknown2 = 0x0,
       .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
       .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
       .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
