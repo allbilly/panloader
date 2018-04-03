@@ -74,34 +74,8 @@ void main(void) {
       .work_count = 8,
       .unknown1 = 0x1,
       .unknown2 = 0x0,
-      .alpha_coverage = MALI_ALPHA_COVERAGE(0.000000),
-      .unknown2_3 = 0x0,
-      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0x00) | MALI_STENCIL_MASK_BACK(0x00) | 0x0,
-      .stencil_front = {
-        .ref = 0,
-        .mask = 0x00,
-        .func = MALI_FUNC_NEVER,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .stencil_back = {
-        .ref = 0,
-        .mask = 0x00,
-        .func = MALI_FUNC_NEVER,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .unknown2_7 = 0x0,
-      .unknown2_8 = 0x0,
-      .blend_equation = {
-        .unknown = 0x0,
-        .color_mask = 0x0,
-      },
     };
     
-    //mali_ptr shader_meta_1_p = pandev_upload(3968, alloc_gpu_va_14, memory_14, &shader_meta_1, sizeof(shader_meta_1), false);
     mali_ptr shader_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_1, sizeof(shader_meta_1), false);
 
     const char shader_src_1[] = R"(
@@ -393,5 +367,4 @@ void main(void) {
     uint8_t kernel_events[128];
     read(fd, kernel_events, 128);
   }
-  printf("Replay finished.\n");
 }
