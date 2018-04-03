@@ -239,13 +239,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   u64 alloc_gpu_va_6;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
 
-  struct mali_ioctl_stream_create stream_create_7 = {
-    .name = "stream_0",
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &stream_create_7);
-  if (rc) printf("Error %d in STREAM_CREATE_7\n", rc);
-
   u64 alloc_gpu_va_8;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
   u64 alloc_gpu_va_9;
@@ -256,13 +249,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
   uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
-
-  struct mali_ioctl_stream_create stream_create_13 = {
-    .name = "stream_1",
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &stream_create_13);
-  if (rc) printf("Error %d in STREAM_CREATE_13\n", rc);
 
   u64 alloc_gpu_va_14;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_SAME_VA, &alloc_gpu_va_14);
