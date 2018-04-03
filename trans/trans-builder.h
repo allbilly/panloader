@@ -68,6 +68,9 @@ void trans_hook_gallium(struct pipe_context *pctx);
 void
 trans_emit_vertex_payload(struct panfrost_context *ctx);
 
+void
+trans_emit_tiler_payload(struct panfrost_context *ctx);
+
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
 
 struct mali_viewport

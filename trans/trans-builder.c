@@ -180,6 +180,18 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
 	memcpy(&ctx->payload_vertex, &payload_1, sizeof(payload_1));
 }
 
+void
+trans_emit_tiler_payload(struct panfrost_context *ctx)
+{
+	struct mali_payload_vertex_tiler payload_1 = {
+		.unk1 = 0x28000000,
+		.draw_mode = 0x18030000,
+		.gl_enables = 0x5
+	};
+
+	memcpy(&ctx->payload_tiler, &payload_1, sizeof(payload_1));
+}
+
 /* Generates a vertex/tiler job. This is, in some sense, the heart of the
  * graphics command stream. It should be called once per draw, accordding to
  * presentations. Set is_tiler for "tiler" jobs (fragment shader jobs, but in
@@ -190,9 +202,9 @@ mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 {
     struct mali_job_descriptor_header job_1 = {
-      .job_type = JOB_TYPE_VERTEX,
-      .job_index = 1,
-      .job_dependency_index_1 = 3,
+      .job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
+      .job_index = is_tiler ? 2 : 1,
+      .job_dependency_index_1 = is_tiler ? 1 : 3,
     };
 
     struct mali_payload_vertex_tiler *payload =
