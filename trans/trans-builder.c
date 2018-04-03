@@ -199,7 +199,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
   int fd = pandev_raw_open(), rc;
   
   if (fd < 0) {
-    printf("Error opening kernel\n");
+    printf("Error opening kernel driver\n");
+    exit(0);
   }
   
   struct mali_ioctl_get_version get_version_0 = {
