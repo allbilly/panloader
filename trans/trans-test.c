@@ -22,7 +22,6 @@ void main(void) {
   trans_setup_hardware(&ctx);
 
   int fd = ctx.fd;
-  int rc;
 
   for (int i = 0; i < 30; ++i) {
 	  mali_ptr job_0_p = trans_set_value_job(&ctx);
@@ -223,8 +222,8 @@ void main(void) {
       .stride = 48,
     };
 
-    rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27);
-    if (rc) printf("Error %d in JOB_SUBMIT_27\n", rc);
+    if (pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27))
+	    printf("Error submitting\n");
 
     slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
     uint8_t kernel_events[128];
