@@ -60,8 +60,6 @@ panfrost_context(struct pipe_context *pcontext)
 
 void trans_hook_gallium(struct pipe_context *pctx);
 
-void trans_framebuffer_dimensions(struct mali_single_framebuffer *sfbd, int width, int height);
-
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
 
 struct mali_viewport

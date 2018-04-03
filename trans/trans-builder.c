@@ -21,8 +21,6 @@
 
 /* Framebuffer descriptor */
 
-/* Set dimensions of the framebuffer */
-
 struct mali_single_framebuffer
 trans_emit_fbd(struct panfrost_context *ctx)
 {
@@ -45,15 +43,6 @@ trans_emit_fbd(struct panfrost_context *ctx)
 
     return framebuffer;
 }
-
-#if 0
-void
-trans_framebuffer_dimensions(struct panfrost_context *ctx)
-{
-	ctx->width = MALI_POSITIVE(width);
-	sfbd->height = MALI_POSITIVE(height);
-}
-#endif
 
 /* Helpers used by the below functions */
 
