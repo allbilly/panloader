@@ -260,22 +260,14 @@ void main(void) {
       {
         .jc = job_0_p,
         .nr_ext_res = 0,
-        .pre_dep = {
-        },
         .atom_number = 1 + 3*i,
-        .prio = 0,
-        .device_nr = 0,
         .compat_core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP
       },
       {
         .jc = job_3_p,
         .nr_ext_res = 1,
         .ext_res_list = resources_0_1,
-        .pre_dep = {
-        },
         .atom_number = 2 + 3*i,
-        .prio = 0,
-        .device_nr = 0,
         .compat_core_req = MALI_JD_REQ_FS | MALI_JD_REQ_EXTERNAL_RESOURCES | MALI_JD_REQ_SKIP_CACHE_START
       },
     };
