@@ -358,12 +358,14 @@ trans_setup_hardware(struct panfrost_context *ctx)
   /* Store the relevant data back in the context */
   ctx->fd = fd;
 
+  ctx->cmdstream.stack_bottom = 0;
   ctx->cmdstream.cpu = memory_19;
   ctx->cmdstream.gpu = alloc_gpu_va_19;
 
   ctx->scratchpad.cpu = memory_11;
   ctx->scratchpad.gpu = alloc_gpu_va_11;
 
+  ctx->shaders.stack_bottom = 0;
   ctx->shaders.cpu = shader_12;
   ctx->shaders.gpu = alloc_gpu_va_12;
 

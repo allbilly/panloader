@@ -48,8 +48,15 @@ void main(void) {
 	ctx.payload_tiler.framebuffer = framebuffer_1_p;
 
 
+
+    const char shader_src_1[] = R"(
+    )";
+
+    void *dst = pandev_shader_compile(NULL, shader_src_1, 5);
+    //memcpy(ctx.shaders.cpu + 240*4, dst, 256);
+
     struct mali_shader_meta shader_meta_1 = {
-      .shader = (ctx.shaders.gpu + 960) | 5,
+      .shader = panfrost_upload(&ctx.shaders, dst, 256, true) | 5,
       .attribute_count = 2,
       .varying_count = 3,
       .uniform_count = 2,
@@ -59,14 +66,9 @@ void main(void) {
     };
     
     mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false);
+    ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
 
-	ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
 
-    const char shader_src_1[] = R"(
-    )";
-
-    void *dst = pandev_shader_compile(ctx.shaders.cpu + 240*4, shader_src_1, 5);
-    memcpy(ctx.shaders.cpu + 240*4, dst, 256);
 
     struct mali_attr_meta attribute_meta_1[] = {
       {
