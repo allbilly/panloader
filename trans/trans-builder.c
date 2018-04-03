@@ -23,12 +23,36 @@
 
 /* Set dimensions of the framebuffer */
 
-void
-trans_framebuffer_dimensions(struct mali_single_framebuffer *sfbd, int width, int height)
+struct mali_single_framebuffer
+trans_emit_fbd(struct panfrost_context *ctx)
 {
-	sfbd->width = MALI_POSITIVE(width);
+    struct mali_single_framebuffer framebuffer = {
+      .flags = 0x1f,
+      .heap_free_address = 0x0,
+      .unknown2 = 0x30000000,
+      .width = MALI_POSITIVE(400),
+      .height = MALI_POSITIVE(320),
+      .clear_flags = 0x1000,
+      .unknown_address_0 = ctx->scratchpad.gpu + 0,
+      .unknown_address_1 = ctx->scratchpad.gpu + 24576,
+      .unknown_address_2 = ctx->scratchpad.gpu + 25088,
+      .unknown8 = 0x1000,
+      .unknown9 = 0xf0,
+      .tiler_jc_list = ctx->tiler_jc_list.gpu,
+      .unknown_address_4 = 0x10a165000,
+    };
+
+    return framebuffer;
+}
+
+#if 0
+void
+trans_framebuffer_dimensions(struct panfrost_context *ctx)
+{
+	ctx->width = MALI_POSITIVE(width);
 	sfbd->height = MALI_POSITIVE(height);
 }
+#endif
 
 /* Helpers used by the below functions */
 

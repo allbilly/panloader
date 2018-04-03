@@ -45,24 +45,8 @@ void main(void) {
       .job_index = 1,
       .job_dependency_index_1 = 3,
     };
-    struct mali_single_framebuffer framebuffer_1 = {
-      .unknown1 = 0x0,
-      .flags = 0x1f,
-      .heap_free_address = 0x0,
-      .unknown2 = 0x30000000,
-      .width = MALI_POSITIVE(400),
-      .height = MALI_POSITIVE(320),
-      .unknown_address_5 = 0x0,
-      .unknown10 = 0x0,
-      .clear_flags = 0x1000,
-      .unknown_address_0 = ctx.scratchpad.gpu + 0,
-      .unknown_address_1 = ctx.scratchpad.gpu + 24576,
-      .unknown_address_2 = ctx.scratchpad.gpu + 25088,
-      .unknown8 = 0x1000,
-      .unknown9 = 0xf0,
-      .tiler_jc_list = ctx.tiler_jc_list.gpu + 0,
-      .unknown_address_4 = 0x10a165000,
-    };
+
+    struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
     mali_ptr framebuffer_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &framebuffer_1, sizeof(framebuffer_1), false);
 
