@@ -48,6 +48,9 @@ pandev_shader_assemble(uint32_t *dst, const char *src, int type)
 
 /* TODO: Actually interface with Mesa here */
 
+/* XXX: This is a hack to avoid breaking prototypes in a bunch of places */
+int last_shader_size = 0;
+
 void *
 pandev_shader_compile(uint32_t *dst, const char *src, int type)
 {
@@ -65,8 +68,10 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 
 	/* Allocate space if necessary */
 
-	if (!dst)
+	if (!dst) {
 		dst = malloc(sz * 16);
+		last_shader_size = sz;
+	}
 
 	fread(dst, 1, sz, fp1);
 	fclose(fp1);
@@ -83,7 +88,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, const char *src, int type)
     void *dst = pandev_shader_compile(NULL, src, 5);
 
     struct mali_shader_meta shader_meta_1 = {
-      .shader = panfrost_upload(&ctx->shaders, dst, 256, true) | 5,
+      .shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5,
       .attribute_count = 2,
       .varying_count = 3,
       .uniform_count = 2,
