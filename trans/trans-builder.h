@@ -15,6 +15,9 @@
 #ifndef __BUILDER_H__
 #define __BUILDER_H__
 
+#define _LARGEFILE64_SOURCE 1
+#define CACHE_LINE_SIZE 1024 /* TODO */ 
+#include <sys/mman.h>
 #include "pandev.h"
 #include "pipe/pipe.h"
 
@@ -26,7 +29,14 @@ struct panfrost_context {
 	struct pipe_context base;
 
 	/* TODO: DRM driver? */
+	int fd;
+
 	struct panfrost_memory cmdstream;
+	struct panfrost_memory shaders;
+	struct panfrost_memory scratchpad;
+	struct panfrost_memory tiler_jc_list;
+	struct panfrost_memory varyings;
+	struct panfrost_memory framebuffer;
 
 	/* Common framebuffer settings */
 	int width;
@@ -65,5 +75,8 @@ struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vert
 
 mali_ptr
 trans_fragment_job(struct panfrost_context *ctx);
+
+void
+trans_setup_hardware(struct panfrost_context *ctx);
 
 #endif

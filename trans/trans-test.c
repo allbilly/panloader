@@ -19,147 +19,10 @@ void main(void) {
 	ctx.width = 400;
 	ctx.height = 320;
 
+  trans_setup_hardware(&ctx);
 
-  int fd = pandev_raw_open(), rc;
-  
-  if (fd < 0) {
-    printf("Error opening kernel\n");
-  }
-  
-  struct mali_ioctl_get_version get_version_0 = {
-    .major =  10,
-    .minor =   6,
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &get_version_0);
-  if (rc) printf("Error %d in GET_VERSION_0\n", rc);
-
-  pandev_map_mtp(fd);
-  
-  struct mali_ioctl_set_flags set_flags_1 = {
-    .create_flags = 00000000,
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
-  if (rc) printf("Error %d in SET_FLAGS_1\n", rc);
-
-  struct mali_ioctl_gpu_props_reg_dump gpu_props_reg_dump_2 = {
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_GPU_PROPS_REG_DUMP, &gpu_props_reg_dump_2);
-  if (rc) printf("Error %d in GPU_PROPS_REG_DUMP_2\n", rc);
-
-  struct mali_ioctl_get_context_id get_context_id_3 = {
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_GET_CONTEXT_ID, &get_context_id_3);
-  if (rc) printf("Error %d in GET_CONTEXT_ID_3\n", rc);
-
-  u64 alloc_gpu_va_4;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
-  // 102000000
-  u64 alloc_gpu_va_5;
-  pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_5);
-  // 41000
-  uint32_t *memory_5 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_5);
-
-  if (memory_5 == MAP_FAILED) printf("Error mapping memory_5\n");
-
-  u64 alloc_gpu_va_6;
-  pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
-  // 102020000
-  uint32_t *memory_6 = mmap64(NULL, 4096, 2, 1, fd, alloc_gpu_va_6);
-
-  if (memory_6 == MAP_FAILED) printf("Error mapping memory_6\n");
-
-  struct mali_ioctl_stream_create stream_create_7 = {
-    .name = "stream_0",
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &stream_create_7);
-  if (rc) printf("Error %d in STREAM_CREATE_7\n", rc);
-
-  u64 alloc_gpu_va_8;
-  pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
-  // 102021000
-  u64 alloc_gpu_va_9;
-  pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_9);
-  // 41000
-  uint32_t *memory_9 = mmap64(NULL, 262144, 3, 1, fd, alloc_gpu_va_9);
-
-  if (memory_9 == MAP_FAILED) printf("Error mapping memory_9\n");
-
-  u64 alloc_gpu_va_11;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
-  // 102061000
-  u64 alloc_gpu_va_12;
-  pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
-  // 101000000
-  uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
-
-  if (shader_12 == MAP_FAILED) printf("Error mapping shader_12\n");
-
-  struct mali_ioctl_stream_create stream_create_13 = {
-    .name = "stream_1",
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &stream_create_13);
-  if (rc) printf("Error %d in STREAM_CREATE_13\n", rc);
-
-  u64 alloc_gpu_va_14;
-  pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_SAME_VA, &alloc_gpu_va_14);
-  // 41000
-  uint32_t *memory_14 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_14);
-
-  if (memory_14 == MAP_FAILED) printf("Error mapping memory_14\n");
-
-  u64 alloc_gpu_va_15;
-  pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_15);
-  // 102069000
-  uint32_t *framebuffer;
-  posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, 4096*4096*4);
-  slowfb_init((uint8_t*) (framebuffer + 144), 400, 320);
-  struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = 4096*4096*4 };
-  struct mali_ioctl_mem_import mem_import_16 = {
-    .phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
-    .type = MALI_MEM_IMPORT_TYPE_USER_BUFFER,
-    .flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR,
-  };
-
-  rc = pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &mem_import_16);
-  if (rc) printf("Error %d in MEM_IMPORT_16\n", rc);
-
-  uint64_t framebuffer_va = mem_import_16.gpu_va;
-  u64 alloc_gpu_va_18;
-  pandev_standard_allocate(fd, 126, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_18);
-  // 1020e7000
-  u64 alloc_gpu_va_19;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
-  // 41000
-  uint32_t *memory_19 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_19);
-
-  if (memory_19 == MAP_FAILED) printf("Error mapping memory_19\n");
-
-  u64 alloc_gpu_va_20;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
-  // 41000
-  uint32_t *memory_20 = mmap64(NULL, 131072, 3, 1, fd, alloc_gpu_va_20);
-
-  if (memory_20 == MAP_FAILED) printf("Error mapping memory_20\n");
-
-  uint32_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
-
-  if (memory_11 == MAP_FAILED) printf("Error mapping memory_11\n");
-
-  u64 alloc_gpu_va_21;
-  pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
-  // 102165000
-  u64 alloc_gpu_va_24;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_24);
-  // 41000
-  uint32_t *memory_24 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_24);
-
-  if (memory_24 == MAP_FAILED) printf("Error mapping memory_24\n");
+  int fd = ctx.fd;
+  int rc;
 
   for (int i = 0; i < 30; ++i) {
     struct mali_job_descriptor_header job_0 = {
@@ -168,14 +31,14 @@ void main(void) {
       .job_index = 3,
     };
     struct mali_payload_set_value payload_0 = {
-      .out = alloc_gpu_va_11 + 24576,
+      .out = ctx.scratchpad.gpu + 24576,
       .unknown = 0x3,
     };
     
-    mali_ptr job_0_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_0, sizeof(job_0) - 0, true);
+    mali_ptr job_0_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_0, sizeof(job_0) - 0, true);
 
     
-    mali_ptr payload_0_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_0, sizeof(payload_0));
+    mali_ptr payload_0_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_0, sizeof(payload_0));
 
     struct mali_job_descriptor_header job_1 = {
       .job_type = JOB_TYPE_VERTEX,
@@ -192,19 +55,19 @@ void main(void) {
       .unknown_address_5 = 0x0,
       .unknown10 = 0x0,
       .clear_flags = 0x1000,
-      .unknown_address_0 = alloc_gpu_va_11 + 0,
-      .unknown_address_1 = alloc_gpu_va_11 + 24576,
-      .unknown_address_2 = alloc_gpu_va_11 + 25088,
+      .unknown_address_0 = ctx.scratchpad.gpu + 0,
+      .unknown_address_1 = ctx.scratchpad.gpu + 24576,
+      .unknown_address_2 = ctx.scratchpad.gpu + 25088,
       .unknown8 = 0x1000,
       .unknown9 = 0xf0,
-      .tiler_jc_list = alloc_gpu_va_21 + 0,
+      .tiler_jc_list = ctx.tiler_jc_list.gpu + 0,
       .unknown_address_4 = 0x10a165000,
     };
     
-    mali_ptr framebuffer_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &framebuffer_1, sizeof(framebuffer_1), false);
+    mali_ptr framebuffer_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &framebuffer_1, sizeof(framebuffer_1), false);
 
     struct mali_shader_meta shader_meta_1 = {
-      .shader = (alloc_gpu_va_12 + 960) | 5,
+      .shader = (ctx.shaders.gpu + 960) | 5,
       .attribute_count = 2,
       .varying_count = 3,
       .uniform_count = 2,
@@ -238,12 +101,13 @@ void main(void) {
       },
     };
     
-    mali_ptr shader_meta_1_p = pandev_upload(3968, alloc_gpu_va_14, memory_14, &shader_meta_1, sizeof(shader_meta_1), false);
+    //mali_ptr shader_meta_1_p = pandev_upload(3968, alloc_gpu_va_14, memory_14, &shader_meta_1, sizeof(shader_meta_1), false);
+    mali_ptr shader_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_1, sizeof(shader_meta_1), false);
 
     const char shader_src_1[] = R"(
     )";
 
-    pandev_shader_compile(shader_12 + 240, shader_src_1, 5);
+    pandev_shader_compile(ctx.shaders.cpu + 240*4, shader_src_1, 5);
 
     struct mali_attr_meta attribute_meta_1[] = {
       {
@@ -268,7 +132,7 @@ void main(void) {
       },
     };
     
-    mali_ptr attribute_meta_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attribute_meta_1, sizeof(attribute_meta_1), false);
+    mali_ptr attribute_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attribute_meta_1, sizeof(attribute_meta_1), false);
 
     float attributes_data_1_0[] = {
       0.000000f, 0.500000f, 0.000000f, 
@@ -276,7 +140,7 @@ void main(void) {
       0.500000f, -0.500000f, 0.000000f, 
     };
     
-    mali_ptr attributes_data_1_0_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
+    mali_ptr attributes_data_1_0_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
 
     float attributes_data_1_1[] = {
       1.000000f, 0.000000f, 0.000000f, 0.800000f, 
@@ -284,7 +148,7 @@ void main(void) {
       0.000000f, 0.000000f, 1.000000f, 0.800000f, 
     };
     
-    mali_ptr attributes_data_1_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
+    mali_ptr attributes_data_1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
 
     struct mali_attr attributes_1[] = {
       {
@@ -299,10 +163,10 @@ void main(void) {
       }, 
     };
     
-    mali_ptr attributes_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &attributes_1, sizeof(attributes_1), false);
+    mali_ptr attributes_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attributes_1, sizeof(attributes_1), false);
 
-    mali_ptr varyings_data_1_0_p = alloc_gpu_va_20 + 0;
-    mali_ptr varyings_data_1_1_p = alloc_gpu_va_20 + 64;
+    mali_ptr varyings_data_1_0_p = ctx.varyings.gpu + 0;
+    mali_ptr varyings_data_1_1_p = ctx.varyings.gpu + 64;
     struct mali_attr varyings_1[] = {
       {
         .elements = (varyings_data_1_0_p) | 1,
@@ -316,29 +180,29 @@ void main(void) {
       }, 
     };
     
-    mali_ptr varyings_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &varyings_1, sizeof(varyings_1), false);
+    mali_ptr varyings_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &varyings_1, sizeof(varyings_1), false);
 
     float uniforms_1[] = {
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
     };
     
-    mali_ptr uniforms_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &uniforms_1, sizeof(uniforms_1), false);
+    mali_ptr uniforms_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &uniforms_1, sizeof(uniforms_1), false);
 
     u32 inner_unknown1_1 = 0; /* XXX */
     
-    mali_ptr inner_unknown1_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
+    mali_ptr inner_unknown1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
 
     u64 unknown1_1 = ((inner_unknown1_1_p) << 8) | 1;
     
-    mali_ptr unknown1_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &unknown1_1, sizeof(unknown1_1), false);
+    mali_ptr unknown1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown1_1, sizeof(unknown1_1), false);
 
     struct mali_unknown6 unknown6_1 = {
       .unknown0 = 0x179a2201,
       .unknown1 = 0x17e49000,
     };
     
-    mali_ptr unknown6_1_p = pandev_upload(704, alloc_gpu_va_19, memory_19, &unknown6_1, sizeof(unknown6_1), false);
+    mali_ptr unknown6_1_p = pandev_upload(704, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_1, sizeof(unknown6_1), false);
 
     struct mali_payload_vertex_tiler payload_1 = {
       .line_width = 0.000000f,
@@ -358,10 +222,10 @@ void main(void) {
       .unknown6 = (unknown6_1_p) | 0x0,
     };
     
-    mali_ptr job_1_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_1, sizeof(job_1) - 4, true);
+    mali_ptr job_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_1, sizeof(job_1) - 4, true);
 
     
-    mali_ptr payload_1_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_1, sizeof(payload_1));
+    mali_ptr payload_1_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_1, sizeof(payload_1));
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
 
@@ -373,7 +237,7 @@ void main(void) {
     };
     mali_ptr framebuffer_2_p = framebuffer_1_p;
     struct mali_shader_meta shader_meta_2 = {
-      .shader = (alloc_gpu_va_12 + 1280) | 5,
+      .shader = (ctx.shaders.gpu + 1280) | 5,
       .attribute_count = 0,
       .varying_count = 1,
       .uniform_count = 0,
@@ -407,12 +271,12 @@ void main(void) {
       },
     };
     
-    mali_ptr shader_meta_2_p = pandev_upload(768, alloc_gpu_va_19, memory_19, &shader_meta_2, sizeof(shader_meta_2), false);
+    mali_ptr shader_meta_2_p = pandev_upload(768, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_2, sizeof(shader_meta_2), false);
 
     const char shader_src_2[] = R"(
     )";
 
-    pandev_shader_compile(shader_12 + 320, shader_src_2, 7);
+    pandev_shader_compile(ctx.shaders.cpu + 320*4, shader_src_2, 7);
 
     struct mali_viewport viewport_2 = {
       .floats = {
@@ -425,7 +289,7 @@ void main(void) {
       .viewport1 = { MALI_POSITIVE(400), MALI_POSITIVE(320) },
     };
     
-    mali_ptr viewport_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &viewport_2, sizeof(viewport_2), false);
+    mali_ptr viewport_2_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &viewport_2, sizeof(viewport_2), false);
 
     mali_ptr varyings_2_p = varyings_1_p;
     struct mali_unknown6 unknown6_2 = {
@@ -433,7 +297,7 @@ void main(void) {
       .unknown1 = 0x2fda2200,
     };
     
-    mali_ptr unknown6_2_p = pandev_upload(720, alloc_gpu_va_19, memory_19, &unknown6_2, sizeof(unknown6_2), false);
+    mali_ptr unknown6_2_p = pandev_upload(720, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_2, sizeof(unknown6_2), false);
 
     struct mali_payload_vertex_tiler payload_2 = {
       .line_width = 1.000000f,
@@ -445,16 +309,16 @@ void main(void) {
       .varyings = varyings_2_p,
       .viewport = viewport_2_p,
       .framebuffer = framebuffer_2_p,
-      .unknown0 = alloc_gpu_va_20 + 64,
+      .unknown0 = ctx.varyings.gpu + 64,
       ._shader_upper = (shader_meta_2_p) >> 4,
       .flags = 0,
       .unknown6 = (unknown6_2_p) | 0x8,
     };
     
-    mali_ptr job_2_p = pandev_upload(-1, alloc_gpu_va_19, memory_19, &job_2, sizeof(job_2) - 4, true);
+    mali_ptr job_2_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_2, sizeof(job_2) - 4, true);
 
     
-    mali_ptr payload_2_p = pandev_upload_sequential(alloc_gpu_va_19, memory_19, &payload_2, sizeof(payload_2));
+    mali_ptr payload_2_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_2, sizeof(payload_2));
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_1_p)->next_job_32 = (u32) (uintptr_t) job_2_p;
 
@@ -471,12 +335,12 @@ void main(void) {
       .height = MALI_POSITIVE(320),
       .unknown_address_5 = 0x1020e69c0,
       .unknown10 = 0xfffff9c0,
-      .unknown_address_0 = alloc_gpu_va_11 + 0,
-      .unknown_address_1 = alloc_gpu_va_11 + 24576,
-      .unknown_address_2 = alloc_gpu_va_11 + 25088,
+      .unknown_address_0 = ctx.scratchpad.gpu + 0,
+      .unknown_address_1 = ctx.scratchpad.gpu + 24576,
+      .unknown_address_2 = ctx.scratchpad.gpu + 25088,
       .unknown8 = 0x1000,
       .unknown9 = 0xf0,
-      .tiler_jc_list = alloc_gpu_va_21 + 0,
+      .tiler_jc_list = ctx.tiler_jc_list.gpu + 0,
       .unknown_address_4 = 0x10a165000,
     };
 
@@ -486,14 +350,10 @@ void main(void) {
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
 
     /* Send off frame */
-
-    ctx.cmdstream.cpu = memory_19;
-    ctx.cmdstream.gpu = alloc_gpu_va_19;
-
     mali_ptr job_3_p = trans_fragment_job(&ctx);
 
     mali_external_resource resources_0_1[] = {
-      framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,
+      ctx.framebuffer.gpu | MALI_EXT_RES_ACCESS_EXCLUSIVE,
     };
 
     struct mali_jd_atom_v2 atoms_0[] = {
@@ -529,7 +389,7 @@ void main(void) {
     rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &job_submit_27);
     if (rc) printf("Error %d in JOB_SUBMIT_27\n", rc);
 
-    slowfb_update((uint8_t*) framebuffer, 400, 320);
+    slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
     uint8_t kernel_events[128];
     read(fd, kernel_events, 128);
   }
