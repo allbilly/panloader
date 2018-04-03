@@ -54,9 +54,11 @@ int last_shader_size = 0;
 void *
 pandev_shader_compile(uint32_t *dst, const char *src, int type)
 {
-	FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
-	fwrite(src, 1, strlen(src), fp0);
-	fclose(fp0);
+	if (src) {
+		FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
+		fwrite(src, 1, strlen(src), fp0);
+		fclose(fp0);
+	}
 
 	/* TODO interface with compiler */
 
@@ -85,11 +87,21 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 void
 panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *meta, const char *src, int type)
 {
-    void *dst = pandev_shader_compile(NULL, src, 5);
+    void *dst = pandev_shader_compile(NULL, src, type);
 
-    meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5,
-    meta->attribute_count = 2;
-    meta->varying_count = 3;
-    meta->uniform_count = 2;
+    meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
+
+    /* TODO: From compiler */
+
+    if (type == JOB_TYPE_VERTEX) {
+	    meta->attribute_count = 2;
+	    meta->varying_count = 3;
+	    meta->uniform_count = 2;
+    } else {
+	    meta->attribute_count = 0;
+	    meta->varying_count = 1;
+	    meta->uniform_count = 0;
+    }
+
     meta->work_count = 8;
 }

@@ -47,15 +47,11 @@ void main(void) {
 	ctx.payload_vertex.framebuffer = framebuffer_1_p;
 	ctx.payload_tiler.framebuffer = framebuffer_1_p;
 
-
-    const char shader_src_1[] = R"(
-    )";
-
     struct mali_shader_meta shader_meta_1 = {
 	    .unknown1 = 1
     };
 
-    panfrost_shader_compile(&ctx, &shader_meta_1, shader_src_1, JOB_TYPE_VERTEX);
+    panfrost_shader_compile(&ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
 
     mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
     ctx.payload_vertex._shader_upper = shader_meta_1_p;
@@ -173,11 +169,6 @@ void main(void) {
     ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
     struct mali_shader_meta shader_meta_2 = {
-      .shader = (ctx.shaders.gpu + 1280) | 5,
-      .attribute_count = 0,
-      .varying_count = 1,
-      .uniform_count = 0,
-      .work_count = 8,
       .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
       .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
       .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
@@ -206,13 +197,10 @@ void main(void) {
       },
     };
     
+    panfrost_shader_compile(&ctx, &shader_meta_2, NULL, JOB_TYPE_TILER);
+
     mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &shader_meta_2, sizeof(shader_meta_2), false);
       ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
-
-    const char shader_src_2[] = R"(
-    )";
-
-    pandev_shader_compile(ctx.shaders.cpu + 320*4, shader_src_2, 7);
 
     struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
     mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
