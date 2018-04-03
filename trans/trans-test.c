@@ -181,9 +181,7 @@ void main(void) {
 
 
 
-	mali_ptr job_1_p = trans_vertex_tiler_job(&ctx, false);
 
-    ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
 
     struct mali_shader_meta shader_meta_2 = {
       .shader = (ctx.shaders.gpu + 1280) | 5,
@@ -232,10 +230,12 @@ void main(void) {
     mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
       ctx.payload_tiler.viewport = viewport_2_p;
 
-
-    
+    mali_ptr job_1_p = trans_vertex_tiler_job(&ctx, false);
     mali_ptr job_2_p = trans_vertex_tiler_job(&ctx, true);
 
+    /* Link jobs */
+
+    ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
     ((struct mali_job_descriptor_header *) (uintptr_t) job_1_p)->next_job_32 = (u32) (uintptr_t) job_2_p;
 
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
@@ -249,9 +249,6 @@ void main(void) {
     union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
 
-    /* Send off frame */
-    mali_ptr job_3_p = trans_fragment_job(&ctx);
-
     mali_external_resource resources_0_1[] = {
       ctx.framebuffer.gpu | MALI_EXT_RES_ACCESS_EXCLUSIVE,
     };
@@ -263,7 +260,7 @@ void main(void) {
         .compat_core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP
       },
       {
-        .jc = job_3_p,
+        .jc = trans_fragment_job(&ctx),
         .nr_ext_res = 1,
         .ext_res_list = resources_0_1,
         .atom_number = 2 + 3*i,
