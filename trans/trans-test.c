@@ -43,7 +43,7 @@ void main(void) {
 
     struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
-    mali_ptr framebuffer_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &framebuffer_1, sizeof(framebuffer_1), false);
+    mali_ptr framebuffer_1_p = panfrost_upload(&ctx.cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
 	ctx.payload_vertex.framebuffer = framebuffer_1_p;
 	ctx.payload_tiler.framebuffer = framebuffer_1_p;
 
@@ -58,7 +58,7 @@ void main(void) {
       .unknown2 = 0x0,
     };
     
-    mali_ptr shader_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_1, sizeof(shader_meta_1), false);
+    mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false);
 
 	ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
 
@@ -90,7 +90,7 @@ void main(void) {
       },
     };
     
-    mali_ptr attribute_meta_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &attribute_meta_1, sizeof(attribute_meta_1), false);
+    mali_ptr attribute_meta_1_p = panfrost_upload(&ctx.cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
 
     float attributes_data_1_0[] = {
       0.000000f, 0.500000f, 0.000000f, 
@@ -156,11 +156,11 @@ void main(void) {
 
     u32 inner_unknown1_1 = 0; /* XXX */
     
-    mali_ptr inner_unknown1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
+    mali_ptr inner_unknown1_1_p = panfrost_upload(&ctx.cmdstream, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
 
     u64 unknown1_1 = ((inner_unknown1_1_p) << 8) | 1;
     
-    mali_ptr unknown1_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown1_1, sizeof(unknown1_1), false);
+    mali_ptr unknown1_1_p = panfrost_upload(&ctx.cmdstream, &unknown1_1, sizeof(unknown1_1), false);
 	ctx.payload_vertex.unknown1 = unknown1_1_p;
 
     struct mali_unknown6 unknown6_1 = {
@@ -174,8 +174,8 @@ void main(void) {
       .unknown1 = 0x2fda2200,
     };
     
-    mali_ptr unknown6_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_1, sizeof(unknown6_1), true);
-    mali_ptr unknown6_2_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_2, sizeof(unknown6_2));
+    mali_ptr unknown6_1_p = panfrost_upload(&ctx.cmdstream, &unknown6_1, sizeof(unknown6_1), true);
+    mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx.cmdstream, &unknown6_2, sizeof(unknown6_2));
     ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
     ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
@@ -220,7 +220,7 @@ void main(void) {
       },
     };
     
-    mali_ptr shader_meta_2_p = pandev_upload(768, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &shader_meta_2, sizeof(shader_meta_2), false);
+    mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &shader_meta_2, sizeof(shader_meta_2), false);
       ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
 
     const char shader_src_2[] = R"(
@@ -229,7 +229,7 @@ void main(void) {
     pandev_shader_compile(ctx.shaders.cpu + 320*4, shader_src_2, 7);
 
     struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
-    mali_ptr viewport_2_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &viewport_2, sizeof(viewport_2), false);
+    mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
       ctx.payload_tiler.viewport = viewport_2_p;
 
 
@@ -259,7 +259,6 @@ void main(void) {
     struct mali_jd_atom_v2 atoms_0[] = {
       {
         .jc = job_0_p,
-        .nr_ext_res = 0,
         .atom_number = 1 + 3*i,
         .compat_core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP
       },
