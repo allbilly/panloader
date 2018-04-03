@@ -304,6 +304,32 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
+/* At the end of the frame, the vertex and tiler jobs are linked together and
+ * then the fragment job is plonked at the end. Set value job is first for
+ * unknown reasons. */
+
+static void
+trans_link_job_pair(mali_ptr first, mali_ptr next)
+{
+	/* XXX: This only works on 32-bit TODO */
+	((struct mali_job_descriptor_header *) (uintptr_t) first)->next_job_32 = (u32) (uintptr_t) next;
+}
+
+static void
+trans_link_jobs(struct panfrost_context *ctx)
+{
+	/* SV -> V */
+	trans_link_job_pair(ctx->set_value_job, ctx->vertex_jobs[0]);
+
+	/* V -> V/T ; T -> T/null */
+	for (int i = 0; i < ctx->draw_count; ++i) {
+		bool isLast = (i + 1) == ctx->draw_count;
+
+		trans_link_job_pair(ctx->vertex_jobs[i], isLast ? ctx->tiler_jobs[0] : ctx->vertex_jobs[i + 1]);
+		trans_link_job_pair(ctx->tiler_jobs[i], isLast ? 0 : ctx->tiler_jobs[i + 1]);
+	}
+}
+
 /* Use to allocate atom numbers for jobs. We probably want to overhaul this in kernel space at some point. */
 uint8_t atom_counter = 0;
 
@@ -325,6 +351,10 @@ allocate_atom()
 void
 trans_submit_frame(struct panfrost_context *ctx)
 {
+	/* A number of jobs are batched -- this must be linked and cleared */
+	trans_link_jobs(ctx);
+	ctx->draw_count = 0;
+
 	mali_external_resource framebuffer[] = {
 		ctx->framebuffer.gpu | MALI_EXT_RES_ACCESS_EXCLUSIVE,
 	};

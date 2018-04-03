@@ -24,6 +24,8 @@
 /* TODO: Handle on newer hardware */
 #define PANFROST_DEFAULT_FBD (MALI_SFBD)
 
+#define MAX_DRAW_CALLS 1024
+
 struct panfrost_context {
 	/* Gallium context */
 	struct pipe_context base;
@@ -63,7 +65,11 @@ struct panfrost_context {
 	 * and tiler jobs, linked to the fragment job at the end. See the
 	 * presentations for more information how this works */
 
+	int draw_count;
+
 	mali_ptr set_value_job;
+	mali_ptr vertex_jobs[MAX_DRAW_CALLS];
+	mali_ptr tiler_jobs[MAX_DRAW_CALLS];
 
 	mali_ptr depth_stencil_buffer;
 };

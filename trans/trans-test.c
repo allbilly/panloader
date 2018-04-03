@@ -176,13 +176,9 @@ void main(void) {
     mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
       ctx.payload_tiler.viewport = viewport_2_p;
 
-    mali_ptr job_1_p = trans_vertex_tiler_job(&ctx, false);
-    mali_ptr job_2_p = trans_vertex_tiler_job(&ctx, true);
-
-    /* Link jobs */
-
-    ((struct mali_job_descriptor_header *) (uintptr_t) ctx.set_value_job)->next_job_32 = (u32) (uintptr_t) job_1_p;
-    ((struct mali_job_descriptor_header *) (uintptr_t) job_1_p)->next_job_32 = (u32) (uintptr_t) job_2_p;
+    ctx.vertex_jobs[ctx.draw_count] = trans_vertex_tiler_job(&ctx, false);
+    ctx.tiler_jobs[ctx.draw_count] = trans_vertex_tiler_job(&ctx, true);
+    ctx.draw_count++;
 
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
 
