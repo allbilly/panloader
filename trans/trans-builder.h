@@ -49,6 +49,10 @@ struct panfrost_context {
 	
 	struct mali_single_framebuffer fragment_fbd;
 
+	/* Each draw has corresponding vertex and tiler payloads */
+	struct mali_payload_vertex_tiler payload_vertex;
+	struct mali_payload_vertex_tiler payload_tiler;
+
 	mali_ptr depth_stencil_buffer;
 };
 
@@ -59,6 +63,10 @@ panfrost_context(struct pipe_context *pcontext)
 }
 
 void trans_hook_gallium(struct pipe_context *pctx);
+
+
+void
+trans_emit_vertex_payload(struct panfrost_context *ctx);
 
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
 
@@ -79,6 +87,9 @@ trans_fragment_job(struct panfrost_context *ctx);
 
 mali_ptr
 trans_set_value_job(struct panfrost_context *ctx);
+
+mali_ptr
+trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler);
 
 void
 trans_setup_hardware(struct panfrost_context *ctx);

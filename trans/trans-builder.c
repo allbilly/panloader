@@ -168,7 +168,44 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
 }
 
-/* Generates a set value job. It's unclear what exactly this does or why it's necessary. */
+void
+trans_emit_vertex_payload(struct panfrost_context *ctx)
+{
+	struct mali_payload_vertex_tiler payload_1 = {
+		.unk1 = 0x28000000,
+		.draw_mode = 0x14000000,
+		.gl_enables = 0x4
+	};
+
+	memcpy(&ctx->payload_vertex, &payload_1, sizeof(payload_1));
+}
+
+/* Generates a vertex/tiler job. This is, in some sense, the heart of the
+ * graphics command stream. It should be called once per draw, accordding to
+ * presentations. Set is_tiler for "tiler" jobs (fragment shader jobs, but in
+ * Mali parlance, "fragment" refers to framebuffer writeout). Clear it for
+ * vertex jobs. */
+
+mali_ptr
+trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
+{
+    struct mali_job_descriptor_header job_1 = {
+      .job_type = JOB_TYPE_VERTEX,
+      .job_index = 1,
+      .job_dependency_index_1 = 3,
+    };
+
+    struct mali_payload_vertex_tiler *payload =
+	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
+   
+    mali_ptr job_1_p = panfrost_upload(&ctx->cmdstream, &job_1, sizeof(job_1) - 4, true);
+    mali_ptr payload_1_p = panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+
+    return job_1_p;
+}
+
+/* Generates a set value job. It's unclear what exactly this does, why it's
+ * necessary, and when to call it. */
 
 mali_ptr
 trans_set_value_job(struct panfrost_context *ctx)

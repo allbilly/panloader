@@ -27,12 +27,6 @@ void main(void) {
   for (int i = 0; i < 30; ++i) {
 	  mali_ptr job_0_p = trans_set_value_job(&ctx);
     
-    struct mali_job_descriptor_header job_1 = {
-      .job_type = JOB_TYPE_VERTEX,
-      .job_index = 1,
-      .job_dependency_index_1 = 3,
-    };
-
     struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
     mali_ptr framebuffer_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &framebuffer_1, sizeof(framebuffer_1), false);
@@ -149,23 +143,19 @@ void main(void) {
     
     mali_ptr unknown6_1_p = pandev_upload(704, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &unknown6_1, sizeof(unknown6_1), false);
 
-    struct mali_payload_vertex_tiler payload_1 = {
-      .vertex_count = MALI_POSITIVE(3),
-      .unk1 = 0x28000000,
-      .draw_mode = 0x14000000,
-      .gl_enables = 0x4,
-      .unknown1 = unknown1_1_p,
-      .uniforms = uniforms_1_p,
-      .attributes = attributes_1_p,
-      .attribute_meta = attribute_meta_1_p,
-      .varyings = varyings_1_p,
-      .framebuffer = framebuffer_1_p,
-      ._shader_upper = (shader_meta_1_p) >> 4,
-      .unknown6 = (unknown6_1_p) | 0x0,
-    };
-    
-    mali_ptr job_1_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_1, sizeof(job_1) - 4, true);
-    mali_ptr payload_1_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_1, sizeof(payload_1));
+     trans_emit_vertex_payload(&ctx);
+
+	ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
+	ctx.payload_vertex.unknown1 = unknown1_1_p;
+	ctx.payload_vertex.uniforms = uniforms_1_p;
+	ctx.payload_vertex.attributes = attributes_1_p;
+	ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
+	ctx.payload_vertex.varyings = varyings_1_p;
+	ctx.payload_vertex.framebuffer = framebuffer_1_p;
+	ctx.payload_vertex._shader_upper = (shader_meta_1_p) >> 4;
+	ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+
+	mali_ptr job_1_p = trans_vertex_tiler_job(&ctx, false);
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
 
