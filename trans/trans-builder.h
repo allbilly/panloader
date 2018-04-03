@@ -76,6 +76,9 @@ struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vert
 mali_ptr
 trans_fragment_job(struct panfrost_context *ctx);
 
+mali_ptr
+trans_set_value_job(struct panfrost_context *ctx);
+
 void
 trans_setup_hardware(struct panfrost_context *ctx);
 

@@ -25,21 +25,8 @@ void main(void) {
   int rc;
 
   for (int i = 0; i < 30; ++i) {
-    struct mali_job_descriptor_header job_0 = {
-      .job_type = JOB_TYPE_SET_VALUE,
-      .job_descriptor_size = 1,
-      .job_index = 3,
-    };
-    struct mali_payload_set_value payload_0 = {
-      .out = ctx.scratchpad.gpu + 24576,
-      .unknown = 0x3,
-    };
+	  mali_ptr job_0_p = trans_set_value_job(&ctx);
     
-    mali_ptr job_0_p = pandev_upload(-1, ctx.cmdstream.gpu, ctx.cmdstream.cpu, &job_0, sizeof(job_0) - 0, true);
-
-    
-    mali_ptr payload_0_p = pandev_upload_sequential(ctx.cmdstream.gpu, ctx.cmdstream.cpu, &payload_0, sizeof(payload_0));
-
     struct mali_job_descriptor_header job_1 = {
       .job_type = JOB_TYPE_VERTEX,
       .job_index = 1,

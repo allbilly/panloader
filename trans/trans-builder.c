@@ -165,6 +165,28 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
 }
 
+/* Generates a set value job. It's unclear what exactly this does or why it's necessary. */
+
+mali_ptr
+trans_set_value_job(struct panfrost_context *ctx)
+{
+	struct mali_job_descriptor_header job_0 = {
+		.job_type = JOB_TYPE_SET_VALUE,
+		.job_descriptor_size = 1,
+		.job_index = 3,
+	};
+
+	struct mali_payload_set_value payload_0 = {
+		.out = ctx->scratchpad.gpu + 24576,
+		.unknown = 0x3,
+	};
+
+	mali_ptr job_0_p = pandev_upload(-1, ctx->cmdstream.gpu, ctx->cmdstream.cpu, &job_0, sizeof(job_0) - 0, true);
+	mali_ptr payload_0_p = pandev_upload_sequential(ctx->cmdstream.gpu, ctx->cmdstream.cpu, &payload_0, sizeof(payload_0));
+
+	return job_0_p;
+}
+
 /* Generate a fragment job. This should be called once per frame. (According to
  * presentations, this is supposed to correspond to eglSwapBuffers) */
 
