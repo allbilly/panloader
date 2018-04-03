@@ -159,12 +159,6 @@ void main(void) {
 
     ((struct mali_job_descriptor_header *) (uintptr_t) job_0_p)->next_job_32 = (u32) (uintptr_t) job_1_p;
 
-    struct mali_job_descriptor_header job_2 = {
-      .job_type = JOB_TYPE_TILER,
-      .job_index = 2,
-      .unknown_flags = 1,
-      .job_dependency_index_1 = 1,
-    };
     mali_ptr framebuffer_2_p = framebuffer_1_p;
     struct mali_shader_meta shader_meta_2 = {
       .shader = (ctx.shaders.gpu + 1280) | 5,
