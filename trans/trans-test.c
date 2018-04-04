@@ -35,7 +35,6 @@ void main(void) {
       ctx.payload_tiler.draw_mode |= MALI_GL_LINE_LOOP;
       ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
-      ctx.payload_tiler.varyings_end = ctx.varying_mem.gpu + 64;
 
     struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
@@ -100,18 +99,13 @@ void main(void) {
       }, 
     };
 
-
     attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
     attributes_1[1].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, sizeof(attributes_data_1_1), false) | 1;
 
     memcpy(&ctx.attributes, &attributes_1, sizeof(attributes_1));
     ctx.attribute_count = 2;
     
-    mali_ptr attributes_1_p = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
-
-
-	ctx.payload_vertex.attributes = attributes_1_p;
-	ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
+    ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
 
     struct mali_attr varyings[] = {
       {
@@ -126,7 +120,7 @@ void main(void) {
 
     memcpy(&ctx.varyings, &varyings, sizeof(varyings));
     ctx.varying_count = 2;
-    ctx.dirty |= PAN_DIRTY_VARYINGS;
+    ctx.dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
     
     float uniforms_1[] = {
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
