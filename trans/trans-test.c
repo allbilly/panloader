@@ -143,7 +143,6 @@ void main(void) {
       .unknown0 = 0x179a2201,
       .unknown1 = 0x17e49000,
     };
-    
 
     struct mali_unknown6 unknown6_2 = {
       .unknown0 = 0x2fda2200,
@@ -169,15 +168,14 @@ void main(void) {
     trans_emit_for_draw(&ctx);
     trans_queue_draw(&ctx);
 
-    attributes_data_1_0[0] += 0.3f;
-    attributes_data_1_0[3] += 0.3f;
-    attributes_data_1_0[6] += 0.3f;
-    ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
+    float attributes_data_new[] = {
+      0.000000f, -0.750000f, 0.000000f, 
+      -0.500000f, 0.250000f, 0.000000f, 
+      0.500000f, 0.250000f, 0.000000f, 
+    };
+    ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, sizeof(attributes_data_new), false) | 1;
 
     ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
-
-    ctx.payload_tiler.line_width = 7.0f;
-    ctx.payload_tiler.draw_mode = 0x18038000 | MALI_GL_LINE_STRIP;
 
     trans_emit_for_draw(&ctx);
     trans_queue_draw(&ctx);
@@ -194,7 +192,6 @@ void main(void) {
 
     union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
-    
 
     trans_submit_frame(&ctx);
 
