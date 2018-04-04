@@ -257,14 +257,11 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 		    job_1.job_dependency_index_2 = draw_job_index - 1;
     } 
 
-    printf("(%d, %d, %d)\n", job_1.job_index, job_1.job_dependency_index_1, job_1.job_dependency_index_2);
-
     struct mali_payload_vertex_tiler *payload =
 	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
    
     mali_ptr job_1_p = panfrost_upload(&ctx->cmdstream, &job_1, sizeof(job_1) - 4, true);
     panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
-    printf("%llx\n", job_1_p);
 
     return job_1_p;
 }
@@ -280,8 +277,6 @@ trans_set_value_job(struct panfrost_context *ctx)
 		.job_descriptor_size = 1,
 		.job_index = 1 + (2 * ctx->draw_count),
 	};
-
-	printf("Set value %d\n", job_0.job_index);
 
 	struct mali_payload_set_value payload_0 = {
 		.out = ctx->scratchpad.gpu + 24576,
@@ -356,7 +351,6 @@ trans_link_jobs(struct panfrost_context *ctx)
 {
 	/* Have the first vertex job depend on the set value job */
 	JOB_DESC(ctx->vertex_jobs[0])->job_dependency_index_1 = JOB_DESC(ctx->set_value_job)->job_index;
-	printf("D1 %d\n", JOB_DESC(ctx->vertex_jobs[0])->job_dependency_index_1);
 
 	/* SV -> V */
 	trans_link_job_pair(ctx->set_value_job, ctx->vertex_jobs[0]);
