@@ -22,11 +22,12 @@ void main(void) {
   trans_setup_hardware(&ctx);
 
   for (int i = 0; i < 30; ++i) {
+     trans_setup_frame(&ctx);
+
      trans_emit_vertex_payload(&ctx);
-
-	ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
-
      trans_emit_tiler_payload(&ctx);
+
+      ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
 
       ctx.payload_tiler.line_width = 1.000000f;
       ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
@@ -123,16 +124,10 @@ void main(void) {
       }, 
     };
 
-    varyings[0].elements = (ctx.varying_mem.gpu + 0) | 1;
-    varyings[1].elements = (ctx.varying_mem.gpu + 64) | 1;
-
     memcpy(&ctx.varyings, &varyings, sizeof(varyings));
     ctx.varying_count = 2;
+    ctx.dirty |= PAN_DIRTY_VARYINGS;
     
-    mali_ptr varyings_1_p = panfrost_upload(&ctx.cmdstream, &ctx.varyings, sizeof(varyings), false);
-	ctx.payload_vertex.varyings = varyings_1_p;
-	ctx.payload_tiler.varyings = varyings_1_p;
-
     float uniforms_1[] = {
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 
       200.000000f, 160.000000f, 0.500000f, 0.000000f, 

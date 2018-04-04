@@ -19,6 +19,14 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
+/* Reset per-frmae context */
+
+void
+trans_setup_frame(struct panfrost_context *ctx)
+{
+	ctx->varying_height = 0;
+}
+
 /* Framebuffer descriptor */
 
 struct mali_single_framebuffer
@@ -335,13 +343,15 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
-		ctx->varyings[0].elements = (ctx->varying_mem.gpu + 0 + 128) | 1;
-		ctx->varyings[1].elements = (ctx->varying_mem.gpu + 64 + 128) | 1;
-		ctx->payload_tiler.varyings_end = ctx->varying_mem.gpu + 64 + 128;
+		for (int i = 0; i < ctx->varying_count; ++i) {
+			ctx->varyings[i].elements = (ctx->varying_mem.gpu + ctx->varying_height) | 1;
+			ctx->varying_height += 64; /* XXX: Size and alignment */
+		}
 
-		mali_ptr varyings_2_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings, ctx->varying_count * sizeof(struct mali_attr), false);
-		ctx->payload_vertex.varyings = varyings_2_p;
-		ctx->payload_tiler.varyings = varyings_2_p;
+		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings, ctx->varying_count * sizeof(struct mali_attr), false);
+		ctx->payload_vertex.varyings = varyings_p;
+		ctx->payload_tiler.varyings = varyings_p;
+		ctx->payload_tiler.varyings_end = ctx->varying_mem.gpu + ctx->varying_height - 64; /* XXX: Off by 64 */
 
 		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}

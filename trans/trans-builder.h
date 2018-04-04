@@ -86,6 +86,7 @@ struct panfrost_context {
 
 	struct mali_attr varyings[MAX_VARYINGS];
 	int varying_count;
+	int varying_height;
 };
 
 static inline struct panfrost_context *
@@ -95,6 +96,9 @@ panfrost_context(struct pipe_context *pcontext)
 }
 
 void trans_hook_gallium(struct pipe_context *pctx);
+
+void
+trans_setup_frame(struct panfrost_context *ctx);
 
 void
 trans_default_shader_backend(struct panfrost_context *ctx);
