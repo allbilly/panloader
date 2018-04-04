@@ -22,7 +22,7 @@ void main(void)
 
     trans_setup_hardware(&ctx);
 
-    for (int i = 0; i < 30; ++i) {
+    for (int i = 0; i < 60; ++i) {
         trans_setup_frame(&ctx);
 
         trans_emit_vertex_payload(&ctx);
@@ -33,7 +33,7 @@ void main(void)
         ctx.payload_tiler.line_width = 1.000000f;
         ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
         ctx.payload_tiler.index_count = MALI_POSITIVE(3);
-        ctx.payload_tiler.draw_mode |= MALI_GL_LINE_LOOP;
+        ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLES;
         ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
         struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
@@ -147,7 +147,7 @@ void main(void)
         trans_queue_draw(&ctx);
 
         float attributes_data_new[] = {
-            i * 0.05f, -0.750000f, 0.000000f,
+            sinf(i) * 0.1f, -0.750000f, 0.000000f,
             -0.500000f, 0.250000f, 0.000000f,
             0.500000f, 0.250000f, 0.000000f,
         };
@@ -176,6 +176,6 @@ void main(void)
 
         slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
         uint8_t kernel_events[128];
-        read(ctx.fd, kernel_events, 128);
+        //read(ctx.fd, kernel_events, 128);
     }
 }
