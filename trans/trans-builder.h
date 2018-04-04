@@ -25,6 +25,11 @@
 #define PANFROST_DEFAULT_FBD (MALI_SFBD)
 
 #define MAX_DRAW_CALLS 1024
+#define MAX_ATTRIBUTES 1024
+#define MAX_VARYINGS   1024
+
+#define PAN_DIRTY_ATTRIBUTES (1 << 0)
+#define PAN_DIRTY_VARYINGS   (1 << 1)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -37,7 +42,7 @@ struct panfrost_context {
 	struct panfrost_memory shaders;
 	struct panfrost_memory scratchpad;
 	struct panfrost_memory tiler_jc_list;
-	struct panfrost_memory varyings;
+	struct panfrost_memory varying_mem;
 	struct panfrost_memory framebuffer;
 
 	/* Common framebuffer settings */
@@ -72,6 +77,15 @@ struct panfrost_context {
 	mali_ptr tiler_jobs[MAX_DRAW_CALLS];
 
 	mali_ptr depth_stencil_buffer;
+
+	/* Dirty flags are setup like any other driver */
+	int dirty;
+
+	struct mali_attr attributes[MAX_ATTRIBUTES];
+	int attribute_count;
+
+	struct mali_attr varyings[MAX_VARYINGS];
+	int varying_count;
 };
 
 static inline struct panfrost_context *
@@ -113,6 +127,9 @@ trans_set_value_job(struct panfrost_context *ctx);
 
 mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler);
+
+void
+trans_emit_for_draw(struct panfrost_context *ctx);
 
 void
 trans_queue_draw(struct panfrost_context *ctx);

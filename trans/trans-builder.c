@@ -319,6 +319,34 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
+/* Go through dirty flags and actualise them in the cmdstream. Should be called
+ * right before trans_queue_draw */
+
+void
+trans_emit_for_draw(struct panfrost_context *ctx)
+{
+	if (ctx->dirty & PAN_DIRTY_ATTRIBUTES) {
+		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, &ctx->attributes, ctx->attribute_count * sizeof(struct mali_attr), false);
+
+		/* Dirtied attributes implies dirtied varyings */
+		ctx->dirty |= PAN_DIRTY_VARYINGS;
+
+		ctx->dirty &= ~PAN_DIRTY_ATTRIBUTES;
+	}
+
+	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
+		ctx->varyings[0].elements = (ctx->varying_mem.gpu + 0 + 128) | 1;
+		ctx->varyings[1].elements = (ctx->varying_mem.gpu + 64 + 128) | 1;
+		ctx->payload_tiler.varyings_end = ctx->varying_mem.gpu + 64 + 128;
+
+		mali_ptr varyings_2_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings, ctx->varying_count * sizeof(struct mali_attr), false);
+		ctx->payload_vertex.varyings = varyings_2_p;
+		ctx->payload_tiler.varyings = varyings_2_p;
+
+		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
+	}
+}
+
 /* Corresponds to exactly one draw, but does not submit anything */
 
 void
@@ -520,7 +548,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   ctx->tiler_jc_list.gpu = alloc_gpu_va_21;
 
-  ctx->varyings.gpu = alloc_gpu_va_20;
+  ctx->varying_mem.gpu = alloc_gpu_va_20;
 
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
