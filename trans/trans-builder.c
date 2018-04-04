@@ -38,8 +38,8 @@ trans_emit_fbd(struct panfrost_context *ctx)
     };
 
     /* Attach dimension information. TODO: Update unknown8 */
-    framebuffer.width = ctx->width;
-    framebuffer.height = ctx->height;
+    framebuffer.width = MALI_POSITIVE(ctx->width);
+    framebuffer.height = MALI_POSITIVE(ctx->height);
 
     return framebuffer;
 }
