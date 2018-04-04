@@ -24,7 +24,15 @@
 void
 trans_setup_frame(struct panfrost_context *ctx)
 {
+	/* Reset varyings allocated */
 	ctx->varying_height = 0;
+
+	/* The cmdstream is dirty every frame; the only bits worth preserving
+	 * (textures, shaders, etc) are in other buffers anyways */
+	ctx->cmdstream.stack_bottom = 0;
+
+	/* XXX: Shader binaries should be preserved with dirty tracking!!! */
+	ctx->shaders.stack_bottom = 0;
 }
 
 /* Framebuffer descriptor */
