@@ -22,8 +22,6 @@ void main(void) {
   trans_setup_hardware(&ctx);
 
   for (int i = 0; i < 30; ++i) {
-	  ctx.set_value_job = trans_set_value_job(&ctx);
-
      trans_emit_vertex_payload(&ctx);
 
 	ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
@@ -212,6 +210,8 @@ void main(void) {
 
     trans_queue_draw(&ctx);
 
+    ctx.set_value_job = trans_set_value_job(&ctx);
+
     struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
 
     framebuffer_3.unknown2 = 0xb84e0281;
@@ -222,6 +222,7 @@ void main(void) {
 
     union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
     gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
+    
 
     trans_submit_frame(&ctx);
 

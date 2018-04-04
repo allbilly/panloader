@@ -237,12 +237,14 @@ mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 {
 	/* Each draw call corresponds to two jobs, and we want to offset to leave room for the set-value job */
-	int draw_job_index = 2 + (2 * ctx->draw_count);
+	int draw_job_index = 1 + (2 * ctx->draw_count);
 
     struct mali_job_descriptor_header job_1 = {
       .job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
       .job_index = draw_job_index + (is_tiler ? 1 : 0),
     };
+
+    /* Only tiler jobs have dependencies which are known at this point */
 
     if (is_tiler) {
 	    /* Tiler jobs depend on vertex jobs */
@@ -253,12 +255,7 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 
 	    if (ctx->draw_count)
 		    job_1.job_dependency_index_2 = draw_job_index - 1;
-    } else {
-	    /* The first vertex job depends on the set value; the rest on nothing */
-
-	    if (!ctx->draw_count)
-		    job_1.job_dependency_index_1 = 1;
-    }
+    } 
 
     printf("(%d, %d, %d)\n", job_1.job_index, job_1.job_dependency_index_1, job_1.job_dependency_index_2);
 
@@ -280,8 +277,10 @@ trans_set_value_job(struct panfrost_context *ctx)
 	struct mali_job_descriptor_header job_0 = {
 		.job_type = JOB_TYPE_SET_VALUE,
 		.job_descriptor_size = 1,
-		.job_index = 1,
+		.job_index = 1 + (2 * ctx->draw_count),
 	};
+
+	printf("Set value %d\n", job_0.job_index);
 
 	struct mali_payload_set_value payload_0 = {
 		.out = ctx->scratchpad.gpu + 24576,
@@ -343,20 +342,24 @@ trans_queue_draw(struct panfrost_context *ctx)
  * then the fragment job is plonked at the end. Set value job is first for
  * unknown reasons. */
 
+#define JOB_DESC(ptr) ((struct mali_job_descriptor_header *) (uintptr_t) ptr)
 static void
 trans_link_job_pair(mali_ptr first, mali_ptr next)
 {
 	/* XXX: This only works on 32-bit TODO */
-	((struct mali_job_descriptor_header *) (uintptr_t) first)->next_job_32 = (u32) (uintptr_t) next;
+	JOB_DESC(first)->next_job_32 = (u32) (uintptr_t) next;
 }
 
 static void
 trans_link_jobs(struct panfrost_context *ctx)
 {
+	/* Have the first vertex job depend on the set value job */
+	JOB_DESC(ctx->vertex_jobs[0])->job_dependency_index_1 = JOB_DESC(ctx->set_value_job)->job_index;
+	printf("D1 %d\n", JOB_DESC(ctx->vertex_jobs[0])->job_dependency_index_1);
+
 	/* SV -> V */
 	trans_link_job_pair(ctx->set_value_job, ctx->vertex_jobs[0]);
 
-#if 0
 	/* V -> V/T ; T -> T/null */
 	for (int i = 0; i < ctx->draw_count; ++i) {
 		bool isLast = (i + 1) == ctx->draw_count;
@@ -364,15 +367,6 @@ trans_link_jobs(struct panfrost_context *ctx)
 		trans_link_job_pair(ctx->vertex_jobs[i], isLast ? ctx->tiler_jobs[0] : ctx->vertex_jobs[i + 1]);
 		trans_link_job_pair(ctx->tiler_jobs[i], isLast ? 0 : ctx->tiler_jobs[i + 1]);
 	}
-#endif
-
-	for (int i = 0; i < ctx->draw_count; ++i) {
-		bool isLast = (i + 1) == ctx->draw_count;
-
-		trans_link_job_pair(ctx->vertex_jobs[i], ctx->tiler_jobs[i]);
-		trans_link_job_pair(ctx->tiler_jobs[i], isLast ? 0 : ctx->vertex_jobs[i + 1]);
-	}
-
 }
 
 /* Use to allocate atom numbers for jobs. We probably want to overhaul this in kernel space at some point. */
