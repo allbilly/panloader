@@ -184,16 +184,27 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
 }
 
+/* In practice, every field of these payloads should be configurable
+ * arbitrarily, which means these functions are basically catch-all's for
+ * as-of-yet unwavering unknowns */
+
 void
 trans_emit_vertex_payload(struct panfrost_context *ctx)
 {
-	struct mali_payload_vertex_tiler payload_1 = {
+	struct mali_payload_vertex_tiler payload = {
 		.unk1 = 0x28000000,
 		.draw_mode = 0x14000000,
 		.gl_enables = 0x4
 	};
 
-	memcpy(&ctx->payload_vertex, &payload_1, sizeof(payload_1));
+	/* Who knows why the GPU needs this?! */
+
+        u32 inner_unknown = 0; 
+        mali_ptr inner_unknown_p = panfrost_upload(&ctx->cmdstream, &inner_unknown, 4, false);
+        u64 unknown = ((inner_unknown_p) << 8) | 1;
+        payload.unknown1 = panfrost_upload(&ctx->cmdstream, &unknown, 8, false);
+
+	memcpy(&ctx->payload_vertex, &payload, sizeof(payload));
 }
 
 void

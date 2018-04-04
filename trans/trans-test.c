@@ -117,12 +117,6 @@ void main(void)
         mali_ptr uniforms_1_p = panfrost_upload(&ctx.cmdstream, &uniforms_1, sizeof(uniforms_1), false);
         ctx.payload_vertex.uniforms = uniforms_1_p;
 
-        u32 inner_unknown1_1 = 0; /* XXX */
-        mali_ptr inner_unknown1_1_p = panfrost_upload(&ctx.cmdstream, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
-        u64 unknown1_1 = ((inner_unknown1_1_p) << 8) | 1;
-        mali_ptr unknown1_1_p = panfrost_upload(&ctx.cmdstream, &unknown1_1, sizeof(unknown1_1), false);
-        ctx.payload_vertex.unknown1 = unknown1_1_p;
-
         struct mali_unknown6 unknown6_1 = {
             .unknown0 = 0x179a2201,
             .unknown1 = 0x17e49000,
