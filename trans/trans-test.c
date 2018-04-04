@@ -169,7 +169,7 @@ void main(void) {
     trans_queue_draw(&ctx);
 
     float attributes_data_new[] = {
-      0.000000f, -0.750000f, 0.000000f, 
+      i * 0.05f, -0.750000f, 0.000000f, 
       -0.500000f, 0.250000f, 0.000000f, 
       0.500000f, 0.250000f, 0.000000f, 
     };

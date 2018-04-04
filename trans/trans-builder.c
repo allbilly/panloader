@@ -345,7 +345,13 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
 		for (int i = 0; i < ctx->varying_count; ++i) {
 			ctx->varyings[i].elements = (ctx->varying_mem.gpu + ctx->varying_height) | 1;
-			ctx->varying_height += 64; /* XXX: Size and alignment */
+			
+			int size = ctx->varyings[i].size;
+
+			/* Apparently has to be 64-byte aligned? */
+			size += 64 - (size & 63);
+
+			ctx->varying_height += size;
 		}
 
 		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings, ctx->varying_count * sizeof(struct mali_attr), false);
