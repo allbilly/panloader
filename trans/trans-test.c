@@ -82,28 +82,25 @@ void main(void) {
       0.500000f, -0.500000f, 0.000000f, 
     };
     
-    mali_ptr attributes_data_1_0_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
-
     float attributes_data_1_1[] = {
       1.000000f, 0.000000f, 0.000000f, 0.800000f, 
       0.000000f, 1.000000f, 0.000000f, 0.800000f, 
       0.000000f, 0.000000f, 1.000000f, 0.800000f, 
     };
     
-    mali_ptr attributes_data_1_1_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, sizeof(attributes_data_1_1), false);
-
     struct mali_attr attributes_1[] = {
       {
-        .elements = (attributes_data_1_0_p) | 1,
         .stride = 0xc,
         .size = 0x24,
       }, 
       {
-        .elements = (attributes_data_1_1_p) | 1,
         .stride = 0x10,
         .size = 0x30,
       }, 
     };
+
+    attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
+    attributes_1[1].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, sizeof(attributes_data_1_1), false) | 1;
     
     mali_ptr attributes_1_p = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
@@ -177,8 +174,7 @@ void main(void) {
     trans_queue_draw(&ctx);
 
     attributes_data_1_0[0] = 0.5f;
-    mali_ptr attributes_data_1_0_1_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
-    attributes_1[0].elements = (attributes_data_1_0_1_p) | 1;
+    attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
     ctx.payload_vertex.attributes = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
     ctx.payload_tiler.line_width = 7.0f;
