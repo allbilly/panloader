@@ -88,8 +88,8 @@ void
 panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *meta, const char *src, int type)
 {
     void *dst = pandev_shader_compile(NULL, src, type);
-
     meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
+    free(dst);
 
     /* TODO: From compiler */
 
