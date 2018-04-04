@@ -36,9 +36,7 @@ void main(void)
         ctx.payload_tiler.draw_mode |= MALI_GL_LINE_LOOP;
         ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
-
         struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
-
         mali_ptr framebuffer_1_p = panfrost_upload(&ctx.cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
         ctx.payload_vertex.framebuffer = framebuffer_1_p;
         ctx.payload_tiler.framebuffer = framebuffer_1_p;
@@ -120,11 +118,8 @@ void main(void)
         ctx.payload_vertex.uniforms = uniforms_1_p;
 
         u32 inner_unknown1_1 = 0; /* XXX */
-
         mali_ptr inner_unknown1_1_p = panfrost_upload(&ctx.cmdstream, &inner_unknown1_1, sizeof(inner_unknown1_1), false);
-
         u64 unknown1_1 = ((inner_unknown1_1_p) << 8) | 1;
-
         mali_ptr unknown1_1_p = panfrost_upload(&ctx.cmdstream, &unknown1_1, sizeof(unknown1_1), false);
         ctx.payload_vertex.unknown1 = unknown1_1_p;
 
@@ -162,6 +157,7 @@ void main(void)
             -0.500000f, 0.250000f, 0.000000f,
             0.500000f, 0.250000f, 0.000000f,
         };
+
         ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, attributes_1[0].size, false) | 1;
 
         ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
