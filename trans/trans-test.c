@@ -99,8 +99,8 @@ void main(void) {
       }, 
     };
 
-    attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
-    attributes_1[1].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, sizeof(attributes_data_1_1), false) | 1;
+    attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
+    attributes_1[1].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, attributes_1[1].size, false) | 1;
 
     memcpy(&ctx.attributes, &attributes_1, sizeof(attributes_1));
     ctx.attribute_count = 2;
@@ -173,7 +173,7 @@ void main(void) {
       -0.500000f, 0.250000f, 0.000000f, 
       0.500000f, 0.250000f, 0.000000f, 
     };
-    ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, sizeof(attributes_data_new), false) | 1;
+    ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, attributes_1[0].size, false) | 1;
 
     ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
 
