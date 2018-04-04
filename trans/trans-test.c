@@ -170,7 +170,7 @@ void main(void)
         memcpy(&ctx.fragment_fbd, &framebuffer_3, sizeof(framebuffer_3));
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
-        gallium->clear(gallium, PIPE_CLEAR_COLOR, &u, 0.0, 0.0);
+        gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
         trans_submit_frame(&ctx);
 
