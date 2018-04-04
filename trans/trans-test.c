@@ -178,7 +178,7 @@ void main(void) {
     ctx.payload_vertex.attributes = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
     ctx.payload_tiler.line_width = 7.0f;
-    ctx.payload_tiler.draw_mode = 0x18030000 | MALI_GL_LINE_STRIP;
+    ctx.payload_tiler.draw_mode = 0x18038000 | MALI_GL_LINE_STRIP;
 
     trans_queue_draw(&ctx);
 
@@ -201,6 +201,6 @@ void main(void) {
 	slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
 	uint8_t kernel_events[128];
 	read(ctx.fd, kernel_events, 128);
-	return;
+//	return;
   }
 }
