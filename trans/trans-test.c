@@ -176,38 +176,13 @@ void main(void) {
 
     trans_queue_draw(&ctx);
 
-    float attributes_data_1_0_2[] = {
-      0.500000f, 0.500000f, 0.000000f, 
-      -0.500000f, -0.500000f, 0.000000f, 
-      0.500000f, -0.500000f, 0.000000f, 
-    };
-    
-    mali_ptr attributes_data_1_0_2_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0_2, sizeof(attributes_data_1_0_2), false);
+    attributes_data_1_0[0] = 0.5f;
+    mali_ptr attributes_data_1_0_1_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false);
+    attributes_1[0].elements = (attributes_data_1_0_1_p) | 1;
+    ctx.payload_vertex.attributes = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
-    float attributes_data_1_1_2[] = {
-      1.000000f, 0.000000f, 0.000000f, 0.800000f, 
-      0.000000f, 1.000000f, 0.000000f, 0.800000f, 
-      0.000000f, 0.000000f, 1.000000f, 0.800000f, 
-    };
-    
-    mali_ptr attributes_data_1_1_2_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1_2, sizeof(attributes_data_1_1_2), false);
-
-    struct mali_attr attributes_2[] = {
-      {
-        .elements = (attributes_data_1_0_2_p) | 1,
-        .stride = 0xc,
-        .size = 0x24,
-      }, 
-      {
-        .elements = (attributes_data_1_1_2_p) | 1,
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
-    };
-    
-    mali_ptr attributes_1_2_p = panfrost_upload(&ctx.cmdstream, &attributes_2, sizeof(attributes_2), false);
-    ctx.payload_vertex.attributes = attributes_1_2_p;
-    ctx.payload_tiler.line_width = 17.0f;
+    ctx.payload_tiler.line_width = 7.0f;
+    ctx.payload_tiler.draw_mode = 0x18030000 | MALI_GL_LINE_STRIP;
 
     trans_queue_draw(&ctx);
 
@@ -230,6 +205,6 @@ void main(void) {
 	slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
 	uint8_t kernel_events[128];
 	read(ctx.fd, kernel_events, 128);
-	return;
+//	return;
   }
 }
