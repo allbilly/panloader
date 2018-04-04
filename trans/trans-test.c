@@ -33,7 +33,7 @@ void main(void) {
       ctx.payload_tiler.line_width = 1.000000f;
       ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
       ctx.payload_tiler.index_count = MALI_POSITIVE(3);
-      ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
+      ctx.payload_tiler.draw_mode |= MALI_GL_LINE_LOOP;
       ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
       ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64;
@@ -175,6 +175,40 @@ void main(void) {
     struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
     mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
       ctx.payload_tiler.viewport = viewport_2_p;
+
+    trans_queue_draw(&ctx);
+
+    float attributes_data_1_0_2[] = {
+      0.500000f, 0.500000f, 0.000000f, 
+      -0.500000f, -0.500000f, 0.000000f, 
+      0.500000f, -0.500000f, 0.000000f, 
+    };
+    
+    mali_ptr attributes_data_1_0_2_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0_2, sizeof(attributes_data_1_0_2), false);
+
+    float attributes_data_1_1_2[] = {
+      1.000000f, 0.000000f, 0.000000f, 0.800000f, 
+      0.000000f, 1.000000f, 0.000000f, 0.800000f, 
+      0.000000f, 0.000000f, 1.000000f, 0.800000f, 
+    };
+    
+    mali_ptr attributes_data_1_1_2_p = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1_2, sizeof(attributes_data_1_1_2), false);
+
+    struct mali_attr attributes_2[] = {
+      {
+        .elements = (attributes_data_1_0_2_p) | 1,
+        .stride = 0xc,
+        .size = 0x24,
+      }, 
+      {
+        .elements = (attributes_data_1_1_2_p) | 1,
+        .stride = 0x10,
+        .size = 0x30,
+      }, 
+    };
+    
+    mali_ptr attributes_1_2_p = panfrost_upload(&ctx.cmdstream, &attributes_2, sizeof(attributes_2), false);
+    ctx.payload_vertex.attributes = attributes_1_2_p;
 
     trans_queue_draw(&ctx);
 

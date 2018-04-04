@@ -236,11 +236,31 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 {
+	/* Each draw call corresponds to two jobs, and we want to offset to leave room for the set-value job */
+	int draw_job_index = 2 + (2 * ctx->draw_count);
+
     struct mali_job_descriptor_header job_1 = {
       .job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
-      .job_index = is_tiler ? 2 : 1,
-      .job_dependency_index_1 = is_tiler ? 1 : 3,
+      .job_index = draw_job_index + (is_tiler ? 1 : 0),
     };
+
+    if (is_tiler) {
+	    /* Tiler jobs depend on vertex jobs */
+
+	    job_1.job_dependency_index_1 = draw_job_index;
+
+	    /* Tiler jobs also depend on the previous tiler job */
+
+	    if (ctx->draw_count)
+		    job_1.job_dependency_index_2 = draw_job_index - 1;
+    } else {
+	    /* The first vertex job depends on the set value; the rest on nothing */
+
+	    if (!ctx->draw_count)
+		    job_1.job_dependency_index_1 = 1;
+    }
+
+    printf("(%d, %d, %d)\n", job_1.job_index, job_1.job_dependency_index_1, job_1.job_dependency_index_2);
 
     struct mali_payload_vertex_tiler *payload =
 	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
@@ -260,7 +280,7 @@ trans_set_value_job(struct panfrost_context *ctx)
 	struct mali_job_descriptor_header job_0 = {
 		.job_type = JOB_TYPE_SET_VALUE,
 		.job_descriptor_size = 1,
-		.job_index = 3,
+		.job_index = 1,
 	};
 
 	struct mali_payload_set_value payload_0 = {
@@ -336,6 +356,7 @@ trans_link_jobs(struct panfrost_context *ctx)
 	/* SV -> V */
 	trans_link_job_pair(ctx->set_value_job, ctx->vertex_jobs[0]);
 
+#if 0
 	/* V -> V/T ; T -> T/null */
 	for (int i = 0; i < ctx->draw_count; ++i) {
 		bool isLast = (i + 1) == ctx->draw_count;
@@ -343,6 +364,15 @@ trans_link_jobs(struct panfrost_context *ctx)
 		trans_link_job_pair(ctx->vertex_jobs[i], isLast ? ctx->tiler_jobs[0] : ctx->vertex_jobs[i + 1]);
 		trans_link_job_pair(ctx->tiler_jobs[i], isLast ? 0 : ctx->tiler_jobs[i + 1]);
 	}
+#endif
+
+	for (int i = 0; i < ctx->draw_count; ++i) {
+		bool isLast = (i + 1) == ctx->draw_count;
+
+		trans_link_job_pair(ctx->vertex_jobs[i], ctx->tiler_jobs[i]);
+		trans_link_job_pair(ctx->tiler_jobs[i], isLast ? 0 : ctx->vertex_jobs[i + 1]);
+	}
+
 }
 
 /* Use to allocate atom numbers for jobs. We probably want to overhaul this in kernel space at some point. */
