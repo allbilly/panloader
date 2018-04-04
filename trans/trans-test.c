@@ -183,6 +183,8 @@ void main(void) {
     ctx.payload_vertex.varyings = varyings_2_p;
     ctx.payload_tiler.varyings = varyings_2_p;
 
+    ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64 + 128;
+
     ctx.payload_tiler.line_width = 7.0f;
     ctx.payload_tiler.draw_mode = 0x18038000 | MALI_GL_LINE_STRIP;
 
@@ -207,6 +209,5 @@ void main(void) {
 	slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
 	uint8_t kernel_events[128];
 	read(ctx.fd, kernel_events, 128);
-	return;
   }
 }
