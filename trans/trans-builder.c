@@ -19,7 +19,7 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
-/* Reset per-frmae context */
+/* Reset per-frame context */
 
 void
 trans_setup_frame(struct panfrost_context *ctx)
@@ -157,15 +157,15 @@ trans_viewport(float depth_range_n,
 }
 
 /* Shared descriptor for attributes as well as varyings, which can be
- * considered like a matrix */
+ * considered like a matrix. This function is just a simplified constructor; no
+ * actual bookkeeping is done (hence the lack of a context parameter). */
 
 struct mali_attr
-trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices)
+trans_attr(size_t type_sz, int columns, int vertices)
 {
 	int stride = type_sz * columns;
 
 	struct mali_attr ret = {
-		.elements = data | 1,
 		.stride = stride,
 		.size = stride * vertices
 	};

@@ -121,7 +121,7 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 		float line_width,
 		int front_face);
 
-struct mali_attr trans_attr(mali_ptr data, size_t type_sz, int columns, int vertices);
+struct mali_attr trans_attr(size_t type_sz, int columns, int vertices);
 
 mali_ptr
 trans_fragment_job(struct panfrost_context *ctx);

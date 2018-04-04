@@ -89,14 +89,8 @@ void main(void) {
     };
     
     struct mali_attr attributes_1[] = {
-      {
-        .stride = 0xc,
-        .size = 0x24,
-      }, 
-      {
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
+	    trans_attr(sizeof(float), 3, 3),
+	    trans_attr(sizeof(float), 4, 3),
     };
 
     attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
@@ -108,14 +102,8 @@ void main(void) {
     ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
 
     struct mali_attr varyings[] = {
-      {
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
-      {
-        .stride = 0x10,
-        .size = 0x30,
-      }, 
+	    trans_attr(sizeof(float), 4, 3),
+	    trans_attr(sizeof(float), 4, 3)
     };
 
     memcpy(&ctx.varyings, &varyings, sizeof(varyings));
