@@ -172,7 +172,9 @@ void main(void) {
 
     trans_queue_draw(&ctx);
 
-    attributes_data_1_0[0] = 1.0f;
+    attributes_data_1_0[0] += 0.3f;
+    attributes_data_1_0[3] += 0.3f;
+    attributes_data_1_0[6] += 0.3f;
     attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
     ctx.payload_vertex.attributes = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
 
