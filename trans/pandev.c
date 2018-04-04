@@ -114,22 +114,6 @@ pandev_set_flags(int fd)
 }
 
 static int
-pandev_create_stream(int fd, const char *name, int *out)
-{
-	struct mali_ioctl_stream_create args = {};
-	int rc;
-
-	memcpy(args.name, name, strlen(name));
-
-	rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &args);
-	if (rc)
-		return rc;
-
-	*out = args.fd;
-	return 0;
-}
-
-static int
 pandev_allocate(int fd, int va_pages, int commit_pages, int extent, int flags, u64 *out)
 {
 	struct mali_ioctl_mem_alloc args = {
@@ -208,22 +192,6 @@ pandev_sync_gpu(int fd, u8* cpu, u64 gpu, size_t sz, int direction)
 	};
 
 	return pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync);
-}
-
-/* TODO: Replace with an actual heap-based allocator */
-
-static u8 *
-pandev_malloc(int fd, size_t sz)
-{
-	u64 va;
-	int rc;
-	
-	rc = pandev_allocate(fd, 1 + (sz >> PAGE_SHIFT), 1 + (sz >> PAGE_SHIFT), 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &va);
-
-	if (rc)
-		return NULL;
-
-	return (u8*) (uintptr_t) va;
 }
 
 /**

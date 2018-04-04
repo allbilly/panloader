@@ -9,6 +9,8 @@ cc = meson.get_compiler('c')
 is_android = cc.get_define('__ANDROID__') == '1'
 
 test_cc_flags = [
+    '-Wall',
+    '-Wextra',
     '-Werror-implicit-function-declaration',
     '-Werror-incompatible-pointer-types-discards-qualifiers',
     '-Werror-int-conversion',
