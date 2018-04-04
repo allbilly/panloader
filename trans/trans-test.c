@@ -34,7 +34,7 @@ void main(void) {
       ctx.payload_tiler.draw_mode |= MALI_GL_LINE_LOOP;
       ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
-      ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64;
+      ctx.payload_tiler.varyings_end = ctx.varyings.gpu + 64;
 
     struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
     
@@ -180,12 +180,11 @@ void main(void) {
 
     varyings_1[0].elements = (ctx.varyings.gpu + 0 + 128) | 1;
     varyings_1[1].elements = (ctx.varyings.gpu + 64 + 128) | 1;
+    ctx.payload_tiler.varyings_end = ctx.varyings.gpu + 64 + 128;
     
     mali_ptr varyings_2_p = panfrost_upload(&ctx.cmdstream, &varyings_1, sizeof(varyings_1), false);
     ctx.payload_vertex.varyings = varyings_2_p;
     ctx.payload_tiler.varyings = varyings_2_p;
-
-    ctx.payload_tiler.unknown0 = ctx.varyings.gpu + 64 + 128;
 
     ctx.payload_tiler.line_width = 7.0f;
     ctx.payload_tiler.draw_mode = 0x18038000 | MALI_GL_LINE_STRIP;

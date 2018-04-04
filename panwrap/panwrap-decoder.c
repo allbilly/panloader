@@ -927,7 +927,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	DYN_MEMORY_PROP(v, job_no, viewport);
 	DYN_MEMORY_PROP(v, job_no, framebuffer);
 
-	MEMORY_PROP(v, unknown0);
+	MEMORY_PROP(v, varyings_end);
 
 	panwrap_prop("_shader_upper = (shader_meta_%d_p) >> 4", job_no);
 	panwrap_prop("flags = %d", v->flags); 

@@ -334,7 +334,13 @@ struct mali_payload_vertex_tiler {
 	u32 zero4;
 
 	u32 zero5;
-	uintptr_t unknown0;
+
+	/* Zero for vertex jobs. Pointer to the end of varying memory for this
+	 * draw for tiler jobs. It's not clear why this is needed -- why can't
+	 * it compute it from varyings? -- but it's easy enough to work with */
+
+	uintptr_t varyings_end;
+
 	uintptr_t unknown1; /* pointer */
 
 	/* For reasons I don't quite understand this is a pointer to a pointer.
