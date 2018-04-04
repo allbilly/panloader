@@ -263,7 +263,7 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
    
     mali_ptr job_1_p = panfrost_upload(&ctx->cmdstream, &job_1, sizeof(job_1) - 4, true);
-    mali_ptr payload_1_p = panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+    panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
     printf("%llx\n", job_1_p);
 
     return job_1_p;
@@ -289,7 +289,7 @@ trans_set_value_job(struct panfrost_context *ctx)
 	};
 
 	mali_ptr job_0_p = panfrost_upload(&ctx->cmdstream, &job_0, sizeof(job_0) - 0, true);
-	mali_ptr payload_0_p = panfrost_upload_sequential(&ctx->cmdstream, &payload_0, sizeof(payload_0));
+	panfrost_upload_sequential(&ctx->cmdstream, &payload_0, sizeof(payload_0));
 
 	return job_0_p;
 }
