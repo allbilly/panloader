@@ -108,20 +108,19 @@ void main(void) {
 	ctx.payload_vertex.attributes = attributes_1_p;
 	ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
 
-    mali_ptr varyings_data_1_0_p = ctx.varyings.gpu + 0;
-    mali_ptr varyings_data_1_1_p = ctx.varyings.gpu + 64;
     struct mali_attr varyings_1[] = {
       {
-        .elements = (varyings_data_1_0_p) | 1,
         .stride = 0x10,
         .size = 0x30,
       }, 
       {
-        .elements = (varyings_data_1_1_p) | 1,
         .stride = 0x10,
         .size = 0x30,
       }, 
     };
+
+    varyings_1[0].elements = (ctx.varyings.gpu + 0) | 1;
+    varyings_1[1].elements = (ctx.varyings.gpu + 64) | 1;
     
     mali_ptr varyings_1_p = panfrost_upload(&ctx.cmdstream, &varyings_1, sizeof(varyings_1), false);
 	ctx.payload_vertex.varyings = varyings_1_p;
@@ -173,9 +172,16 @@ void main(void) {
 
     trans_queue_draw(&ctx);
 
-    attributes_data_1_0[0] = 0.5f;
+    attributes_data_1_0[0] = 1.0f;
     attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, sizeof(attributes_data_1_0), false) | 1;
     ctx.payload_vertex.attributes = panfrost_upload(&ctx.cmdstream, &attributes_1, sizeof(attributes_1), false);
+
+    varyings_1[0].elements = (ctx.varyings.gpu + 0 + 128) | 1;
+    varyings_1[1].elements = (ctx.varyings.gpu + 64 + 128) | 1;
+    
+    mali_ptr varyings_2_p = panfrost_upload(&ctx.cmdstream, &varyings_1, sizeof(varyings_1), false);
+    ctx.payload_vertex.varyings = varyings_2_p;
+    ctx.payload_tiler.varyings = varyings_2_p;
 
     ctx.payload_tiler.line_width = 7.0f;
     ctx.payload_tiler.draw_mode = 0x18038000 | MALI_GL_LINE_STRIP;
@@ -201,6 +207,6 @@ void main(void) {
 	slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
 	uint8_t kernel_events[128];
 	read(ctx.fd, kernel_events, 128);
-//	return;
+	return;
   }
 }
