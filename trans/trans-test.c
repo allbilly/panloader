@@ -207,6 +207,8 @@ void main(void) {
     
     mali_ptr attributes_1_2_p = panfrost_upload(&ctx.cmdstream, &attributes_2, sizeof(attributes_2), false);
     ctx.payload_vertex.attributes = attributes_1_2_p;
+    printf("%llx %llx\n", attributes_1_p, attributes_1_2_p);
+    ctx.payload_tiler.line_width = 7.0f;
 
     trans_queue_draw(&ctx);
 
