@@ -130,8 +130,8 @@ trans_viewport(float depth_range_n,
 			inff, inff,
 		},
 
-		.depth_range_n = 0.000000,
-		.depth_range_f = 1.000000,
+		.depth_range_n = depth_range_n, 
+		.depth_range_f = depth_range_f,
 
 		.viewport0 = { viewport_x0, viewport_y0 },
 		.viewport1 = { MALI_POSITIVE(viewport_x1), MALI_POSITIVE(viewport_y1) },
