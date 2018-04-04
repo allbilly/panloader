@@ -174,7 +174,7 @@ void main(void)
 
         trans_submit_frame(&ctx);
 
-        slowfb_update((uint8_t*) ctx.framebuffer.cpu, 400, 320);
+        slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
         uint8_t kernel_events[128];
         read(ctx.fd, kernel_events, 128);
     }
