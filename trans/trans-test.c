@@ -11,7 +11,7 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-#define TEST_DRAW
+//#define TEST_DRAW
 
 void main(void)
 {
