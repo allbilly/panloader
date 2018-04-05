@@ -71,7 +71,7 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
         fb.unknown2 = 0xb84e0281;
-        fb.unknown_address_5 = 0x1020e69c0;
+        fb.unknown_address_5 = ctx->framebuffer.gpu + ctx->width * (ctx->height + 1) * 4;
         fb.unknown10 = 0xfffff9c0;
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
@@ -571,14 +571,15 @@ trans_setup_hardware(struct panfrost_context *ctx)
   u64 alloc_gpu_va_4;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
 
-  u64 alloc_gpu_va_6;
-  pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
+  //u64 alloc_gpu_va_6;
+  //pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_6);
 
   u64 alloc_gpu_va_8;
   pandev_standard_allocate(fd, 64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_8);
 
   u64 alloc_gpu_va_11;
   pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
+
 
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
@@ -587,6 +588,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_15;
   pandev_standard_allocate(fd, 1, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_15);
+
 
   uint32_t *framebuffer;
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, 4096*4096*4);
