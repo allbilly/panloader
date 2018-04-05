@@ -176,6 +176,6 @@ void main(void)
 
         slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
         uint8_t kernel_events[128];
-        //read(ctx.fd, kernel_events, 128);
+        read(ctx.fd, kernel_events, 128);
     }
 }
