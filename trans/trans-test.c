@@ -11,43 +11,45 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-//#define TEST_DRAW
+#define TEST_DRAW
 
 void main(void)
 {
 	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
 
 #ifdef TEST_DRAW
-        trans_default_shader_backend(&ctx);
-        panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
+	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
+
+        trans_default_shader_backend(ctx);
+        panfrost_shader_compile(ctx, &ctx->fragment_shader_core, NULL, JOB_TYPE_TILER);
 
         struct mali_shader_meta shader_meta_1 = {
             .unknown1 = 1
         };
 
-        panfrost_shader_compile(&ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
+        panfrost_shader_compile(ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
 #endif
 
     for (int i = 0; i < 60; ++i) {
 #ifdef TEST_DRAW
-        trans_emit_vertex_payload(&ctx);
-        trans_emit_tiler_payload(&ctx);
+        trans_emit_vertex_payload(ctx);
+        trans_emit_tiler_payload(ctx);
 
-        ctx.payload_vertex.vertex_count = MALI_POSITIVE(3);
+        ctx->payload_vertex.vertex_count = MALI_POSITIVE(3);
 
-        ctx.payload_tiler.line_width = 1.000000f;
-        ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
-        ctx.payload_tiler.index_count = MALI_POSITIVE(3);
-        ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
-        ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
+        ctx->payload_tiler.line_width = 1.000000f;
+        ctx->payload_tiler.vertex_count = MALI_POSITIVE(3);
+        ctx->payload_tiler.index_count = MALI_POSITIVE(3);
+        ctx->payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
+        ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
-        struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
-        mali_ptr framebuffer_1_p = panfrost_upload(&ctx.cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
-        ctx.payload_vertex.framebuffer = framebuffer_1_p;
-        ctx.payload_tiler.framebuffer = framebuffer_1_p;
+        struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
+        mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
+        ctx->payload_vertex.framebuffer = framebuffer_1_p;
+        ctx->payload_tiler.framebuffer = framebuffer_1_p;
 
-        mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
-        ctx.payload_vertex._shader_upper = shader_meta_1_p;
+        mali_ptr shader_meta_1_p = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
+        ctx->payload_vertex._shader_upper = shader_meta_1_p;
 
         struct mali_attr_meta attribute_meta_1[] = {
             {
@@ -72,7 +74,7 @@ void main(void)
             },
         };
 
-        mali_ptr attribute_meta_1_p = panfrost_upload(&ctx.cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
+        mali_ptr attribute_meta_1_p = panfrost_upload(&ctx->cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
 
         float attributes_data_1_0[] = {
             0.000000f, 0.500000f, 0.000000f,
@@ -91,30 +93,30 @@ void main(void)
             trans_attr(sizeof(float), 4, 3),
         };
 
-        attributes_1[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
-        attributes_1[1].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_1_1, attributes_1[1].size, false) | 1;
+        attributes_1[0].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
+        attributes_1[1].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_1, attributes_1[1].size, false) | 1;
 
-        memcpy(&ctx.attributes, &attributes_1, sizeof(attributes_1));
-        ctx.attribute_count = 2;
+        memcpy(&ctx->attributes, &attributes_1, sizeof(attributes_1));
+        ctx->attribute_count = 2;
 
-        ctx.payload_vertex.attribute_meta = attribute_meta_1_p;
+        ctx->payload_vertex.attribute_meta = attribute_meta_1_p;
 
         struct mali_attr varyings[] = {
             trans_attr(sizeof(float), 4, 3),
             trans_attr(sizeof(float), 4, 3)
         };
 
-        memcpy(&ctx.varyings, &varyings, sizeof(varyings));
-        ctx.varying_count = 2;
-        ctx.dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
+        memcpy(&ctx->varyings, &varyings, sizeof(varyings));
+        ctx->varying_count = 2;
+        ctx->dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
 
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
         };
 
-        mali_ptr uniforms_1_p = panfrost_upload(&ctx.cmdstream, &uniforms_1, sizeof(uniforms_1), false);
-        ctx.payload_vertex.uniforms = uniforms_1_p;
+        mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
+        ctx->payload_vertex.uniforms = uniforms_1_p;
 
         struct mali_unknown6 unknown6_1 = {
             .unknown0 = 0x179a2201,
@@ -126,22 +128,22 @@ void main(void)
             .unknown1 = 0x2fda2200,
         };
 
-        mali_ptr unknown6_1_p = panfrost_upload(&ctx.cmdstream, &unknown6_1, sizeof(unknown6_1), true);
-        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx.cmdstream, &unknown6_2, sizeof(unknown6_2));
-        ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
-        ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+        mali_ptr unknown6_1_p = panfrost_upload(&ctx->cmdstream, &unknown6_1, sizeof(unknown6_1), true);
+        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx->cmdstream, &unknown6_2, sizeof(unknown6_2));
+        ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
+        ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
-        mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &ctx.fragment_shader_core, sizeof(ctx.fragment_shader_core), false);
-        ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
+        mali_ptr shader_meta_2_p = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(ctx->fragment_shader_core), false);
+        ctx->payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
 
         struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
-        mali_ptr viewport_2_p = panfrost_upload(&ctx.cmdstream, &viewport_2, sizeof(viewport_2), false);
-        ctx.payload_tiler.viewport = viewport_2_p;
+        mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
+        ctx->payload_tiler.viewport = viewport_2_p;
 
-        trans_emit_for_draw(&ctx);
-        trans_queue_draw(&ctx);
+        trans_emit_for_draw(ctx);
+        trans_queue_draw(ctx);
 
-        ctx.set_value_job = trans_set_value_job(&ctx);
+        ctx->set_value_job = trans_set_value_job(ctx);
 #endif
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
