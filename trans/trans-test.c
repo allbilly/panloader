@@ -33,7 +33,7 @@ void main(void)
         ctx.payload_tiler.line_width = 1.000000f;
         ctx.payload_tiler.vertex_count = MALI_POSITIVE(3);
         ctx.payload_tiler.index_count = MALI_POSITIVE(3);
-        ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLES;
+        ctx.payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
         ctx.payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
         struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(&ctx);
@@ -76,9 +76,9 @@ void main(void)
         mali_ptr attribute_meta_1_p = panfrost_upload(&ctx.cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
 
         float attributes_data_1_0[] = {
-            0.000000f, 0.500000f, 0.000000f,
-            -0.500000f, -0.500000f, 0.000000f,
-            0.500000f, -0.500000f, 0.000000f,
+            2.000000f, 0.500000f, 0.000000f,
+            1.000000f, -0.500000f, 0.000000f,
+            1.000000f, -0.500000f, 0.000000f,
         };
 
         float attributes_data_1_1[] = {
@@ -146,18 +146,26 @@ void main(void)
         trans_emit_for_draw(&ctx);
         trans_queue_draw(&ctx);
 
-        float attributes_data_new[] = {
-            sinf(i) * 0.1f, -0.750000f, 0.000000f,
-            -0.500000f, 0.250000f, 0.000000f,
-            0.500000f, 0.250000f, 0.000000f,
-        };
+	for (int q = 0; q < 1024; ++q) {
+		float sx = 0.05f;
+		float sy = sx;
+		float dx = ((q & 31) * 2*sx) - 0.75;
+		float dy = ((q >> 5) * 2*sy);
 
-        ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, attributes_1[0].size, false) | 1;
+		float attributes_data_new[] = {
+		    0.0000 * sx + dx, -0.750000f * sy + dy, 0.000000f,
+		    -0.500000f * sx + dx, 0.250000f * sy + dy, 0.000000f,
+		    0.500000f * sx + dx, 0.250000f * sy + dy, 0.000000f,
+		};
 
-        ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
 
-        trans_emit_for_draw(&ctx);
-        trans_queue_draw(&ctx);
+		ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, attributes_1[0].size, false) | 1;
+
+		ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
+
+		trans_emit_for_draw(&ctx);
+		trans_queue_draw(&ctx);
+	}
 
         ctx.set_value_job = trans_set_value_job(&ctx);
 
