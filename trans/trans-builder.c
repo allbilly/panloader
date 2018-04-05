@@ -396,10 +396,9 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
-/* Go through dirty flags and actualise them in the cmdstream. Should be called
- * right before trans_queue_draw */
+/* Go through dirty flags and actualise them in the cmdstream. */
 
-void
+static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
 	if (ctx->dirty & PAN_DIRTY_ATTRIBUTES) {
@@ -437,10 +436,14 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 void
 trans_queue_draw(struct panfrost_context *ctx)
 {
+	/* TODO: Expand the array? */
 	if (ctx->draw_count >= MAX_DRAW_CALLS) {
 		printf("Job buffer overflow, ignoring draw\n");
 		return;
 	}
+
+	/* Handle dirty flags now */
+	trans_emit_for_draw(ctx);
 
 	ctx->vertex_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, false);
 	ctx->tiler_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, true);

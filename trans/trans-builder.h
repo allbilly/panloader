@@ -136,9 +136,6 @@ mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler);
 
 void
-trans_emit_for_draw(struct panfrost_context *ctx);
-
-void
 trans_queue_draw(struct panfrost_context *ctx);
 
 void

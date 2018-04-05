@@ -135,7 +135,6 @@ void main(void)
         mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
         ctx->payload_tiler.viewport = viewport_2_p;
 
-        trans_emit_for_draw(ctx);
         trans_queue_draw(ctx);
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
