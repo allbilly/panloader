@@ -536,7 +536,7 @@ panfrost_flush(
 		read(ctx->fd, kernel_events, 128);
 
 		/* Display the frame in our cute little window */
-		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+		//slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
 	}
 }	
 
@@ -580,10 +580,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
   uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
 
   uint32_t *framebuffer;
-  posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, 4096*4096*4);
+  size_t framebuffer_sz = ctx->width * ctx->height * 4;
+
+  posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, framebuffer_sz);
   slowfb_init((uint8_t*) (framebuffer + 144), ctx->width, ctx->height);
 
-  struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = 4096*4096*4 };
+  struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = framebuffer_sz };
 
   struct mali_ioctl_mem_import framebuffer_import = {
     .phandle = (uint64_t) (uintptr_t) &framebuffer_handle,

@@ -37,7 +37,7 @@ void main(void)
         ctx->payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
         ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < 100; ++i) {
 	struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
         mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
         ctx->payload_vertex.framebuffer = framebuffer_1_p;
