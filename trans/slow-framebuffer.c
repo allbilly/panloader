@@ -1,5 +1,6 @@
 #include <X11/Xlib.h>
 #include <stdint.h>
+#include "slow-framebuffer.h"
 
 Display *d;
 Window w;

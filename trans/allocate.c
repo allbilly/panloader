@@ -75,9 +75,9 @@ pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_
 	last_offset = offset + padded_size;
 
 	/* Upload it, with a canary for safety */
-	if (cheating_offset == -1) memset(base_map + offset, 0, padded_size);
-	memcpy(base_map + offset, data, sz);
-	if (cheating_offset == -1) memset(base_map + offset + padded_size, 0xFFFFFFFF, 32);
+	if (cheating_offset == -1) memset((uint8_t*) base_map + offset, 0, padded_size);
+	memcpy((uint8_t*) base_map + offset, data, sz);
+	if (cheating_offset == -1) memset((uint8_t*) base_map + offset + padded_size, 0xFFFFFFFF, 32);
 
 	/* Return the GPU address */
 	return base + offset;

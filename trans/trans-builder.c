@@ -80,11 +80,12 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 /* Helpers used by the below functions */
 
 /* Maps float 0.0-1.0 to int 0x00-0xFF */
-uint8_t normalised_float_to_u8(float f) {
+static uint8_t
+normalised_float_to_u8(float f) {
 	return (uint8_t) (int) (f * 255.0f);
 }
 
-void
+static void
 panfrost_clear(
 		struct pipe_context *pipe,
 		unsigned buffers,
@@ -149,7 +150,7 @@ panfrost_clear(
 	fbd->clear_flags = clear_flags;
 }
 
-void
+static void
 panfrost_flush(
 		struct pipe_context *pipe,
 		struct pipe_fence_handle **fence,

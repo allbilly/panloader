@@ -21,7 +21,7 @@
 
 #include <panloader-util.h>
 #include <mali-ioctl.h>
-#include <pandev.h>
+#include "pandev.h"
 #include <mali-job.h>
 
 #include <sys/user.h>
@@ -201,7 +201,7 @@ pandev_sync_gpu(int fd, u8* cpu, u64 gpu, size_t sz, int direction)
  * property display, which works without needing the blob at all.
  */
 
-int
+static int
 pandev_dump_gpu_properties(int fd)
 {
 	struct mali_ioctl_gpu_props_reg_dump args = {};
