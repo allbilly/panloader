@@ -95,11 +95,6 @@ panfrost_context(struct pipe_context *pcontext)
 	return (struct panfrost_context *) pcontext;
 }
 
-void trans_hook_gallium(struct pipe_context *pctx);
-
-void
-trans_invalidate_frame(struct panfrost_context *ctx);
-
 void
 trans_default_shader_backend(struct panfrost_context *ctx);
 
@@ -110,9 +105,6 @@ void
 trans_emit_tiler_payload(struct panfrost_context *ctx);
 
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
-
-void
-trans_new_frag_framebuffer(struct panfrost_context *ctx);
 
 struct mali_viewport
 trans_viewport(float depth_range_n, float depth_range_f,
@@ -126,23 +118,8 @@ trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
 
 struct mali_attr trans_attr(size_t type_sz, int columns, int vertices);
 
-mali_ptr
-trans_fragment_job(struct panfrost_context *ctx);
-
-mali_ptr
-trans_set_value_job(struct panfrost_context *ctx);
-
-mali_ptr
-trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler);
-
 void
 trans_queue_draw(struct panfrost_context *ctx);
-
-void
-trans_submit_frame(struct panfrost_context *ctx);
-
-void
-trans_setup_hardware(struct panfrost_context *ctx);
 
 struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags);

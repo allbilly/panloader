@@ -22,7 +22,7 @@
 /* Reset per-frame context, called on context initialisation as well as after
  * flushing a frame */
 
-void
+static void
 trans_invalidate_frame(struct panfrost_context *ctx)
 {
 	/* Reset varyings allocated */
@@ -65,7 +65,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
  * well as vertex/tiler payloads. This payload is specific to fragment
  * payloads. */
 
-void
+static void
 trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
@@ -154,32 +154,6 @@ panfrost_clear(
 	fbd->clear_flags = clear_flags;
 	printf("Flags: %x\n", fbd->clear_flags);
 }
-
-static void
-panfrost_flush(
-		struct pipe_context *pipe,
-		struct pipe_fence_handle **fence,
-		unsigned flags)
-{
-	struct panfrost_context *ctx = panfrost_context(pipe);
-
-	printf("Pan...");
-	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
-		/* Submit the frame itself */
-		trans_submit_frame(ctx);
-		printf("Flush!\n");
-
-		/* Prepare for the next frame */
-		trans_invalidate_frame(ctx);
-
-		/* Clear the kernel event buffer */
-		uint8_t kernel_events[128];
-		read(ctx->fd, kernel_events, 128);
-
-		/* Display the frame in our cute little window */
-		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
-	}
-}	
 
 struct mali_viewport
 trans_viewport(float depth_range_n,
@@ -309,7 +283,7 @@ trans_default_shader_backend(struct panfrost_context *ctx)
  * Mali parlance, "fragment" refers to framebuffer writeout). Clear it for
  * vertex jobs. */
 
-mali_ptr
+static mali_ptr
 trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 {
 	/* Each draw call corresponds to two jobs, and we want to offset to leave room for the set-value job */
@@ -345,7 +319,7 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 /* Generates a set value job. It's unclear what exactly this does, why it's
  * necessary, and when to call it. */
 
-mali_ptr
+static mali_ptr
 trans_set_value_job(struct panfrost_context *ctx)
 {
 	struct mali_job_descriptor_header job_0 = {
@@ -368,7 +342,7 @@ trans_set_value_job(struct panfrost_context *ctx)
 /* Generate a fragment job. This should be called once per frame. (According to
  * presentations, this is supposed to correspond to eglSwapBuffers) */
 
-mali_ptr
+static mali_ptr
 trans_fragment_job(struct panfrost_context *ctx)
 {
 	/* The frame is complete and therefore the framebuffer descriptor is
@@ -503,7 +477,7 @@ allocate_atom()
 
 /* The entire frame is in memory -- send it off to the kernel! */
 
-void
+static void
 trans_submit_frame(struct panfrost_context *ctx)
 {
 	/* A number of jobs are batched -- this must be linked and cleared */
@@ -540,43 +514,37 @@ trans_submit_frame(struct panfrost_context *ctx)
 	printf("Submitted\n");
 }
 
-/* New context creation, which also does hardware initialisation since I don't
- * know the better way to structure this :smirk: */
-
-struct pipe_context *
-panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
+static void
+panfrost_flush(
+		struct pipe_context *pipe,
+		struct pipe_fence_handle **fence,
+		unsigned flags)
 {
-	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
-	struct pipe_context *gallium = (struct pipe_context *) ctx;
+	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	trans_hook_gallium(gallium);
+	printf("Pan...");
+	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
+		/* Submit the frame itself */
+		trans_submit_frame(ctx);
+		printf("Flush!\n");
 
-	/* XXX: Get from the screen? */
-	ctx->width = 400;
-	ctx->height = 320;
+		/* Prepare for the next frame */
+		trans_invalidate_frame(ctx);
 
-	/* Prepare for render! */
-	trans_setup_hardware(ctx);
-	trans_new_frag_framebuffer(ctx);
-	trans_invalidate_frame(ctx);
+		/* Clear the kernel event buffer */
+		uint8_t kernel_events[128];
+		read(ctx->fd, kernel_events, 128);
 
-	return gallium;
-}
-
-/* Eventually will be folded into Gallium driver */
-
-void
-trans_hook_gallium(struct pipe_context *pctx)
-{
-	pctx->flush = panfrost_flush;
-	pctx->clear = panfrost_clear;
-}
+		/* Display the frame in our cute little window */
+		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+	}
+}	
 
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
- * will disappeared... but for now while we have hacks galore, this is an
+ * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
 
-void
+static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
   int fd = pandev_raw_open(), rc;
@@ -670,4 +638,28 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
+}
+
+/* New context creation, which also does hardware initialisation since I don't
+ * know the better way to structure this :smirk: */
+
+struct pipe_context *
+panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
+{
+	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
+	struct pipe_context *gallium = (struct pipe_context *) ctx;
+
+	gallium->flush = panfrost_flush;
+	gallium->clear = panfrost_clear;
+
+	/* XXX: Get from the screen? */
+	ctx->width = 400;
+	ctx->height = 320;
+
+	/* Prepare for render! */
+	trans_setup_hardware(ctx);
+	trans_new_frag_framebuffer(ctx);
+	trans_invalidate_frame(ctx);
+
+	return gallium;
 }
