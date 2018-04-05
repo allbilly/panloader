@@ -15,17 +15,7 @@
 
 void main(void)
 {
-    struct panfrost_context ctx;
-    struct pipe_context *gallium = &ctx.base;
-    trans_hook_gallium(gallium);
-
-    ctx.width = 400;
-    ctx.height = 320;
-
-    trans_setup_hardware(&ctx);
-    trans_new_frag_framebuffer(&ctx);
-    trans_invalidate_frame(&ctx);
-
+	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
 
 #ifdef TEST_DRAW
         trans_default_shader_backend(&ctx);

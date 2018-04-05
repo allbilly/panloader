@@ -524,6 +524,29 @@ trans_submit_frame(struct panfrost_context *ctx)
 	    printf("Error submitting\n");
 }
 
+/* New context creation, which also does hardware initialisation since I don't
+ * know the better way to structure this :smirk: */
+
+struct pipe_context *
+panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
+{
+	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
+	struct pipe_context *gallium = (struct pipe_context *) ctx;
+
+	trans_hook_gallium(gallium);
+
+	/* XXX: Get from the screen? */
+	ctx->width = 400;
+	ctx->height = 320;
+
+	/* Prepare for render! */
+	trans_setup_hardware(ctx);
+	trans_new_frag_framebuffer(ctx);
+	trans_invalidate_frame(ctx);
+
+	return gallium;
+}
+
 /* Eventually will be folded into Gallium driver */
 
 void

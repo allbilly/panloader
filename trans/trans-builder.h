@@ -147,4 +147,11 @@ trans_submit_frame(struct panfrost_context *ctx);
 void
 trans_setup_hardware(struct panfrost_context *ctx);
 
+struct pipe_context *
+panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags);
+
+#ifndef CALLOC_STRUCT
+#define CALLOC_STRUCT(s) calloc(sizeof(struct s), 1)
+#endif
+
 #endif
