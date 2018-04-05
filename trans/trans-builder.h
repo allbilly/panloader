@@ -98,7 +98,7 @@ panfrost_context(struct pipe_context *pcontext)
 void trans_hook_gallium(struct pipe_context *pctx);
 
 void
-trans_setup_frame(struct panfrost_context *ctx);
+trans_invalidate_frame(struct panfrost_context *ctx);
 
 void
 trans_default_shader_backend(struct panfrost_context *ctx);

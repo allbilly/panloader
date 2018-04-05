@@ -19,10 +19,11 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
-/* Reset per-frame context */
+/* Reset per-frame context, called on context initialisation as well as after
+ * flushing a frame */
 
 void
-trans_setup_frame(struct panfrost_context *ctx)
+trans_invalidate_frame(struct panfrost_context *ctx)
 {
 	/* Reset varyings allocated */
 	ctx->varying_height = 0;
@@ -159,6 +160,9 @@ panfrost_flush(
 	if (flags & PIPE_FLUSH_END_OF_FRAME) { 
 		/* Submit the frame itself */
 		trans_submit_frame(ctx);
+
+		/* Prepare for the next frame */
+		trans_invalidate_frame(ctx);
 
 		/* Clear the kernel event buffer */
 		uint8_t kernel_events[128];

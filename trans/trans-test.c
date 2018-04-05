@@ -11,6 +11,8 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
+//#define TEST_DRAW
+
 void main(void)
 {
     struct panfrost_context ctx;
@@ -22,9 +24,10 @@ void main(void)
 
     trans_setup_hardware(&ctx);
     trans_new_frag_framebuffer(&ctx);
+    trans_invalidate_frame(&ctx);
 
 
-#if 0
+#ifdef TEST_DRAW
         trans_default_shader_backend(&ctx);
         panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
 
@@ -36,9 +39,7 @@ void main(void)
 #endif
 
     for (int i = 0; i < 60; ++i) {
-        trans_setup_frame(&ctx);
-
-#if 0
+#ifdef TEST_DRAW
         trans_emit_vertex_payload(&ctx);
         trans_emit_tiler_payload(&ctx);
 
@@ -149,27 +150,6 @@ void main(void)
 
         trans_emit_for_draw(&ctx);
         trans_queue_draw(&ctx);
-
-	for (int q = 0; q < 64; ++q) {
-		float sx = 0.05f;
-		float sy = sx;
-		float dx = ((q & 4) * 2*sx) - 0.75;
-		float dy = ((q >> 4) * 2*sy);
-
-		float attributes_data_new[] = {
-		    0.0000 * sx + dx, -0.750000f * sy + dy, 0.000000f,
-		    -0.500000f * sx + dx, 0.250000f * sy + dy, 0.000000f,
-		    0.500000f * sx + dx, 0.250000f * sy + dy, 0.000000f,
-		};
-
-
-		ctx.attributes[0].elements = panfrost_upload(&ctx.cmdstream, &attributes_data_new, attributes_1[0].size, false) | 1;
-
-		ctx.dirty |= PAN_DIRTY_ATTRIBUTES;
-
-		trans_emit_for_draw(&ctx);
-		trans_queue_draw(&ctx);
-	}
 
         ctx.set_value_job = trans_set_value_job(&ctx);
 #endif
