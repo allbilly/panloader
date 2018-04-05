@@ -24,9 +24,9 @@
 /* TODO: Handle on newer hardware */
 #define PANFROST_DEFAULT_FBD (MALI_SFBD)
 
-#define MAX_DRAW_CALLS 1024
-#define MAX_ATTRIBUTES 1024
-#define MAX_VARYINGS   1024
+#define MAX_DRAW_CALLS 4096
+#define MAX_ATTRIBUTES 4096
+#define MAX_VARYINGS   4096
 
 #define PAN_DIRTY_ATTRIBUTES (1 << 0)
 #define PAN_DIRTY_VARYINGS   (1 << 1)
