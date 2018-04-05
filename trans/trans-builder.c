@@ -132,6 +132,27 @@ panfrost_clear(
 	fbd->clear_flags = clear_flags;
 }
 
+void
+panfrost_flush(
+		struct pipe_context *pipe,
+		struct pipe_fence_handle **fence,
+		unsigned flags)
+{
+	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	if (flags & PIPE_FLUSH_END_OF_FRAME) { 
+		/* Submit the frame itself */
+		trans_submit_frame(ctx);
+
+		/* Clear the kernel event buffer */
+		uint8_t kernel_events[128];
+		read(ctx->fd, kernel_events, 128);
+
+		/* Display the frame in our cute little window */
+		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+	}
+}	
+
 struct mali_viewport
 trans_viewport(float depth_range_n,
 		float depth_range_f,
@@ -488,6 +509,7 @@ trans_submit_frame(struct panfrost_context *ctx)
 void
 trans_hook_gallium(struct pipe_context *pctx)
 {
+	pctx->flush = panfrost_flush;
 	pctx->clear = panfrost_clear;
 }
 

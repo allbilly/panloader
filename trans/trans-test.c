@@ -34,6 +34,7 @@ void main(void)
     for (int i = 0; i < 60; ++i) {
         trans_setup_frame(&ctx);
 
+#if 0
         trans_emit_vertex_payload(&ctx);
         trans_emit_tiler_payload(&ctx);
 
@@ -145,7 +146,6 @@ void main(void)
         trans_emit_for_draw(&ctx);
         trans_queue_draw(&ctx);
 
-#if 0
 	for (int q = 0; q < 64; ++q) {
 		float sx = 0.05f;
 		float sy = sx;
@@ -166,9 +166,9 @@ void main(void)
 		trans_emit_for_draw(&ctx);
 		trans_queue_draw(&ctx);
 	}
-#endif
 
         ctx.set_value_job = trans_set_value_job(&ctx);
+#endif
 
         struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
 
@@ -181,11 +181,6 @@ void main(void)
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
-        trans_submit_frame(&ctx);
-
-        //slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
-        uint8_t kernel_events[128];
-        read(ctx.fd, kernel_events, 128);
+	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
     }
-        slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
 }
