@@ -22,6 +22,15 @@ void main(void)
 
     trans_setup_hardware(&ctx);
 
+        trans_default_shader_backend(&ctx);
+        panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
+
+        struct mali_shader_meta shader_meta_1 = {
+            .unknown1 = 1
+        };
+
+        panfrost_shader_compile(&ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
+
     for (int i = 0; i < 60; ++i) {
         trans_setup_frame(&ctx);
 
@@ -40,12 +49,6 @@ void main(void)
         mali_ptr framebuffer_1_p = panfrost_upload(&ctx.cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
         ctx.payload_vertex.framebuffer = framebuffer_1_p;
         ctx.payload_tiler.framebuffer = framebuffer_1_p;
-
-        struct mali_shader_meta shader_meta_1 = {
-            .unknown1 = 1
-        };
-
-        panfrost_shader_compile(&ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
 
         mali_ptr shader_meta_1_p = panfrost_upload(&ctx.cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
         ctx.payload_vertex._shader_upper = shader_meta_1_p;
@@ -76,9 +79,9 @@ void main(void)
         mali_ptr attribute_meta_1_p = panfrost_upload(&ctx.cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
 
         float attributes_data_1_0[] = {
-            2.000000f, 0.500000f, 0.000000f,
-            1.000000f, -0.500000f, 0.000000f,
-            1.000000f, -0.500000f, 0.000000f,
+            0.000000f, 0.500000f, 0.000000f,
+            0.500000f, -0.500000f, 0.000000f,
+            -0.50000f, -0.500000f, 0.000000f,
         };
 
         float attributes_data_1_1[] = {
@@ -132,10 +135,6 @@ void main(void)
         ctx.payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
         ctx.payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
-        trans_default_shader_backend(&ctx);
-
-        panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
-
         mali_ptr shader_meta_2_p = panfrost_upload(&ctx.cmdstream, &ctx.fragment_shader_core, sizeof(ctx.fragment_shader_core), false);
         ctx.payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
 
@@ -146,11 +145,12 @@ void main(void)
         trans_emit_for_draw(&ctx);
         trans_queue_draw(&ctx);
 
-	for (int q = 0; q < 1024; ++q) {
+#if 0
+	for (int q = 0; q < 64; ++q) {
 		float sx = 0.05f;
 		float sy = sx;
-		float dx = ((q & 31) * 2*sx) - 0.75;
-		float dy = ((q >> 5) * 2*sy);
+		float dx = ((q & 4) * 2*sx) - 0.75;
+		float dy = ((q >> 4) * 2*sy);
 
 		float attributes_data_new[] = {
 		    0.0000 * sx + dx, -0.750000f * sy + dy, 0.000000f,
@@ -166,6 +166,7 @@ void main(void)
 		trans_emit_for_draw(&ctx);
 		trans_queue_draw(&ctx);
 	}
+#endif
 
         ctx.set_value_job = trans_set_value_job(&ctx);
 
@@ -182,8 +183,9 @@ void main(void)
 
         trans_submit_frame(&ctx);
 
-        slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
+        //slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
         uint8_t kernel_events[128];
         read(ctx.fd, kernel_events, 128);
     }
+        slowfb_update((uint8_t*) ctx.framebuffer.cpu, ctx.width, ctx.height);
 }
