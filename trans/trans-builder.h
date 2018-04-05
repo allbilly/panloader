@@ -111,6 +111,9 @@ trans_emit_tiler_payload(struct panfrost_context *ctx);
 
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
 
+void
+trans_new_frag_framebuffer(struct panfrost_context *ctx);
+
 struct mali_viewport
 trans_viewport(float depth_range_n, float depth_range_f,
 		int viewport_x0, int viewport_y0,

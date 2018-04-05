@@ -21,7 +21,10 @@ void main(void)
     ctx.height = 320;
 
     trans_setup_hardware(&ctx);
+    trans_new_frag_framebuffer(&ctx);
 
+
+#if 0
         trans_default_shader_backend(&ctx);
         panfrost_shader_compile(&ctx, &ctx.fragment_shader_core, NULL, JOB_TYPE_TILER);
 
@@ -30,6 +33,7 @@ void main(void)
         };
 
         panfrost_shader_compile(&ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
+#endif
 
     for (int i = 0; i < 60; ++i) {
         trans_setup_frame(&ctx);
@@ -169,14 +173,6 @@ void main(void)
 
         ctx.set_value_job = trans_set_value_job(&ctx);
 #endif
-
-        struct mali_single_framebuffer framebuffer_3 = trans_emit_fbd(&ctx);
-
-        framebuffer_3.unknown2 = 0xb84e0281;
-        framebuffer_3.unknown_address_5 = 0x1020e69c0;
-        framebuffer_3.unknown10 = 0xfffff9c0;
-
-        memcpy(&ctx.fragment_fbd, &framebuffer_3, sizeof(framebuffer_3));
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);

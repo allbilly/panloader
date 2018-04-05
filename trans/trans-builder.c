@@ -60,6 +60,22 @@ trans_emit_fbd(struct panfrost_context *ctx)
     return framebuffer;
 }
 
+/* The above function is for generalised fbd emission, used in both fragment as
+ * well as vertex/tiler payloads. This payload is specific to fragment
+ * payloads. */
+
+void
+trans_new_frag_framebuffer(struct panfrost_context *ctx)
+{
+        struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
+
+        fb.unknown2 = 0xb84e0281;
+        fb.unknown_address_5 = 0x1020e69c0;
+        fb.unknown10 = 0xfffff9c0;
+
+        memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
+}
+
 /* Helpers used by the below functions */
 
 /* Maps float 0.0-1.0 to int 0x00-0xFF */
