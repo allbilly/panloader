@@ -462,7 +462,10 @@ trans_link_job_pair(mali_ptr first, mali_ptr next)
 static void
 trans_link_jobs(struct panfrost_context *ctx)
 {
-	if (ctx->draw_count && ctx->set_value_job) {
+	if (ctx->draw_count) {
+		/* Generate the set_value_job */
+		ctx->set_value_job = trans_set_value_job(ctx);
+
 		/* Have the first vertex job depend on the set value job */
 		JOB_DESC(ctx->vertex_jobs[0])->job_dependency_index_1 = JOB_DESC(ctx->set_value_job)->job_index;
 

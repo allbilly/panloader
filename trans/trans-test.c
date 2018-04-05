@@ -11,13 +11,10 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-//#define TEST_DRAW
-
 void main(void)
 {
 	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
 
-#ifdef TEST_DRAW
 	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
 
         trans_default_shader_backend(ctx);
@@ -28,10 +25,8 @@ void main(void)
         };
 
         panfrost_shader_compile(ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
-#endif
 
     for (int i = 0; i < 60; ++i) {
-#ifdef TEST_DRAW
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
 
@@ -142,9 +137,6 @@ void main(void)
 
         trans_emit_for_draw(ctx);
         trans_queue_draw(ctx);
-
-        ctx->set_value_job = trans_set_value_job(ctx);
-#endif
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
