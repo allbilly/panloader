@@ -42,16 +42,6 @@ void main(void)
                 .unknown2 = 0x1,
                 .unknown3 = 0x0,
             },
-            {
-                .index = 1,
-                .type = 7,
-                .nr_components = MALI_POSITIVE(4),
-                .is_int_signed = 0,
-                .not_normalised = 1,
-                .unknown1 = 0x1a22,
-                .unknown2 = 0x1,
-                .unknown3 = 0x0,
-            },
         };
 
         mali_ptr attribute_meta_1_p = panfrost_upload(&ctx->cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
@@ -62,22 +52,14 @@ void main(void)
             -0.50000f, -0.500000f, 0.000000f,
         };
 
-        float attributes_data_1_1[] = {
-            1.000000f, 0.000000f, 0.000000f, 0.800000f,
-            0.000000f, 1.000000f, 0.000000f, 0.800000f,
-            0.000000f, 0.000000f, 1.000000f, 0.800000f,
-        };
-
         struct mali_attr attributes_1[] = {
             trans_attr(sizeof(float), 3, 3),
-            trans_attr(sizeof(float), 4, 3),
         };
 
         attributes_1[0].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
-        attributes_1[1].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_1, attributes_1[1].size, false) | 1;
 
         memcpy(&ctx->attributes, &attributes_1, sizeof(attributes_1));
-        ctx->attribute_count = 2;
+	ctx->attribute_count = 1;
 
         ctx->payload_vertex.attribute_meta = attribute_meta_1_p;
 
