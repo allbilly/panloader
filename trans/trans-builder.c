@@ -403,6 +403,17 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		printf("Rasterizer with %f, %d\n", ctx->payload_tiler.line_width, ctx->payload_tiler.gl_enables);
 		ctx->dirty &= ~PAN_DIRTY_RASTERIZER;
 	}
+
+	if (ctx->dirty & PAN_DIRTY_VS) {
+		struct mali_shader_meta shader_meta_1 = {
+			.tripipe = ctx->vs->tripipe,
+		};
+
+		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(struct mali_shader_meta), false) >> 4;
+		printf("VS\n");
+
+		//ctx->dirty &= ~PAN_DIRTY_VS;
+	}
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */

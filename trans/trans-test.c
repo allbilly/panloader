@@ -31,17 +31,12 @@ void main(void)
 
 	/* Shaders */
 
-	struct mali_shader_meta shader_meta_1 = {
-		.tripipe = ctx->vs->tripipe,
-	};
-
 	struct mali_shader_meta shader_meta_2 = {
 		.tripipe = ctx->fs->tripipe
 	};
 
 	memcpy(&shader_meta_2.fragment_core, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
 
-        ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(struct mali_shader_meta), false) >> 4;
         ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_2, sizeof(struct mali_shader_meta), false) >> 4;
 
 	/* Attributes / varyings */
