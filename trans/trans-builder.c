@@ -630,6 +630,31 @@ panfrost_bind_rasterizer_state(
 	ctx->dirty |= PAN_DIRTY_RASTERIZER;
 }
 
+static void*
+panfrost_create_vertex_state(
+		struct pipe_context *pctx,
+		unsigned num_elements,
+		const struct pipe_vertex_element *elements)
+{
+	struct panfrost_vertex_state *so = CALLOC_STRUCT(panfrost_vertex_state);
+
+	so->num_elements = num_elements;
+	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
+
+	return so;
+}
+
+static void
+panfrost_bind_vertex_state(
+		struct pipe_context *pctx,
+		void *hwcso)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	ctx->vertex = hwcso;
+	ctx->dirty |= PAN_DIRTY_VERTEX;
+}
+
 static void *
 panfrost_create_shader_state(
 		struct pipe_context *pctx,

@@ -34,6 +34,7 @@
 #define PAN_DIRTY_RASTERIZER (1 << 2)
 #define PAN_DIRTY_FS	     (1 << 3)
 #define PAN_DIRTY_VS	     (1 << 4)
+#define PAN_DIRTY_VERTEX     (1 << 5)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -97,6 +98,8 @@ struct panfrost_context {
 
 	struct panfrost_shader_state *vs;
 	struct panfrost_shader_state *fs;
+
+	struct panfrost_vertex_state *vertex;
 };
 
 /* Corresponds to the CSO */
@@ -110,6 +113,11 @@ struct panfrost_rasterizer {
 
 struct panfrost_shader_state {
 	struct pipe_shader_state base;
+};
+
+struct panfrost_vertex_state {
+	struct pipe_vertex_element pipe[PIPE_MAX_ATTRIBS];
+	unsigned num_elements;
 };
 
 static inline struct panfrost_context *
