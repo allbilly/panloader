@@ -397,6 +397,10 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
+
+	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
+		ctx->payload_tiler.line_width = ctx->rasterizer->line_width;
+	}
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */
@@ -584,6 +588,35 @@ panfrost_draw_vbo(
 	trans_queue_draw(ctx);
 }
 
+/* CSO state */
+
+static void
+panfrost_generic_cso_delete(struct pipe_context *pctx, void *hwcso)
+{
+	free(hwcso);
+}
+
+static void*
+panfrost_create_rasterizer_state(
+		struct pipe_context *pctx,
+		const struct pipe_rasterizer_state *cso)
+{
+	struct panfrost_rasterizer *so = CALLOC_STRUCT(panfrost_rasterizer);
+	so->line_width = cso->line_width;
+	return so;
+}
+
+static void
+panfrost_bind_rasterizer_state(
+		struct pipe_context *pctx,
+		void *hwcso)
+{
+	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	ctx->rasterizer = hwcso;
+	ctx->dirty |= PAN_DIRTY_RASTERIZER;
+}
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
@@ -686,6 +719,10 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
 	gallium->draw_vbo = panfrost_draw_vbo;
+
+	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
+	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
+	gallium->delete_rasterizer_state = panfrost_generic_cso_delete;
 
 	/* XXX: Get from the screen? */
 	ctx->width = 400;

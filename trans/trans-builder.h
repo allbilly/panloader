@@ -31,6 +31,7 @@
 
 #define PAN_DIRTY_ATTRIBUTES (1 << 0)
 #define PAN_DIRTY_VARYINGS   (1 << 1)
+#define PAN_DIRTY_RASTERIZER (1 << 2)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -88,6 +89,15 @@ struct panfrost_context {
 	struct mali_attr varyings[MAX_VARYINGS];
 	int varying_count;
 	int varying_height;
+
+	/* CSOs */
+	struct panfrost_rasterizer *rasterizer;
+};
+
+/* Corresponds to the CSO */
+
+struct panfrost_rasterizer {
+	float line_width;
 };
 
 static inline struct panfrost_context *
