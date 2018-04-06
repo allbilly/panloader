@@ -113,6 +113,10 @@ struct panfrost_rasterizer {
 
 struct panfrost_shader_state {
 	struct pipe_shader_state base;
+
+	/* Compiled descriptor, ready for the hardware */
+	bool compiled;
+	struct mali_tripipe tripipe;
 };
 
 struct panfrost_vertex_state {

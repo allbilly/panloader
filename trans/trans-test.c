@@ -11,8 +11,6 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-//#define TEST_UNIFORMS
-
 void main(void)
 {
 	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
@@ -21,10 +19,10 @@ void main(void)
 
         trans_default_shader_backend(ctx);
 
-        struct mali_tripipe shader_f, shader_v;
+	struct pipe_shader_state vs_cso, fs_cso;
 
-        panfrost_shader_compile(ctx, &shader_v, NULL, JOB_TYPE_VERTEX);
-        panfrost_shader_compile(ctx, &shader_f, NULL, JOB_TYPE_TILER);
+	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
+	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));
 
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);
@@ -34,11 +32,11 @@ void main(void)
 	/* Shaders */
 
 	struct mali_shader_meta shader_meta_1 = {
-		.tripipe = shader_v,
+		.tripipe = ctx->vs->tripipe,
 	};
 
 	struct mali_shader_meta shader_meta_2 = {
-		.tripipe = shader_f
+		.tripipe = ctx->fs->tripipe
 	};
 
 	memcpy(&shader_meta_2.fragment_core, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
@@ -122,7 +120,7 @@ void main(void)
         ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
         ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
-#ifdef TEST_UNIFORMS
+#if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
             200.000000f, 160.000000f, 0.500000f, 0.000000f,

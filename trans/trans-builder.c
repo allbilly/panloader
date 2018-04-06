@@ -681,6 +681,12 @@ panfrost_bind_fs_state(
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
 	ctx->fs = hwcso;
+
+	/* XXX TODO: Actual compilation pipeline */
+	printf("Bind fs\n");
+	if (!ctx->fs->compiled)
+		panfrost_shader_compile(ctx, &ctx->fs->tripipe, NULL, JOB_TYPE_TILER);
+
 	ctx->dirty |= PAN_DIRTY_FS;
 }
 
@@ -692,6 +698,10 @@ panfrost_bind_vs_state(
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
 	ctx->vs = hwcso;
+	printf("Bind vs\n");
+	if (!ctx->vs->compiled)
+		panfrost_shader_compile(ctx, &ctx->vs->tripipe, NULL, JOB_TYPE_VERTEX);
+
 	ctx->dirty |= PAN_DIRTY_VS;
 }
 
