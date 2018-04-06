@@ -97,7 +97,7 @@ struct panfrost_context {
 /* Corresponds to the CSO */
 
 struct panfrost_rasterizer {
-	float line_width;
+	struct pipe_rasterizer_state base;
 
 	/* Bitmask of front face, etc */
 	unsigned tiler_gl_enables;
