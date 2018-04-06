@@ -92,7 +92,6 @@ panfrost_clear(
 		const union pipe_color_union *color,
 		double depth, unsigned stencil)
 {
-	printf("Clear...\n");
 	struct panfrost_context *ctx = panfrost_context(pipe);
 	struct mali_single_framebuffer *fbd = &ctx->fragment_fbd;
 
@@ -110,7 +109,6 @@ panfrost_clear(
 	 * is doubly weird. */
 
 	if (clear_color) {
-		printf("Color %X\n", packed_color);
 		fbd->clear_color_1 = packed_color;
 		fbd->clear_color_2 = packed_color;
 		fbd->clear_color_3 = packed_color;
@@ -118,7 +116,6 @@ panfrost_clear(
 	}
 
 	if (clear_depth) {
-		printf("Depth %d\n", depth);
 		fbd->depth_buffer = ctx->depth_stencil_buffer;
 		fbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
@@ -129,7 +126,6 @@ panfrost_clear(
 	}
 
 	if (clear_stencil) {
-		printf("Stencil %d\n", stencil);
 		fbd->depth_buffer = ctx->depth_stencil_buffer;
 		fbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
@@ -152,7 +148,6 @@ panfrost_clear(
 	}
 
 	fbd->clear_flags = clear_flags;
-	printf("Flags: %x\n", fbd->clear_flags);
 }
 
 struct mali_viewport
@@ -349,7 +344,6 @@ trans_fragment_job(struct panfrost_context *ctx)
 	 * ready for linkage and upload */
 
 	mali_ptr fbd = panfrost_upload(&ctx->cmdstream, &ctx->fragment_fbd, sizeof(ctx->fragment_fbd), false);
-	printf("Frgament job, with color: %llx\n", ctx->fragment_fbd.clear_color_1);
 
 	/* Generate the fragment (frame) job */
 
@@ -511,7 +505,6 @@ trans_submit_frame(struct panfrost_context *ctx)
 
 	if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
 	    printf("Error submitting\n");
-	printf("Submitted\n");
 }
 
 static void
@@ -522,11 +515,9 @@ panfrost_flush(
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	printf("Pan...");
 	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
 		/* Submit the frame itself */
 		trans_submit_frame(ctx);
-		printf("Flush!\n");
 
 		/* Prepare for the next frame */
 		trans_invalidate_frame(ctx);
@@ -536,7 +527,7 @@ panfrost_flush(
 		read(ctx->fd, kernel_events, 128);
 
 		/* Display the frame in our cute little window */
-		//slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
 	}
 }	
 
