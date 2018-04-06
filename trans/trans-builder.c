@@ -227,6 +227,17 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 }
 
 void
+trans_emit_vt_framebuffer(struct panfrost_context *ctx)
+{
+	/* Why is this needed exactly? :P */
+
+	struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
+	mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
+	ctx->payload_vertex.framebuffer = framebuffer_1_p;
+	ctx->payload_tiler.framebuffer = framebuffer_1_p;
+}
+
+void
 trans_default_shader_backend(struct panfrost_context *ctx)
 {
     struct mali_shader_meta shader = {

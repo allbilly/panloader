@@ -32,12 +32,7 @@ void main(void)
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
-
-	/* Geomery framebuffer */
-	struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
-        mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
-        ctx->payload_vertex.framebuffer = framebuffer_1_p;
-        ctx->payload_tiler.framebuffer = framebuffer_1_p;
+	trans_emit_vt_framebuffer(ctx);
 
 	/* Shaders */
 
