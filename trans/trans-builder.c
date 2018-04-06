@@ -410,11 +410,11 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
 
-	if (ctx->dirty & PAN_DIRTY_FS) {
+	if (ctx->dirty & PAN_DIRTY_FS) { 
 		ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
 		panfrost_upload_sequential(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
 
-		ctx->dirty &= ~PAN_DIRTY_VS;
+		ctx->dirty &= ~PAN_DIRTY_FS;
 	}
 
 
