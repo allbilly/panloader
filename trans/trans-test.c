@@ -36,11 +36,8 @@ void main(void)
 
 	/* Shaders */
 
-        mali_ptr shader_meta_1_p = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
-        ctx->payload_vertex._shader_upper = shader_meta_1_p;
-
-        mali_ptr shader_meta_2_p = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(ctx->fragment_shader_core), false);
-        ctx->payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
+        ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(struct mali_shader_meta), false) >> 4;
+        ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_shader_meta), false) >> 4;
 
 	/* Attributes / varyings */
 
