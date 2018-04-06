@@ -98,6 +98,9 @@ struct panfrost_context {
 
 struct panfrost_rasterizer {
 	float line_width;
+
+	/* Bitmask of front face, etc */
+	unsigned tiler_gl_enables;
 };
 
 static inline struct panfrost_context *

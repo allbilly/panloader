@@ -191,17 +191,6 @@ trans_attr(size_t type_sz, int columns, int vertices)
 	return ret;
 }
 
-/* Vertex/tiler payload */
-
-void
-trans_rasterizer_state(struct mali_payload_vertex_tiler *vt,
-		float line_width,
-		int front_face)
-{
-	vt->line_width = line_width;
-	vt->gl_enables |= MALI_GL_FRONT_FACE(front_face);
-}
-
 /* In practice, every field of these payloads should be configurable
  * arbitrarily, which means these functions are basically catch-all's for
  * as-of-yet unwavering unknowns */
@@ -400,6 +389,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
 		ctx->payload_tiler.line_width = ctx->rasterizer->line_width;
+		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
 	}
 }
 
@@ -602,7 +592,15 @@ panfrost_create_rasterizer_state(
 		const struct pipe_rasterizer_state *cso)
 {
 	struct panfrost_rasterizer *so = CALLOC_STRUCT(panfrost_rasterizer);
+
 	so->line_width = cso->line_width;
+
+	/* Bitmask, unknown meaning of the start value */
+	so->tiler_gl_enables = 0x105;
+
+	so->tiler_gl_enables |= MALI_GL_FRONT_FACE(
+			cso->front_ccw ? MALI_GL_CCW : MALI_GL_CCW);
+
 	return so;
 }
 
