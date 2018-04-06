@@ -312,7 +312,10 @@ struct mali_payload_vertex_tiler {
 	u32 vertex_count; 
 
 	u32 unk1; // 0x28000000
-	u32 draw_mode; 
+
+	unsigned draw_mode : 4;
+	unsigned unknown_draw : 28; 
+
 	u32 zero0;
 	u32 zero1;
 

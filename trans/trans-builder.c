@@ -211,7 +211,7 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
 {
 	struct mali_payload_vertex_tiler payload = {
 		.unk1 = 0x28000000,
-		.draw_mode = 0x14000000,
+		.unknown_draw = 0x1400000,
 		.gl_enables = 0x4
 	};
 
@@ -230,7 +230,7 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
 	struct mali_payload_vertex_tiler payload_1 = {
 		.unk1 = 0x28000000,
-		.draw_mode = 0x18038000,
+		.unknown_draw = 0x1803800,
 		.gl_enables = 0x105
 	};
 

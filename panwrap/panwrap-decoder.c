@@ -875,8 +875,10 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", v->vertex_count + 1);
 	panwrap_prop("unk1 = 0x%" PRIx32, v->unk1);
 
+	panwrap_prop("unknown_draw = 0x%" PRIx32, v->unknown_draw);
+
 	if (h->job_type == JOB_TYPE_TILER) {
-		panwrap_prop("draw_mode = 0x%" PRIx32 " | %s", v->draw_mode & ~(0xF), panwrap_gl_mode_name(v->draw_mode & 0xF));
+		panwrap_prop("draw_mode = %s", panwrap_gl_mode_name(v->draw_mode));
 	} else {
 		panwrap_prop("draw_mode = 0x%" PRIx32, v->draw_mode);
 	}
