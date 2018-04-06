@@ -22,12 +22,8 @@ void main(void)
         trans_default_shader_backend(ctx);
         panfrost_shader_compile(ctx, &ctx->fragment_shader_core, NULL, JOB_TYPE_TILER);
 
-        struct mali_shader_meta shader_meta_1 = {
-            .unknown1 = 1
-        };
-
+        struct mali_shader_meta shader_meta_1;
         panfrost_shader_compile(ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
-
 
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);

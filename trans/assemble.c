@@ -104,4 +104,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *m
     }
 
     meta->work_count = 8;
+
+    if (!meta->unknown1)
+	    meta->unknown1 = 1; /* XXX: WTF is this?! */
 }
