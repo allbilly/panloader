@@ -24,6 +24,12 @@ void main(void)
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));
 
+	const struct pipe_vertex_element attr = {
+		/* TODO */
+	};
+
+	gallium->bind_vertex_elements_state(gallium, gallium->create_vertex_elements_state(gallium, 1, &attr));
+
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
@@ -31,6 +37,7 @@ void main(void)
 
 	/* Attributes / varyings */
 
+#if 0
         struct mali_attr_meta attribute_meta_1[] = {
             {
                 .index = 0,
@@ -45,6 +52,7 @@ void main(void)
         };
 
         mali_ptr attribute_meta_1_p = panfrost_upload(&ctx->cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
+#endif
 
         float attributes_data_1_0[] = {
             0.000000f, 0.500000f, 0.000000f,
@@ -61,7 +69,9 @@ void main(void)
         memcpy(&ctx->attributes, &attributes_1, sizeof(attributes_1));
 	ctx->attribute_count = 1;
 
+#if 0
         ctx->payload_vertex.attribute_meta = attribute_meta_1_p;
+#endif
 
         struct mali_attr varyings[] = {
             trans_attr(sizeof(float), 4, 3),

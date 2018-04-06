@@ -213,8 +213,8 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
 
 	memcpy(&ctx->payload_vertex, &payload, sizeof(payload));
 
-	/* Shader is necessarily dirtied... since we just zeroed it in the struct */
-	ctx->dirty |= PAN_DIRTY_VS;
+	/* Shader, vertex elements are necessarily dirtied... since we just zeroed it in the struct */
+	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_VERTEX;
 }
 
 void
@@ -421,6 +421,14 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		panfrost_upload_sequential(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
 
 		ctx->dirty &= ~PAN_DIRTY_FS;
+	}
+
+	if (ctx->dirty & PAN_DIRTY_VERTEX) {
+		ctx->payload_vertex.attribute_meta = panfrost_upload(&
+				ctx->cmdstream, &ctx->vertex->hw,
+				sizeof(struct mali_attr_meta) * ctx->vertex->num_elements, false);
+
+		ctx->dirty &= ~PAN_DIRTY_VERTEX;
 	}
 }
 
@@ -650,7 +658,7 @@ panfrost_bind_rasterizer_state(
 }
 
 static void*
-panfrost_create_vertex_state(
+panfrost_create_vertex_elements_state(
 		struct pipe_context *pctx,
 		unsigned num_elements,
 		const struct pipe_vertex_element *elements)
@@ -680,7 +688,7 @@ panfrost_create_vertex_state(
 }
 
 static void
-panfrost_bind_vertex_state(
+panfrost_bind_vertex_elements_state(
 		struct pipe_context *pctx,
 		void *hwcso)
 {
@@ -849,6 +857,10 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
 	gallium->delete_rasterizer_state = panfrost_generic_cso_delete;
+
+	gallium->create_vertex_elements_state = panfrost_create_vertex_elements_state;
+	gallium->bind_vertex_elements_state = panfrost_bind_vertex_elements_state;
+	gallium->delete_vertex_elements_state = panfrost_generic_cso_delete;
 
 	gallium->create_fs_state = panfrost_create_shader_state;
 	gallium->delete_fs_state = panfrost_delete_shader_state;
