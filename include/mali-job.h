@@ -175,7 +175,7 @@ struct mali_blend_equation {
 /* Applies to unknown1 */
 #define MALI_NO_ALPHA_TO_COVERAGE (1 << 10)
 
-struct mali_shader_meta {
+struct mali_tripipe {
 	mali_ptr shader;
 	u32 zero1;
 
@@ -183,7 +183,7 @@ struct mali_shader_meta {
 	u16 attribute_count;
 	u16 varying_count;
 
-	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE */
+	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE. Mysterious 1 other times. Who knows really? */
 	u16 unknown1; 
 
 	 /* Whole number of uniform registers used, times two; whole number of
@@ -193,7 +193,9 @@ struct mali_shader_meta {
 	unsigned work_count : 5;
 	unsigned uniform_count : 5;
 	unsigned unknown2 : 6;
+} __attribute__((packed));
 
+struct mali_fragment_core {
 	/* Depth factor is exactly as passed to glDepthOffset. Depth units is
 	 * equal to the value passed to glDeptOhffset + 1.0f (use
 	 * MALI_NEGATIVE) */
@@ -222,6 +224,13 @@ struct mali_shader_meta {
 		/* Exact format of this is not known yet */
 		struct mali_blend_equation blend_equation;
 	};
+} __attribute__((packed));
+
+/* See the presentations about Mali architecture for why these are together like this */
+
+struct mali_shader_meta {
+	struct mali_tripipe tripipe;
+	struct mali_fragment_core fragment_core;
 } __attribute__((packed));
 
 /* This only concerns hardware jobs */

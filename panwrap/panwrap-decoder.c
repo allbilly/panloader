@@ -500,36 +500,46 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log("struct mali_shader_meta shader_meta_%d = {\n", job_no);
 		panwrap_indent++;
 
-		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", s->shader);
-
-		if (s->zero1)
-			panwrap_msg("XXX shader zero tripped\n");
-
-		panwrap_prop("attribute_count = %" PRId16, s->attribute_count);
-		panwrap_prop("varying_count = %" PRId16, s->varying_count);
-		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
-		panwrap_prop("work_count = %" PRId16, s->work_count);
-		panwrap_prop("unknown1 = %s0x%" PRIx32,
-				s->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
-				s->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
-		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
+		/* Shader meta contains metadata for the entire shader core */
+		struct mali_tripipe *t = &s->tripipe;
+		struct mali_fragment_core *f = &s->fragment_core;
 
 		/* Save for dumps */
-		attribute_count = s->attribute_count;
-		varying_count = s->varying_count;
-		uniform_count = s->uniform_count; 
+		attribute_count = t->attribute_count;
+		varying_count = t->varying_count;
+		uniform_count = t->uniform_count; 
 
-		/* WTF? All zero for vertex shaders; block of assorted, largely
-		 * unknown fields for fragment shaders. Let's figure it out,
-		 * girls :) */
+		panwrap_log(".tripipe = {\n");
+		panwrap_indent++;
 
-		if (s->depth_units || s->depth_factor) {
-			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", s->depth_units - 1.0f);
-			panwrap_prop("depth_factor = %f", s->depth_factor);
+		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", t->shader);
+
+		if (t->zero1)
+			panwrap_msg("XXX shader zero tripped\n");
+
+		panwrap_prop("attribute_count = %" PRId16, t->attribute_count);
+		panwrap_prop("varying_count = %" PRId16, t->varying_count);
+		panwrap_prop("uniform_count = %" PRId16, t->uniform_count);
+		panwrap_prop("work_count = %" PRId16, t->work_count);
+		panwrap_prop("unknown1 = %s0x%" PRIx32,
+				t->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
+				t->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
+		panwrap_prop("unknown2 = 0x%" PRIx32, t->unknown2);
+
+		panwrap_indent--;
+		panwrap_log("},\n");
+
+		panwrap_log(".fragment_core = {\n");
+		panwrap_indent++;
+
+
+		if (f->depth_units || f->depth_factor) {
+			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", f->depth_units - 1.0f);
+			panwrap_prop("depth_factor = %f", f->depth_factor);
 		}
 
-		bool invert_alpha_coverage = s->alpha_coverage & 0xFFF0;
-		uint16_t inverted_coverage = invert_alpha_coverage ? ~s->alpha_coverage : s->alpha_coverage;
+		bool invert_alpha_coverage = f->alpha_coverage & 0xFFF0;
+		uint16_t inverted_coverage = invert_alpha_coverage ? ~f->alpha_coverage : f->alpha_coverage;
 
 		panwrap_prop("alpha_coverage = %sMALI_ALPHA_COVERAGE(%f)",
 				invert_alpha_coverage ? "~" : "",
@@ -537,8 +547,8 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 		panwrap_log(".unknown2_3 = ");
 
-		int unknown2_3 = s->unknown2_3;
-		int unknown2_4 = s->unknown2_4;
+		int unknown2_3 = f->unknown2_3;
+		int unknown2_4 = f->unknown2_4;
 		
 		/* We're not quite sure what these flags mean without the depth test, if anything */
 
@@ -566,20 +576,24 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log_decoded_flags(u4_flag_info, unknown2_4);
 		panwrap_log_cont(",\n");
 
-		panwrap_replay_stencil("front", &s->stencil_front);
-		panwrap_replay_stencil("back", &s->stencil_back);
+		panwrap_replay_stencil("front", &f->stencil_front);
+		panwrap_replay_stencil("back", &f->stencil_back);
 
-		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
-		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
+		panwrap_prop("unknown2_7 = 0x%" PRIx32, f->unknown2_7);
+		panwrap_prop("unknown2_8 = 0x%" PRIx32, f->unknown2_8);
 
-		if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
-			panwrap_replay_shader_address("blend_shader", s->blend_shader);
+		if (f->unknown2_3 & MALI_HAS_BLEND_SHADER) {
+			panwrap_replay_shader_address("blend_shader", f->blend_shader);
 		} else {
-			panwrap_replay_blend_equation(&s->blend_equation);
+			panwrap_replay_blend_equation(&f->blend_equation);
 		}
 
 		panwrap_indent--;
+		panwrap_log("}\n");
+
+		panwrap_indent--;
 		panwrap_log("};\n");
+
 		TOUCH(smem, shader_meta_ptr, *meta, "shader_meta", job_no, false);
 
 		panwrap_shader_disassemble(shader_ptr, job_no, h->job_type);

@@ -66,7 +66,7 @@ struct panfrost_context {
 	 * also everything else in the shader core, including blending, the
 	 * stencil/depth tests, etc. Refer to the presentations. */
 
-	struct mali_shader_meta fragment_shader_core;
+	struct mali_fragment_core fragment_shader_core;
 
 	/* A frame is composed of a starting set value job, a number of vertex
 	 * and tiler jobs, linked to the fragment job at the end. See the

@@ -20,10 +20,11 @@ void main(void)
 	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
 
         trans_default_shader_backend(ctx);
-        panfrost_shader_compile(ctx, &ctx->fragment_shader_core, NULL, JOB_TYPE_TILER);
 
-        struct mali_shader_meta shader_meta_1;
-        panfrost_shader_compile(ctx, &shader_meta_1, NULL, JOB_TYPE_VERTEX);
+        struct mali_tripipe shader_f, shader_v;
+
+        panfrost_shader_compile(ctx, &shader_v, NULL, JOB_TYPE_VERTEX);
+        panfrost_shader_compile(ctx, &shader_f, NULL, JOB_TYPE_TILER);
 
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);
@@ -32,8 +33,18 @@ void main(void)
 
 	/* Shaders */
 
+	struct mali_shader_meta shader_meta_1 = {
+		.tripipe = shader_v,
+	};
+
+	struct mali_shader_meta shader_meta_2 = {
+		.tripipe = shader_f
+	};
+
+	memcpy(&shader_meta_2.fragment_core, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
+
         ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(struct mali_shader_meta), false) >> 4;
-        ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_shader_meta), false) >> 4;
+        ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_2, sizeof(struct mali_shader_meta), false) >> 4;
 
 	/* Attributes / varyings */
 

@@ -240,8 +240,7 @@ trans_emit_vt_framebuffer(struct panfrost_context *ctx)
 void
 trans_default_shader_backend(struct panfrost_context *ctx)
 {
-    struct mali_shader_meta shader = {
-      .unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200,
+    struct mali_fragment_core shader = {
       .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
       .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
       .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,

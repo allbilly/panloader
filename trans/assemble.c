@@ -85,7 +85,7 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 #include "trans-builder.h"
 
 void
-panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *meta, const char *src, int type)
+panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type)
 {
     void *dst = pandev_shader_compile(NULL, src, type);
     meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
@@ -97,14 +97,13 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *m
 	    meta->attribute_count = 2;
 	    meta->varying_count = 3;
 	    meta->uniform_count = 0;
+	    meta->unknown1 = 1; /* XXX: WTF is this?! */
     } else {
 	    meta->attribute_count = 0;
 	    meta->varying_count = 1;
 	    meta->uniform_count = 0;
+	    meta->unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200; /* XXX: WTF is this?! */
     }
 
     meta->work_count = 8;
-
-    if (!meta->unknown1)
-	    meta->unknown1 = 1; /* XXX: WTF is this?! */
 }
