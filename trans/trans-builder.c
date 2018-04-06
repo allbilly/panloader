@@ -611,7 +611,7 @@ panfrost_bind_rasterizer_state(
 		struct pipe_context *pctx,
 		void *hwcso)
 {
-	struct panfrost_context *ctx = panfrost_context(pipe);
+	struct panfrost_context *ctx = panfrost_context(pctx);
 
 	ctx->rasterizer = hwcso;
 	ctx->dirty |= PAN_DIRTY_RASTERIZER;

@@ -34,7 +34,6 @@ void main(void)
         trans_emit_tiler_payload(ctx);
 
 	/* Render state */
-        ctx->payload_tiler.line_width = 1.000000f;
         ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
 	/* Geomery framebuffer */
@@ -142,6 +141,13 @@ void main(void)
         struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
         mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
         ctx->payload_tiler.viewport = viewport_2_p;
+
+	const struct pipe_rasterizer_state state = {
+		.line_width = 5.0f
+	};
+
+	gallium->bind_rasterizer_state(gallium,
+			gallium->create_rasterizer_state(gallium, &state));
 
 	const struct pipe_draw_info info = {
 		.start = 0,
