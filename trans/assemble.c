@@ -96,7 +96,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_shader_meta *m
     if (type == JOB_TYPE_VERTEX) {
 	    meta->attribute_count = 2;
 	    meta->varying_count = 3;
-	    meta->uniform_count = 2;
+	    meta->uniform_count = 0;
     } else {
 	    meta->attribute_count = 0;
 	    meta->varying_count = 1;

@@ -11,8 +11,7 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-/* XXX: Why can't I go uniformless? */
-#define TEST_UNIFORMS
+//#define TEST_UNIFORMS
 
 void main(void)
 {
