@@ -29,11 +29,7 @@ void main(void)
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
 
-	ctx->payload_vertex.vertex_count = MALI_POSITIVE(3);
-
         ctx->payload_tiler.line_width = 1.000000f;
-        ctx->payload_tiler.vertex_count = MALI_POSITIVE(3);
-        ctx->payload_tiler.index_count = MALI_POSITIVE(3);
         ctx->payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
         ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 

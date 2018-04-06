@@ -538,7 +538,22 @@ panfrost_draw_vbo(
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	/* TODO: Indexed draws */
+	/* TODO: Adjusted starts */
+	assert(!info->start);
+
+        ctx->payload_vertex.vertex_count = MALI_POSITIVE(info->count);
+        ctx->payload_tiler.vertex_count = ctx->payload_vertex.vertex_count;
+
+	if (info->index_size) {
+		/* TODO: Indexed draws */
+		printf("ERROR: No indexed draws supported yet\n");
+		return;
+	} else {
+		/* Index count == vertex count, if no indexing is applied, as
+		 * if it is internally indexed in the expected order */
+
+		ctx->payload_tiler.index_count = ctx->payload_tiler.vertex_count;
+	}
 
 	/* Fire off the draw itself */
 	trans_queue_draw(ctx);

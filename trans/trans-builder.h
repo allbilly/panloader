@@ -18,6 +18,7 @@
 #define _LARGEFILE64_SOURCE 1
 #define CACHE_LINE_SIZE 1024 /* TODO */ 
 #include <sys/mman.h>
+#include <assert.h>
 #include "pandev.h"
 #include "pipe/pipe.h"
 
