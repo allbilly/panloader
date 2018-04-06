@@ -135,7 +135,12 @@ void main(void)
         mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
         ctx->payload_tiler.viewport = viewport_2_p;
 
-        trans_queue_draw(ctx);
+	const struct pipe_draw_info info = {
+		.start = 0,
+		.count = 3
+	};
+
+	gallium->draw_vbo(gallium, &info);
 
         union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);

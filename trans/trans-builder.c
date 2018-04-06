@@ -531,6 +531,19 @@ panfrost_flush(
 	}
 }	
 
+static void
+panfrost_draw_vbo(
+		struct pipe_context *pipe,
+		const struct pipe_draw_info *info)
+{
+	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	/* TODO: Indexed draws */
+
+	/* Fire off the draw itself */
+	trans_queue_draw(ctx);
+}
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
@@ -632,6 +645,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
+	gallium->draw_vbo = panfrost_draw_vbo;
 
 	/* XXX: Get from the screen? */
 	ctx->width = 400;
