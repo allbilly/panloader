@@ -212,6 +212,9 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
         payload.unknown1 = panfrost_upload(&ctx->cmdstream, &unknown, 8, false);
 
 	memcpy(&ctx->payload_vertex, &payload, sizeof(payload));
+
+	/* Shader is necessarily dirtied... since we just zeroed it in the struct */
+	ctx->dirty |= PAN_DIRTY_VS;
 }
 
 void
@@ -224,6 +227,9 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 	};
 
 	memcpy(&ctx->payload_tiler, &payload_1, sizeof(payload_1));
+
+	/* See above */
+	ctx->dirty |= PAN_DIRTY_FS;
 }
 
 void

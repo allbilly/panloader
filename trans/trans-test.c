@@ -29,8 +29,6 @@ void main(void)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_FS;
-
 	/* Attributes / varyings */
 
         struct mali_attr_meta attribute_meta_1[] = {
