@@ -32,6 +32,8 @@
 #define PAN_DIRTY_ATTRIBUTES (1 << 0)
 #define PAN_DIRTY_VARYINGS   (1 << 1)
 #define PAN_DIRTY_RASTERIZER (1 << 2)
+#define PAN_DIRTY_FS	     (1 << 3)
+#define PAN_DIRTY_VS	     (1 << 4)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -92,6 +94,9 @@ struct panfrost_context {
 
 	/* CSOs */
 	struct panfrost_rasterizer *rasterizer;
+
+	struct panfrost_shader_state *vs;
+	struct panfrost_shader_state *fs;
 };
 
 /* Corresponds to the CSO */
@@ -101,6 +106,10 @@ struct panfrost_rasterizer {
 
 	/* Bitmask of front face, etc */
 	unsigned tiler_gl_enables;
+};
+
+struct panfrost_shader_state {
+	struct pipe_shader_state base;
 };
 
 static inline struct panfrost_context *

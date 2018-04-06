@@ -630,6 +630,46 @@ panfrost_bind_rasterizer_state(
 	ctx->dirty |= PAN_DIRTY_RASTERIZER;
 }
 
+static void *
+panfrost_create_shader_state(
+		struct pipe_context *pctx,
+		const struct pipe_shader_state *cso)
+{
+	struct panfrost_shader_state *so = CALLOC_STRUCT(panfrost_shader_state);
+	so->base = *cso;
+	return so;
+}
+
+static void *
+panfrost_delete_shader_state(
+		struct pipe_context *pctx,
+		void *so)
+{
+	free(so);
+}
+
+static void
+panfrost_bind_fs_state(
+		struct pipe_context *pctx,
+		void *hwcso)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	ctx->fs = hwcso;
+	ctx->dirty |= PAN_DIRTY_FS;
+}
+
+static void
+panfrost_bind_vs_state(
+		struct pipe_context *pctx,
+		void *hwcso)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	ctx->vs = hwcso;
+	ctx->dirty |= PAN_DIRTY_VS;
+}
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
@@ -736,6 +776,14 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
 	gallium->delete_rasterizer_state = panfrost_generic_cso_delete;
+
+	gallium->create_fs_state = panfrost_create_shader_state;
+	gallium->delete_fs_state = panfrost_delete_shader_state;
+	gallium->bind_fs_state = panfrost_bind_fs_state;
+
+	gallium->create_vs_state = panfrost_create_shader_state;
+	gallium->delete_vs_state = panfrost_delete_shader_state;
+	gallium->bind_vs_state = panfrost_bind_vs_state;
 
 	/* XXX: Get from the screen? */
 	ctx->width = 400;
