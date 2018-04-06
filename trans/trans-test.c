@@ -35,7 +35,6 @@ void main(void)
 
 	/* Render state */
         ctx->payload_tiler.line_width = 1.000000f;
-        ctx->payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
         ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
 	/* Geomery framebuffer */
@@ -146,7 +145,8 @@ void main(void)
 
 	const struct pipe_draw_info info = {
 		.start = 0,
-		.count = 3
+		.count = 3,
+		.mode = PIPE_PRIM_LINE_LOOP
 	};
 
 	gallium->draw_vbo(gallium, &info);

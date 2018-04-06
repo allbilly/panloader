@@ -531,6 +531,28 @@ panfrost_flush(
 	}
 }	
 
+#define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
+
+static int
+g2m_draw_mode(enum pipe_prim_type mode)
+{
+	switch(mode) {
+		DEFINE_CASE(POINTS);
+		DEFINE_CASE(LINES);
+		DEFINE_CASE(LINE_LOOP);
+		DEFINE_CASE(LINE_STRIP);
+		DEFINE_CASE(TRIANGLES);
+		DEFINE_CASE(TRIANGLE_STRIP);
+		DEFINE_CASE(TRIANGLE_FAN);
+
+		default:
+			printf("Illegal draw mode %d\n", mode);
+			return MALI_GL_LINE_LOOP;
+	}
+}
+
+#undef DEFINE_CASE
+
 static void
 panfrost_draw_vbo(
 		struct pipe_context *pipe,
@@ -540,6 +562,9 @@ panfrost_draw_vbo(
 
 	/* TODO: Adjusted starts */
 	assert(!info->start);
+
+	/* Draw mode is specified in the draw itself */
+        ctx->payload_tiler.draw_mode = g2m_draw_mode(info->mode);
 
         ctx->payload_vertex.vertex_count = MALI_POSITIVE(info->count);
         ctx->payload_tiler.vertex_count = ctx->payload_vertex.vertex_count;
