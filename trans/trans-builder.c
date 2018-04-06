@@ -422,8 +422,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 		ctx->dirty &= ~PAN_DIRTY_FS;
 	}
-
-
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */
