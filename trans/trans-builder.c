@@ -405,15 +405,19 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VS) {
-		struct mali_shader_meta shader_meta_1 = {
-			.tripipe = ctx->vs->tripipe,
-		};
+		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->vs->tripipe, sizeof(struct mali_shader_meta), false) >> 4;
 
-		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(struct mali_shader_meta), false) >> 4;
-		printf("VS\n");
-
-		//ctx->dirty &= ~PAN_DIRTY_VS;
+		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
+
+	if (ctx->dirty & PAN_DIRTY_FS) {
+		ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
+		panfrost_upload_sequential(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
+
+		ctx->dirty &= ~PAN_DIRTY_VS;
+	}
+
+
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */

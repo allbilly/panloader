@@ -29,15 +29,7 @@ void main(void)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-	/* Shaders */
-
-	struct mali_shader_meta shader_meta_2 = {
-		.tripipe = ctx->fs->tripipe
-	};
-
-	memcpy(&shader_meta_2.fragment_core, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
-
-        ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &shader_meta_2, sizeof(struct mali_shader_meta), false) >> 4;
+	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_FS;
 
 	/* Attributes / varyings */
 
