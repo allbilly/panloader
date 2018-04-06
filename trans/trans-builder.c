@@ -387,7 +387,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
 
-	printf("Rast dirty?\n");
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
 		ctx->payload_tiler.line_width = ctx->rasterizer->base.line_width;
 		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
@@ -598,7 +597,6 @@ panfrost_create_rasterizer_state(
 		const struct pipe_rasterizer_state *cso)
 {
 	struct panfrost_rasterizer *so = CALLOC_STRUCT(panfrost_rasterizer);
-	printf("rcreate\n");
 
 	so->base = *cso;
 
@@ -607,9 +605,6 @@ panfrost_create_rasterizer_state(
 
 	so->tiler_gl_enables |= MALI_GL_FRONT_FACE(
 			cso->front_ccw ? MALI_GL_CCW : MALI_GL_CCW);
-	printf("Exiting with %d\n", so->tiler_gl_enables);
-
-	printf("rrrrr %p\n", so);
 
 	return so;
 }
@@ -620,10 +615,8 @@ panfrost_bind_rasterizer_state(
 		void *hwcso)
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
-	printf("r&b %p\n", hwcso);
 
 	ctx->rasterizer = hwcso;
-	printf("%d\n", ctx->rasterizer->tiler_gl_enables);
 	ctx->dirty |= PAN_DIRTY_RASTERIZER;
 }
 
