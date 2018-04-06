@@ -11,6 +11,9 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
+/* XXX: Why can't I go uniformless? */
+#define TEST_UNIFORMS
+
 void main(void)
 {
 	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
@@ -101,6 +104,7 @@ void main(void)
         ctx->varying_count = 2;
         ctx->dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
 
+#ifdef TEST_UNIFORMS
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
@@ -108,6 +112,7 @@ void main(void)
 
         mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
         ctx->payload_vertex.uniforms = uniforms_1_p;
+#endif
 
         struct mali_unknown6 unknown6_1 = {
             .unknown0 = 0x179a2201,
