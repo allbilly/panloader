@@ -375,7 +375,7 @@ static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
 	if (ctx->dirty & PAN_DIRTY_ATTRIBUTES) {
-		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, &ctx->attributes, ctx->attribute_count * sizeof(struct mali_attr), false);
+		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, &ctx->attributes, ctx->vertex->num_elements * sizeof(struct mali_attr), false);
 
 		/* Dirtied attributes implies dirtied varyings */
 		ctx->dirty |= PAN_DIRTY_VARYINGS;

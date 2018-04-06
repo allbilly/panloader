@@ -37,23 +37,6 @@ void main(void)
 
 	/* Attributes / varyings */
 
-#if 0
-        struct mali_attr_meta attribute_meta_1[] = {
-            {
-                .index = 0,
-                .type = 7,
-                .nr_components = MALI_POSITIVE(3),
-                .is_int_signed = 0,
-                .not_normalised = 1,
-                .unknown1 = 0x2a22,
-                .unknown2 = 0x1,
-                .unknown3 = 0x0,
-            },
-        };
-
-        mali_ptr attribute_meta_1_p = panfrost_upload(&ctx->cmdstream, &attribute_meta_1, sizeof(attribute_meta_1), false);
-#endif
-
         float attributes_data_1_0[] = {
             0.000000f, 0.500000f, 0.000000f,
             0.500000f, -0.500000f, 0.000000f,
@@ -67,11 +50,6 @@ void main(void)
         attributes_1[0].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
 
         memcpy(&ctx->attributes, &attributes_1, sizeof(attributes_1));
-	ctx->attribute_count = 1;
-
-#if 0
-        ctx->payload_vertex.attribute_meta = attribute_meta_1_p;
-#endif
 
         struct mali_attr varyings[] = {
             trans_attr(sizeof(float), 4, 3),

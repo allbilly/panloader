@@ -88,7 +88,6 @@ struct panfrost_context {
 	int dirty;
 
 	struct mali_attr attributes[MAX_ATTRIBUTES];
-	int attribute_count;
 
 	struct mali_attr varyings[MAX_VARYINGS];
 	int varying_count;
