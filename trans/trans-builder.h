@@ -121,8 +121,10 @@ struct panfrost_shader_state {
 };
 
 struct panfrost_vertex_state {
-	struct pipe_vertex_element pipe[PIPE_MAX_ATTRIBS];
 	unsigned num_elements;
+
+	struct pipe_vertex_element pipe[PIPE_MAX_ATTRIBS];
+	struct mali_attr_meta hw[PIPE_MAX_ATTRIBS];
 };
 
 static inline struct panfrost_context *

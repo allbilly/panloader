@@ -660,6 +660,22 @@ panfrost_create_vertex_state(
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
 
+	/* Create the packed hardware attribute meta now. TODO: Actually use
+	 * the values from Gallium, don't hardcode. Requires understanding the
+	 * structure a bit better, as well as having access to a Gallium
+	 * utility function or two. */
+
+	for (int i = 0; i < num_elements; ++i) {
+		so->hw[i].index = i;
+		so->hw[i].type = 7;
+		so->hw[i].nr_components = 4;
+                so->hw[i].not_normalised = 1;
+		so->hw[i].is_int_signed = 0;
+                so->hw[i].unknown1 = 0x2a22;
+                so->hw[i].unknown2 = 0x1;
+                so->hw[i].unknown3 = 0x0;
+	}
+
 	return so;
 }
 
