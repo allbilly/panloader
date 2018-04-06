@@ -33,17 +33,26 @@ void main(void)
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
 
+	/* Render state */
         ctx->payload_tiler.line_width = 1.000000f;
         ctx->payload_tiler.draw_mode |= MALI_GL_TRIANGLE_STRIP;
         ctx->payload_tiler.gl_enables |= MALI_GL_FRONT_FACE(MALI_GL_CW);
 
+	/* Geomery framebuffer */
 	struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
         mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
         ctx->payload_vertex.framebuffer = framebuffer_1_p;
         ctx->payload_tiler.framebuffer = framebuffer_1_p;
 
+	/* Shaders */
+
         mali_ptr shader_meta_1_p = panfrost_upload(&ctx->cmdstream, &shader_meta_1, sizeof(shader_meta_1), false) >> 4;
         ctx->payload_vertex._shader_upper = shader_meta_1_p;
+
+        mali_ptr shader_meta_2_p = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(ctx->fragment_shader_core), false);
+        ctx->payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
+
+	/* Attributes / varyings */
 
         struct mali_attr_meta attribute_meta_1[] = {
             {
@@ -104,16 +113,6 @@ void main(void)
         ctx->varying_count = 2;
         ctx->dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
 
-#ifdef TEST_UNIFORMS
-        float uniforms_1[] = {
-            200.000000f, 160.000000f, 0.500000f, 0.000000f,
-            200.000000f, 160.000000f, 0.500000f, 0.000000f,
-        };
-
-        mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
-        ctx->payload_vertex.uniforms = uniforms_1_p;
-#endif
-
         struct mali_unknown6 unknown6_1 = {
             .unknown0 = 0x179a2201,
             .unknown1 = 0x17e49000,
@@ -129,8 +128,17 @@ void main(void)
         ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
         ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
 
-        mali_ptr shader_meta_2_p = panfrost_upload(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(ctx->fragment_shader_core), false);
-        ctx->payload_tiler._shader_upper = (shader_meta_2_p) >> 4;
+#ifdef TEST_UNIFORMS
+        float uniforms_1[] = {
+            200.000000f, 160.000000f, 0.500000f, 0.000000f,
+            200.000000f, 160.000000f, 0.500000f, 0.000000f,
+        };
+
+        mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
+        ctx->payload_vertex.uniforms = uniforms_1_p;
+#endif
+
+	/* Viewport */
 
         struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
         mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
