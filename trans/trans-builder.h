@@ -126,6 +126,15 @@ struct panfrost_vertex_state {
 	struct mali_attr_meta hw[PIPE_MAX_ATTRIBS];
 };
 
+/* Corresponds to pipe_resource for our hacky pre-DRM interface */
+
+struct panfrost_resource {
+	struct pipe_resource base;
+
+	/* Address to the resource in question */
+	void *cpu;
+}
+
 static inline struct panfrost_context *
 panfrost_context(struct pipe_context *pcontext)
 {
