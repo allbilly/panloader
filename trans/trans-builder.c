@@ -751,6 +751,18 @@ panfrost_bind_vs_state(
 	ctx->dirty |= PAN_DIRTY_VS;
 }
 
+static void
+panfrost_set_vertex_buffers(
+		struct pipe_context *pctx,
+		unsigned start_slot,
+		unsigned num_buffers,
+		const struct pipe_vertex_buffer *buffers)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+	assert(num_buffers <= PIPE_MAX_ATTRIBS);
+	/* TODO: Fine grained dirty tracking ala real drivers */
+}
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
@@ -853,6 +865,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
 	gallium->draw_vbo = panfrost_draw_vbo;
+
+	gallium->set_vertex_buffers = panfrost_set_vertex_buffers;
 
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
