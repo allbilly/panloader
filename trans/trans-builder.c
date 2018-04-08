@@ -782,15 +782,9 @@ panfrost_set_vertex_buffers(
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
 	assert(num_buffers <= PIPE_MAX_ATTRIBS);
-#if 0
-	/* TODO: Fine grained dirty tracking ala real drivers */
-	
-	for (int i = 0; i < num_buffers; ++i) {
-		const struct pipe_vertex_buffer buf = buffers[i];
-		struct panfrost_resource *verts = (struct panfrost_resource *) buf.buffer.resource;
-		printf("%f\n", ((float *) verts->cpu)[0]);
-	}
-#endif
+
+	/* XXX: Dirty tracking? etc */
+
 	size_t sz = sizeof(buffers[0]) * num_buffers;
 	ctx->vertex_buffers = malloc(sz);
 	memcpy(ctx->vertex_buffers, buffers, sz);
