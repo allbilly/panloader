@@ -26,11 +26,15 @@ void main(void)
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));
 
-	struct pipe_resource templ = {
-		.width0 = 1024
-	};
+	float attributes_data_1_0[] = {
+            0.000000f, 0.500000f, 0.000000f,
+            0.500000f, -0.500000f, 0.000000f,
+            -0.50000f, -0.500000f, 0.000000f,
+        };
 
-	char *some_data = "Hello, world! :D";
+	struct pipe_resource templ = {
+		.width0 = sizeof(attributes_data_1_0)
+	};
 
 	struct pipe_box box = {};
 
@@ -41,8 +45,8 @@ void main(void)
 
 	printf("..\n");
 	memcpy(gallium->transfer_map(gallium, rsrc, 0, 0, &box, &transfer),
-		some_data,
-		10);
+		attributes_data_1_0,
+		sizeof(attributes_data_1_0));
 	printf("copied\n");
 
 	gallium->transfer_unmap(gallium, transfer);
@@ -67,12 +71,6 @@ void main(void)
 	trans_emit_vt_framebuffer(ctx);
 
 	/* Attributes / varyings */
-
-        float attributes_data_1_0[] = {
-            0.000000f, 0.500000f, 0.000000f,
-            0.500000f, -0.500000f, 0.000000f,
-            -0.50000f, -0.500000f, 0.000000f,
-        };
 
         struct mali_attr attributes_1[] = {
             trans_attr(sizeof(float), 3, 3),

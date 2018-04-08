@@ -765,7 +765,7 @@ panfrost_set_vertex_buffers(
 	for (int i = 0; i < num_buffers; ++i) {
 		const struct pipe_vertex_buffer buf = buffers[i];
 		struct panfrost_resource *verts = (struct panfrost_resource *) buf.buffer.resource;
-		printf("%c\n", ((uint8_t *) verts->cpu)[0]);
+		printf("%f\n", ((float *) verts->cpu)[0]);
 	}
 }
 
