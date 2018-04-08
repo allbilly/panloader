@@ -785,7 +785,7 @@ panfrost_set_vertex_buffers(
  * section will be woefully incomplete until we can sort out a proper DRM
  * driver. */
 
-struct pipe_resource *
+static struct pipe_resource *
 panfrost_resource_create_front(struct pipe_screen *screen,
 			       const struct pipe_resource *template,
 			       const void *map_front_private)
@@ -800,7 +800,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	return so;
 }
 
-struct pipe_resource *
+static struct pipe_resource *
 panfrost_resource_create(struct pipe_screen *screen,
 		const struct pipe_resource *templat)
 {
@@ -808,7 +808,7 @@ panfrost_resource_create(struct pipe_screen *screen,
 	return panfrost_resource_create_front(screen, templat, NULL);
 }
 
-void *
+static void *
 panfrost_transfer_map(struct pipe_context *pctx,
                       struct pipe_resource *resource,
                       unsigned level,
@@ -825,10 +825,10 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
 	printf("XXX map\n");
 
-	return rsrc->cpu + transfer->box.x;
+	return ((uint8_t *) rsrc->cpu) + transfer->box.x;
 }
 
-void *
+static void *
 panfrost_transfer_flush_region(struct pipe_context *pctx,
      			  struct pipe_transfer *transfer,
      			  const struct pipe_box *box)
@@ -836,7 +836,7 @@ panfrost_transfer_flush_region(struct pipe_context *pctx,
 	printf("XXX flush?\n");
 }
 
-void *
+static void *
 panfrost_transfer_unmap(struct pipe_context *pctx,
                        struct pipe_transfer *transfer)
 {
