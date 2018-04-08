@@ -29,7 +29,7 @@
 #define MAX_ATTRIBUTES 4096
 #define MAX_VARYINGS   4096
 
-#define PAN_DIRTY_ATTRIBUTES (1 << 0)
+//////// #define PAN_DIRTY_ATTRIBUTES (1 << 0) UNUSED FIX ME
 #define PAN_DIRTY_VARYINGS   (1 << 1)
 #define PAN_DIRTY_RASTERIZER (1 << 2)
 #define PAN_DIRTY_FS	     (1 << 3)

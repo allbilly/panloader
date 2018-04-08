@@ -389,20 +389,11 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
 		}
 		
-		memcpy(&ctx->attributes, attrs, sizeof(attrs[0]) * ctx->vertex->num_elements);
-		
-		ctx->dirty |= PAN_DIRTY_ATTRIBUTES;
-
-		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
-	}
-
-	if (ctx->dirty & PAN_DIRTY_ATTRIBUTES) {
-		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, &ctx->attributes, ctx->vertex->num_elements * sizeof(struct mali_attr), false);
+		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex->num_elements * sizeof(struct mali_attr), false);
 
 		/* Dirtied attributes implies dirtied varyings */
+		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
 		ctx->dirty |= PAN_DIRTY_VARYINGS;
-
-		ctx->dirty &= ~PAN_DIRTY_ATTRIBUTES;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
