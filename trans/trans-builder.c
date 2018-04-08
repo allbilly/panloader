@@ -775,6 +775,10 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	struct panfrost_resource *so = CALLOC_STRUCT(panfrost_resource);
 
 	so->base = *template;
+	/* TODO: Textures n stuff */
+	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
+	so->cpu = malloc(template->width0);
+	printf("Create\n");
 	return so;
 }
 
@@ -782,6 +786,7 @@ struct pipe_resource *
 panfrost_resource_create(struct pipe_screen *screen,
 		const struct pipe_resource *templat)
 {
+	printf("non-front create\n");
 	return panfrost_resource_create_front(screen, templat, NULL);
 }
 
@@ -881,6 +886,11 @@ trans_setup_hardware(struct panfrost_context *ctx)
 struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 {
+	printf("att\n");
+	screen->resource_create = panfrost_resource_create;
+	screen->resource_create_front = panfrost_resource_create_front;
+	printf("att'd\n");
+
 	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
 	struct pipe_context *gallium = (struct pipe_context *) ctx;
 

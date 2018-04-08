@@ -13,7 +13,9 @@
 
 void main(void)
 {
-	struct pipe_context *gallium = panfrost_create_context(NULL, NULL, 0);
+	struct pipe_screen _screen;
+	struct pipe_screen *screen = &_screen;
+	struct pipe_context *gallium = panfrost_create_context(screen, NULL, 0);
 
 	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
 
@@ -23,6 +25,14 @@ void main(void)
 
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));
+
+	struct pipe_resource templ = {
+		.width0 = 1024
+	};
+
+	printf("cre\n");
+	struct pipe_resource *rsrc = screen->resource_create(screen, &templ);
+	printf("ted\n");
 
 	const struct pipe_vertex_element attr = {
 		/* TODO */
