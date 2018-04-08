@@ -374,6 +374,28 @@ trans_fragment_job(struct panfrost_context *ctx)
 static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
+	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
+		/* TODO: Only update the dirtied buffers */
+		struct mali_attr attrs[MAX_ATTRIBUTES];
+
+		for (int i = 0; i < ctx->vertex->num_elements; ++i) {
+			struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
+			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[i];
+			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
+
+			/* XXX: How do I know how much here? */
+
+			attrs[i] = trans_attr(sizeof(float), 3, 3);
+			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
+		}
+		
+		memcpy(&ctx->attributes, attrs, sizeof(attrs[0]) * ctx->vertex->num_elements);
+		
+		ctx->dirty |= PAN_DIRTY_ATTRIBUTES;
+
+		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
+	}
+
 	if (ctx->dirty & PAN_DIRTY_ATTRIBUTES) {
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, &ctx->attributes, ctx->vertex->num_elements * sizeof(struct mali_attr), false);
 
@@ -760,6 +782,7 @@ panfrost_set_vertex_buffers(
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
 	assert(num_buffers <= PIPE_MAX_ATTRIBS);
+#if 0
 	/* TODO: Fine grained dirty tracking ala real drivers */
 	
 	for (int i = 0; i < num_buffers; ++i) {
@@ -767,6 +790,10 @@ panfrost_set_vertex_buffers(
 		struct panfrost_resource *verts = (struct panfrost_resource *) buf.buffer.resource;
 		printf("%f\n", ((float *) verts->cpu)[0]);
 	}
+#endif
+	size_t sz = sizeof(buffers[0]) * num_buffers;
+	ctx->vertex_buffers = malloc(sz);
+	memcpy(ctx->vertex_buffers, buffers, sz);
 }
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This

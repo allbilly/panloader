@@ -72,6 +72,7 @@ void main(void)
 
 	/* Attributes / varyings */
 
+#if 0
         struct mali_attr attributes_1[] = {
             trans_attr(sizeof(float), 3, 3),
         };
@@ -79,6 +80,7 @@ void main(void)
         attributes_1[0].elements = panfrost_upload(&ctx->cmdstream, &attributes_data_1_0, attributes_1[0].size, false) | 1;
 
         memcpy(&ctx->attributes, &attributes_1, sizeof(attributes_1));
+#endif
 
         struct mali_attr varyings[] = {
             trans_attr(sizeof(float), 4, 3),
@@ -87,7 +89,7 @@ void main(void)
 
         memcpy(&ctx->varyings, &varyings, sizeof(varyings));
         ctx->varying_count = 2;
-        ctx->dirty |= PAN_DIRTY_ATTRIBUTES | PAN_DIRTY_VARYINGS;
+        ctx->dirty |= PAN_DIRTY_VERT_BUF | PAN_DIRTY_VARYINGS;
 
         struct mali_unknown6 unknown6_1 = {
             .unknown0 = 0x179a2201,

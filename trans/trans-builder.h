@@ -36,6 +36,7 @@
 #define PAN_DIRTY_FRAG_CORE  (PAN_DIRTY_FS) /* Dirty writes are tied */
 #define PAN_DIRTY_VS	     (1 << 4)
 #define PAN_DIRTY_VERTEX     (1 << 5)
+#define PAN_DIRTY_VERT_BUF   (1 << 6)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -100,6 +101,8 @@ struct panfrost_context {
 	struct panfrost_shader_state *fs;
 
 	struct panfrost_vertex_state *vertex;
+
+	struct pipe_vertex_buffer *vertex_buffers;
 };
 
 /* Corresponds to the CSO */
