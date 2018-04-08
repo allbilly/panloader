@@ -761,6 +761,12 @@ panfrost_set_vertex_buffers(
 	struct panfrost_context *ctx = panfrost_context(pctx);
 	assert(num_buffers <= PIPE_MAX_ATTRIBS);
 	/* TODO: Fine grained dirty tracking ala real drivers */
+	
+	for (int i = 0; i < num_buffers; ++i) {
+		const struct pipe_vertex_buffer buf = buffers[i];
+		struct panfrost_resource *verts = (struct panfrost_resource *) buf.buffer.resource;
+		printf("%c\n", ((uint8_t *) verts->cpu)[0]);
+	}
 }
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This
@@ -825,8 +831,6 @@ panfrost_transfer_unmap(struct pipe_context *pctx,
 	printf("Unmap trans\n");
 	free(transfer);
 }
-
-
 
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an

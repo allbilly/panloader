@@ -55,6 +55,12 @@ void main(void)
 
 	gallium->bind_vertex_elements_state(gallium, gallium->create_vertex_elements_state(gallium, 1, &attr));
 
+	const struct pipe_vertex_buffer buff = {
+		.buffer = { .resource = rsrc }
+	};
+
+	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
+
     for (int i = 0; i < 60; ++i) {
         trans_emit_vertex_payload(ctx);
         trans_emit_tiler_payload(ctx);
