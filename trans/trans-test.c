@@ -30,8 +30,23 @@ void main(void)
 		.width0 = 1024
 	};
 
+	char *some_data = "Hello, world! :D";
+
+	struct pipe_box box = {};
+
 	printf("cre\n");
 	struct pipe_resource *rsrc = screen->resource_create(screen, &templ);
+
+	struct pipe_transfer *transfer;
+
+	printf("..\n");
+	memcpy(gallium->transfer_map(gallium, rsrc, 0, 0, &box, &transfer),
+		some_data,
+		10);
+	printf("copied\n");
+
+	gallium->transfer_unmap(gallium, transfer);
+
 	printf("ted\n");
 
 	const struct pipe_vertex_element attr = {

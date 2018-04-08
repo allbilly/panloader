@@ -790,6 +790,44 @@ panfrost_resource_create(struct pipe_screen *screen,
 	return panfrost_resource_create_front(screen, templat, NULL);
 }
 
+void *
+panfrost_transfer_map(struct pipe_context *pctx,
+                      struct pipe_resource *resource,
+                      unsigned level,
+                      unsigned usage,  /* a combination of PIPE_TRANSFER_x */
+                      const struct pipe_box *box,
+                      struct pipe_transfer **out_transfer)
+{
+	struct pipe_transfer *transfer = CALLOC_STRUCT(pipe_transfer);
+	transfer->resource = resource;
+	transfer->level = level;
+	transfer->usage = usage;
+	transfer->box = *box;
+
+	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
+	printf("XXX map\n");
+
+	return rsrc->cpu + transfer->box.x;
+}
+
+void *
+panfrost_transfer_flush_region(struct pipe_context *pctx,
+     			  struct pipe_transfer *transfer,
+     			  const struct pipe_box *box)
+{
+	printf("XXX flush?\n");
+}
+
+void *
+panfrost_transfer_unmap(struct pipe_context *pctx,
+                       struct pipe_transfer *transfer)
+{
+	printf("Unmap trans\n");
+	free(transfer);
+}
+
+
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
@@ -893,6 +931,9 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
 	struct pipe_context *gallium = (struct pipe_context *) ctx;
+
+	gallium->transfer_map = panfrost_transfer_map;
+	gallium->transfer_unmap = panfrost_transfer_unmap;
 
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
