@@ -214,7 +214,7 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
 	memcpy(&ctx->payload_vertex, &payload, sizeof(payload));
 
 	/* Shader, vertex elements are necessarily dirtied... since we just zeroed it in the struct */
-	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_VERTEX;
+	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_VERTEX | PAN_DIRTY_VERT_BUF;
 }
 
 void
