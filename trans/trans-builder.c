@@ -763,6 +763,28 @@ panfrost_set_vertex_buffers(
 	/* TODO: Fine grained dirty tracking ala real drivers */
 }
 
+/* TODO: Proper resource tracking depends on, well, proper resources. This
+ * section will be woefully incomplete until we can sort out a proper DRM
+ * driver. */
+
+struct pipe_resource *
+panfrost_resource_create_front(struct pipe_screen *screen,
+			       const struct pipe_resource *template,
+			       const void *map_front_private)
+{
+	struct panfrost_resource *so = CALLOC_STRUCT(panfrost_resource);
+
+	so->base = *template;
+	return so;
+}
+
+struct pipe_resource *
+panfrost_resource_create(struct pipe_screen *screen,
+		const struct pipe_resource *templat)
+{
+	return panfrost_resource_create_front(screen, templat, NULL);
+}
+
 /* Send undigested garbage to the hardware. Eventually, the hope is that this
  * will disappear... but for now while we have hacks galore, this is an
  * entrypoint. Fills out appropriate fields in the context. */
