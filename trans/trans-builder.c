@@ -664,8 +664,9 @@ panfrost_draw_vbo(
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	/* TODO: Adjusted starts */
-	assert(!info->start);
+	/* XXX: start? */
+	//ctx->payload_vertex.zero4 = info->start;
+	//ctx->payload_tiler.zero4 = info->start;
 
 	/* Draw mode is specified in the draw itself */
         ctx->payload_tiler.draw_mode = g2m_draw_mode(info->mode);
