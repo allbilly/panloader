@@ -1051,6 +1051,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	trans_setup_hardware(ctx);
 	trans_new_frag_framebuffer(ctx);
 	trans_invalidate_frame(ctx);
+	trans_default_shader_backend(ctx);
 
 	return gallium;
 }

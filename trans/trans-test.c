@@ -19,8 +19,6 @@ void main(void)
 
 	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
 
-        trans_default_shader_backend(ctx);
-
 	struct pipe_shader_state vs_cso, fs_cso;
 
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
