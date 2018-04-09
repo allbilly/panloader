@@ -21,8 +21,8 @@ void main(void)
 
 	struct pipe_shader_state vs_cso, fs_cso;
 
-	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));
+	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 
 	float attributes_data_1_0[] = {
             0.000000f, 0.500000f, 0.000000f,
@@ -74,11 +74,11 @@ void main(void)
         ctx->payload_vertex.uniforms = uniforms_1_p;
 #endif
 
-        union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
+        union pipe_color_union u = { .f = { 1.0, 0.0, 0.0, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
-		.line_width = 5.0f,
+		.line_width = 1.0f,
 		.front_ccw = false
 	};
 
@@ -94,5 +94,6 @@ void main(void)
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
+	break;
     }
 }

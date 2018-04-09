@@ -138,7 +138,7 @@ panfrost_clear(
 
 	bool clear_color = buffers & PIPE_CLEAR_COLOR;
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
-	bool clear_stencil = buffers & PIPE_CLEAR_STENCIL;
+	bool clear_stencil = false && buffers & PIPE_CLEAR_STENCIL;
 
 	uint32_t packed_color =
 		(normalised_float_to_u8(/* color->f[3] */ 1.0f) << 24) |
@@ -628,6 +628,7 @@ panfrost_flush(
 		/* Clear the kernel event buffer */
 		uint8_t kernel_events[128];
 		read(ctx->fd, kernel_events, 128);
+		usleep(50000);
 
 		/* Display the frame in our cute little window */
 		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
