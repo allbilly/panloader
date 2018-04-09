@@ -785,7 +785,12 @@ panfrost_set_vertex_buffers(
  * section will be woefully incomplete until we can sort out a proper DRM
  * driver. */
 
-static struct pipe_resource *
+#ifdef HAVE_DRI3
+#define UNUSED
+#include "util/u_inlines.h"
+#endif
+
+struct pipe_resource *
 panfrost_resource_create_front(struct pipe_screen *screen,
 			       const struct pipe_resource *template,
 			       const void *map_front_private)
@@ -793,6 +798,9 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	struct panfrost_resource *so = CALLOC_STRUCT(panfrost_resource);
 
 	so->base = *template;
+#ifdef HAVE_DRI3
+	pipe_reference_init(&so->base.reference, 1);
+#endif
 	/* TODO: Textures n stuff */
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	so->cpu = malloc(template->width0);

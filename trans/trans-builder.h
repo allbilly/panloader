@@ -180,4 +180,9 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags);
 #define CALLOC_STRUCT(s) calloc(sizeof(struct s), 1)
 #endif
 
+struct pipe_resource *
+panfrost_resource_create_front(struct pipe_screen *screen,
+			       const struct pipe_resource *template,
+			       const void *map_front_private);
+
 #endif
