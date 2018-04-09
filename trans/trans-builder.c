@@ -628,7 +628,6 @@ panfrost_flush(
 		/* Clear the kernel event buffer */
 		uint8_t kernel_events[128];
 		read(ctx->fd, kernel_events, 128);
-		usleep(50000);
 
 		/* Display the frame in our cute little window */
 		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
@@ -665,8 +664,8 @@ panfrost_draw_vbo(
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
 	/* XXX: start? */
-	//ctx->payload_vertex.zero4 = info->start;
-	//ctx->payload_tiler.zero4 = info->start;
+	ctx->payload_vertex.zero4 = info->start;
+	ctx->payload_tiler.zero4 = info->start;
 
 	/* Draw mode is specified in the draw itself */
         ctx->payload_tiler.draw_mode = g2m_draw_mode(info->mode);
