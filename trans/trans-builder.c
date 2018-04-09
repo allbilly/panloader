@@ -34,6 +34,44 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 
 	/* XXX: Shader binaries should be preserved with dirty tracking!!! */
 	ctx->shaders.stack_bottom = 0;
+
+	/* Regenerate payloads */
+	trans_emit_vertex_payload(ctx);
+        trans_emit_tiler_payload(ctx);
+	trans_emit_vt_framebuffer(ctx);
+
+	/* Attributes / varyings */
+
+        struct mali_attr varyings[] = {
+            trans_attr(sizeof(float), 4, 3),
+            trans_attr(sizeof(float), 4, 3)
+        };
+
+        memcpy(&ctx->varyings, &varyings, sizeof(varyings));
+        ctx->varying_count = 2;
+        ctx->dirty |= PAN_DIRTY_VARYINGS;
+
+        struct mali_unknown6 unknown6_1 = {
+            .unknown0 = 0x179a2201,
+            .unknown1 = 0x17e49000,
+        };
+
+        struct mali_unknown6 unknown6_2 = {
+            .unknown0 = 0x2fda2200,
+            .unknown1 = 0x2fda2200,
+        };
+
+        mali_ptr unknown6_1_p = panfrost_upload(&ctx->cmdstream, &unknown6_1, sizeof(unknown6_1), true);
+        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx->cmdstream, &unknown6_2, sizeof(unknown6_2));
+        ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
+        ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+
+	/* Viewport */
+	/* XXX: Galliumify for realsies */
+
+        struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
+        mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
+        ctx->payload_tiler.viewport = viewport_2_p;
 }
 
 /* Framebuffer descriptor */
@@ -94,6 +132,9 @@ panfrost_clear(
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 	struct mali_single_framebuffer *fbd = &ctx->fragment_fbd;
+
+	/* Remember that we've done something */
+	ctx->dirty |= PAN_DIRTY_DUMMY;
 
 	bool clear_color = buffers & PIPE_CLEAR_COLOR;
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
@@ -374,18 +415,24 @@ trans_fragment_job(struct panfrost_context *ctx)
 static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
+	ctx->dirty &= ~PAN_DIRTY_DUMMY;
+
 	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[MAX_ATTRIBUTES];
 
+		printf("emit buffers %p\n", ctx->vertex_buffers);
 		for (int i = 0; i < ctx->vertex->num_elements; ++i) {
 			struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
 			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[i];
+			printf("buf %p\n", buf);
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
 			/* XXX: How do I know how much here? */
 
 			attrs[i] = trans_attr(sizeof(float), 3, 3);
+			printf("rsrc %p\n", rsrc);
+			printf("rsrc cpu %p\n", rsrc->cpu);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
 		}
 		
@@ -424,7 +471,10 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VS) {
-		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->vs->tripipe, sizeof(struct mali_shader_meta), false) >> 4;
+		struct mali_fragment_core null_core = {0};
+		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->vs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
+		panfrost_upload_sequential(&ctx->cmdstream, &null_core, sizeof(struct mali_fragment_core));
+
 
 		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
@@ -562,7 +612,11 @@ panfrost_flush(
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
 	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
-		/* If there is still dirty state, flush it */
+		/* If there is nothing drawn, skip the frame */
+		printf("flush %d %d\n", ctx->dirty, ctx->draw_count);
+		if (!ctx->draw_count && !(ctx->dirty & PAN_DIRTY_DUMMY)) return;
+
+		/* Flush the dirty state */
 		trans_emit_for_draw(ctx);
 
 		/* Submit the frame itself */
@@ -779,6 +833,14 @@ panfrost_set_vertex_buffers(
 	size_t sz = sizeof(buffers[0]) * num_buffers;
 	ctx->vertex_buffers = malloc(sz);
 	memcpy(ctx->vertex_buffers, buffers, sz);
+	printf("buffers %p\n", ctx->vertex_buffers);
+	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
+	printf("r1 %p\n", rsrc);
+
+	printf("stride %d\n", buffers->stride);
+	printf("iub %d\n", buffers->is_user_buffer);
+	printf("off %d\n", buffers->buffer_offset);
+	printf("rrr %p\n", buffers->buffer.resource);
 }
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This
@@ -804,7 +866,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	/* TODO: Textures n stuff */
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	so->cpu = malloc(template->width0);
-	printf("Create\n");
+	printf("Create %p with cpu %p\n", so, so->cpu);
 	return so;
 }
 
@@ -849,7 +911,7 @@ panfrost_transfer_unmap(struct pipe_context *pctx,
                        struct pipe_transfer *transfer)
 {
 	printf("Unmap trans\n");
-	free(transfer);
+	//free(transfer);
 }
 
 /* Send undigested garbage to the hardware. Eventually, the hope is that this

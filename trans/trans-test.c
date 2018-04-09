@@ -66,36 +66,6 @@ void main(void)
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
     for (int i = 0; i < 60; ++i) {
-        trans_emit_vertex_payload(ctx);
-        trans_emit_tiler_payload(ctx);
-	trans_emit_vt_framebuffer(ctx);
-
-	/* Attributes / varyings */
-
-        struct mali_attr varyings[] = {
-            trans_attr(sizeof(float), 4, 3),
-            trans_attr(sizeof(float), 4, 3)
-        };
-
-        memcpy(&ctx->varyings, &varyings, sizeof(varyings));
-        ctx->varying_count = 2;
-        ctx->dirty |= PAN_DIRTY_VARYINGS;
-
-        struct mali_unknown6 unknown6_1 = {
-            .unknown0 = 0x179a2201,
-            .unknown1 = 0x17e49000,
-        };
-
-        struct mali_unknown6 unknown6_2 = {
-            .unknown0 = 0x2fda2200,
-            .unknown1 = 0x2fda2200,
-        };
-
-        mali_ptr unknown6_1_p = panfrost_upload(&ctx->cmdstream, &unknown6_1, sizeof(unknown6_1), true);
-        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx->cmdstream, &unknown6_2, sizeof(unknown6_2));
-        ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
-        ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
-
 #if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
@@ -106,11 +76,8 @@ void main(void)
         ctx->payload_vertex.uniforms = uniforms_1_p;
 #endif
 
-	/* Viewport */
-
-        struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
-        mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
-        ctx->payload_tiler.viewport = viewport_2_p;
+        union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
+        gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
 		.line_width = 5.0f,
@@ -127,9 +94,6 @@ void main(void)
 	};
 
 	gallium->draw_vbo(gallium, &info);
-
-        union pipe_color_union u = { .f = { 0.0, 0.0, 1.0, 1.0 } };
-        gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
     }
