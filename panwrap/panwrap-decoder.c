@@ -975,15 +975,16 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 	/* See the comments by the macro definitions for mathematical context
 	 * on why this is so weird */
 
-	panwrap_prop("min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(%d, %d, %d)",
-			MALI_TILE_COORD_X(s->min_tile_coord) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_Y(s->min_tile_coord) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_FLAGS(s->min_tile_coord));
+	if (MALI_TILE_COORD_FLAGS(s->max_tile_coord) || MALI_TILE_COORD_FLAGS(s->min_tile_coord))
+		panwrap_msg("Tile coordinate flag missed, replay wrong\n");
 
-	panwrap_prop("max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(%d, %d, %d)",
+	panwrap_prop("min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(%d, %d)",
+			MALI_TILE_COORD_X(s->min_tile_coord) << MALI_TILE_SHIFT,
+			MALI_TILE_COORD_Y(s->min_tile_coord) << MALI_TILE_SHIFT);
+
+	panwrap_prop("max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(%d, %d)",
 			(MALI_TILE_COORD_X(s->max_tile_coord) + 1) << MALI_TILE_SHIFT,
-			(MALI_TILE_COORD_Y(s->max_tile_coord) + 1) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_FLAGS(s->max_tile_coord));
+			(MALI_TILE_COORD_Y(s->max_tile_coord) + 1) << MALI_TILE_SHIFT);
 
 	/* If the FBD was just decoded, we can refer to it by pointer. If not,
 	 * we have to fallback on offsets. */

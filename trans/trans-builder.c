@@ -393,8 +393,8 @@ trans_fragment_job(struct panfrost_context *ctx)
 	};
 
 	struct mali_payload_fragment payload = {
-		.min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0, 0),
-		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(ctx->width, ctx->height, 0),
+		.min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(0, 0),
+		.max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(ctx->width, ctx->height),
 		.framebuffer = fbd | PANFROST_DEFAULT_FBD,
 	};
 
