@@ -908,16 +908,24 @@ trans_allocate_slab(struct panfrost_context *ctx,
 		    size_t pages,
 		    bool mapped,
 		    bool same_va,
-		    int extra_flags)
+		    int extra_flags,
+		    int commit_count,
+		    int extent)
 {
 	int flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR;
 
 	flags |= extra_flags;
 
+	if (extra_flags & MALI_MEM_PROT_GPU_EX)
+		flags &= ~MALI_MEM_PROT_GPU_WR;
+
 	if (same_va)
 		flags |= MALI_MEM_SAME_VA;
 
-	pandev_standard_allocate(ctx->fd, pages, flags, &mem->gpu);
+	if (commit_count || extent)
+		pandev_general_allocate(ctx->fd, pages, commit_count, extent, flags, &mem->gpu);
+	else
+		pandev_standard_allocate(ctx->fd, pages, flags, &mem->gpu);
 
 	if (mapped)
 		mem->cpu = mmap64(NULL, pages * 4096, 3, 1, ctx->fd, mem->gpu);
@@ -947,11 +955,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   struct mali_ioctl_set_flags set_flags_1 = {};
   pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
 
-  u64 alloc_gpu_va_12;
-  pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
-
-  uint8_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
-
   uint8_t *framebuffer = NULL;
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
@@ -974,18 +977,15 @@ trans_setup_hardware(struct panfrost_context *ctx)
   /* Store the relevant data back in the context */
   ctx->fd = fd;
 
-  ctx->shaders.stack_bottom = 0;
-  ctx->shaders.cpu = shader_12;
-  ctx->shaders.gpu = alloc_gpu_va_12;
-
   ctx->tiler_jc_list.gpu = alloc_gpu_va_21;
 
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
 
-  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0);
-  trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0);
-  trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL);
+  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
+  trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
+  trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
+  trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
 }
 
 /* New context creation, which also does hardware initialisation since I don't
