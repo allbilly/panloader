@@ -26,7 +26,7 @@
 int hack_stack_bottom = 4096; /* Don't interfere with constant offsets */
 int last_offset = 0;
 
-int
+static inline int
 pandev_allocate_offset(int *stack, size_t sz)
 {
 	/* First, align the stack bottom to something nice; it's not critical
@@ -46,7 +46,7 @@ pandev_allocate_offset(int *stack, size_t sz)
 	return ret;
 }
 
-mali_ptr
+inline mali_ptr
 pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
 {
 	int offset;
