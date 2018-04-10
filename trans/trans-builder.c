@@ -898,10 +898,6 @@ panfrost_transfer_unmap(struct pipe_context *pctx,
 	//free(transfer);
 }
 
-/* Send undigested garbage to the hardware. Eventually, the hope is that this
- * will disappear... but for now while we have hacks galore, this is an
- * entrypoint. Fills out appropriate fields in the context. */
-
 static void
 trans_allocate_slab(struct panfrost_context *ctx,
 		    struct panfrost_memory *mem,
@@ -916,6 +912,7 @@ trans_allocate_slab(struct panfrost_context *ctx,
 
 	flags |= extra_flags;
 
+	/* w+x are mutually exclusive */
 	if (extra_flags & MALI_MEM_PROT_GPU_EX)
 		flags &= ~MALI_MEM_PROT_GPU_WR;
 
