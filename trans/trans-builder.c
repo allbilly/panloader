@@ -947,9 +947,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   struct mali_ioctl_set_flags set_flags_1 = {};
   pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
 
-  u64 alloc_gpu_va_4;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
-
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
 
