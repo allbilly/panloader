@@ -652,7 +652,6 @@ panfrost_draw_vbo(
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	/* XXX: start? */
 	ctx->payload_vertex.draw_start = info->start;
 	ctx->payload_tiler.draw_start = info->start;
 
