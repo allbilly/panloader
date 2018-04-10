@@ -69,16 +69,16 @@ struct mali_single_framebuffer
 trans_emit_fbd(struct panfrost_context *ctx)
 {
     struct mali_single_framebuffer framebuffer = {
-      .flags = 0x1f,
-      .unknown2 = 0x30000000,
-      .clear_flags = 0x1000,
-      .unknown_address_0 = ctx->scratchpad.gpu,
-      .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
-      .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-      .unknown8 = 0x1000,
-      .unknown9 = 0xf0,
-      .tiler_jc_list = ctx->tiler_jc_list.gpu,
-      .unknown_address_4 = 0x10a165000,
+	    .flags = 0x1f,
+	    .unknown2 = 0x30000000,
+	    .clear_flags = 0x1000,
+	    .unknown_address_0 = ctx->scratchpad.gpu,
+	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
+	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
+	    .unknown8 = 0x1000,
+	    .unknown9 = 0xf0,
+	    .tiler_jc_list = ctx->tiler_jc_list.gpu,
+	    .unknown_address_4 = 0x10a165000,
     };
 
     /* Attach dimension information. TODO: Update unknown8 */
