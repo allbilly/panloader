@@ -36,20 +36,15 @@ void main(void)
 
 	struct pipe_box box = {};
 
-	printf("cre\n");
 	struct pipe_resource *rsrc = screen->resource_create(screen, &templ);
 
 	struct pipe_transfer *transfer;
 
-	printf("..\n");
 	memcpy(gallium->transfer_map(gallium, rsrc, 0, 0, &box, &transfer),
 		attributes_data_1_0,
 		sizeof(attributes_data_1_0));
-	printf("copied\n");
 
 	gallium->transfer_unmap(gallium, transfer);
-
-	printf("ted\n");
 
 	const struct pipe_vertex_element attr = {
 		/* TODO */

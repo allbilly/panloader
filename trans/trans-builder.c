@@ -421,18 +421,14 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[MAX_ATTRIBUTES];
 
-		printf("emit buffers %p\n", ctx->vertex_buffers);
 		for (int i = 0; i < ctx->vertex_buffer_count; ++i) {
 			//struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
 			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[i];
-			printf("buf %p\n", buf);
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
 			/* XXX: How do I know how much here? */
 
 			attrs[i] = trans_attr(sizeof(float), 4, 4);
-			printf("rsrc %p\n", rsrc);
-			printf("rsrc cpu %p\n", rsrc->cpu);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
 		}
 		
@@ -466,7 +462,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
 		ctx->payload_tiler.line_width = ctx->rasterizer->base.line_width;
 		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
-		printf("Rasterizer with %f, %d\n", ctx->payload_tiler.line_width, ctx->payload_tiler.gl_enables);
 		ctx->dirty &= ~PAN_DIRTY_RASTERIZER;
 	}
 
@@ -613,7 +608,6 @@ panfrost_flush(
 
 	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
 		/* If there is nothing drawn, skip the frame */
-		printf("flush %d %d\n", ctx->dirty, ctx->draw_count);
 		if (!ctx->draw_count && !(ctx->dirty & PAN_DIRTY_DUMMY)) return;
 
 		/* Flush the dirty state */
@@ -735,7 +729,6 @@ panfrost_create_vertex_elements_state(
 
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
-	printf("Num elements: %d\n", num_elements);
 
 	/* Create the packed hardware attribute meta now. TODO: Actually use
 	 * the values from Gallium, don't hardcode. Requires understanding the
@@ -836,14 +829,10 @@ panfrost_set_vertex_buffers(
 	ctx->vertex_buffers = malloc(sz);
 	ctx->vertex_buffer_count = num_buffers;
 	memcpy(ctx->vertex_buffers, buffers, sz);
-	printf("buffers %p\n", ctx->vertex_buffers);
-	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
-	printf("r1 %p\n", rsrc);
 
-	printf("stride %d\n", buffers->stride);
-	printf("iub %d\n", buffers->is_user_buffer);
-	printf("off %d\n", buffers->buffer_offset);
-	printf("rrr %p\n", buffers->buffer.resource);
+#if 0
+	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
+#endif
 }
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This
@@ -869,7 +858,6 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	/* TODO: Textures n stuff */
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	so->cpu = malloc(template->width0);
-	printf("Create %p with cpu %p\n", so, so->cpu);
 	return so;
 }
 
@@ -877,7 +865,6 @@ static struct pipe_resource *
 panfrost_resource_create(struct pipe_screen *screen,
 		const struct pipe_resource *templat)
 {
-	printf("non-front create\n");
 	return panfrost_resource_create_front(screen, templat, NULL);
 }
 
@@ -896,7 +883,6 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	transfer->box = *box;
 
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
-	printf("XXX map\n");
 
 	return ((uint8_t *) rsrc->cpu) + transfer->box.x;
 }
@@ -936,14 +922,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
     .minor =   6,
   };
 
-  rc = pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &get_version_0);
-  if (rc) printf("Error %d in GET_VERSION_0\n", rc);
+  pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &get_version_0);
 
   pandev_map_mtp(fd);
   
   struct mali_ioctl_set_flags set_flags_1 = {};
-  rc = pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
-  if (rc) printf("Error %d in SET_FLAGS_1\n", rc);
+  pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
 
   u64 alloc_gpu_va_4;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
@@ -970,8 +954,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
     .flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR,
   };
 
-  rc = pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
-  if (rc) printf("Error %d in MEM_IMPORT_16\n", rc);
+  pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
 
   u64 alloc_gpu_va_19;
   pandev_standard_allocate(fd, 8*64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
@@ -1013,10 +996,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
 struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 {
-	printf("att\n");
 	screen->resource_create = panfrost_resource_create;
 	screen->resource_create_front = panfrost_resource_create_front;
-	printf("att'd\n");
 
 	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
 	struct pipe_context *gallium = (struct pipe_context *) ctx;
