@@ -955,13 +955,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
   struct mali_ioctl_set_flags set_flags_1 = {};
   pandev_ioctl(ctx->fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
 
-  uint8_t *framebuffer = NULL;
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
-  posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, framebuffer_sz);
-  slowfb_init((uint8_t*) (framebuffer + 144*4), ctx->width, ctx->height);
+  posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz);
+  slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 144*4), ctx->width, ctx->height);
 
-  struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = framebuffer_sz };
+  struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz };
 
   struct mali_ioctl_mem_import framebuffer_import = {
     .phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
@@ -971,7 +970,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   pandev_ioctl(ctx->fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
 
-  ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
 
   trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
