@@ -11,7 +11,7 @@
 #include "pandev.h"
 #include "trans-builder.h"
 
-void main(void)
+int main(int argc, const char **argv)
 {
 	struct pipe_screen _screen;
 	struct pipe_screen *screen = &_screen;
@@ -58,7 +58,7 @@ void main(void)
 
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
-    for (int i = 0; i < 100; ++i) {
+    for (int i = 0; i < 2000; ++i) {
 #if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
@@ -89,5 +89,8 @@ void main(void)
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
+	usleep(1000);
     }
+
+    return 0;
 }

@@ -459,9 +459,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VS) {
-		struct mali_fragment_core null_core = {0};
 		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->vs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
-		panfrost_upload_sequential(&ctx->cmdstream, &null_core, sizeof(struct mali_fragment_core));
+		panfrost_reserve(&ctx->cmdstream, sizeof(struct mali_fragment_core));
 
 		/* Varying descriptor is tied to the vertex shader. Also the
 		 * fragment shader, I suppose, but it's generated with the
