@@ -936,9 +936,9 @@ trans_allocate_slab(struct panfrost_context *ctx,
 static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
-  int fd = pandev_raw_open();
+  ctx->fd = pandev_raw_open();
   
-  if (fd < 0) {
+  if (ctx->fd < 0) {
     printf("Error opening kernel driver\n");
     exit(0);
   }
@@ -948,12 +948,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
     .minor =   6,
   };
 
-  pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &get_version_0);
+  pandev_ioctl(ctx->fd, MALI_IOCTL_GET_VERSION, &get_version_0);
 
-  pandev_map_mtp(fd);
+  pandev_map_mtp(ctx->fd);
   
   struct mali_ioctl_set_flags set_flags_1 = {};
-  pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
+  pandev_ioctl(ctx->fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
 
   uint8_t *framebuffer = NULL;
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
@@ -969,9 +969,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
     .flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR,
   };
 
-  pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
-
-  ctx->fd = fd;
+  pandev_ioctl(ctx->fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
 
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
