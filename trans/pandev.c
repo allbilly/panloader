@@ -86,10 +86,9 @@ pandev_get_driver_version(int fd, unsigned *major, unsigned *minor)
 {
 	int rc;
 
-	/* Report old version for legacy mmap handling */
 	struct mali_ioctl_get_version args = {
-		.major = 8,
-		.minor = 2
+		.major = 10,
+		.minor = 4
 	};
 
 	/* So far this seems to be the only ioctl that uses 0x80 for dir */
@@ -263,10 +262,6 @@ pandev_open()
 		return -1;
 
 	rc = pandev_set_flags(fd);
-	if (rc)
-		return rc;
-
-	rc = pandev_dump_gpu_properties(fd);
 	if (rc)
 		return rc;
 

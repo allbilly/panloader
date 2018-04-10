@@ -936,25 +936,13 @@ trans_allocate_slab(struct panfrost_context *ctx,
 static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
-  ctx->fd = pandev_raw_open();
+  ctx->fd = pandev_open();
   
   if (ctx->fd < 0) {
     printf("Error opening kernel driver\n");
     exit(0);
   }
   
-  struct mali_ioctl_get_version get_version_0 = {
-    .major =  10,
-    .minor =   6,
-  };
-
-  pandev_ioctl(ctx->fd, MALI_IOCTL_GET_VERSION, &get_version_0);
-
-  pandev_map_mtp(ctx->fd);
-  
-  struct mali_ioctl_set_flags set_flags_1 = {};
-  pandev_ioctl(ctx->fd, MALI_IOCTL_SET_FLAGS, &set_flags_1);
-
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
   posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz);
