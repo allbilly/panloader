@@ -955,20 +955,15 @@ trans_setup_framebuffer(struct panfrost_context *ctx)
 static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
-  ctx->fd = pandev_open();
-  
-  if (ctx->fd < 0) {
-    printf("Error opening kernel driver\n");
-    exit(0);
-  }
-  
-  trans_setup_framebuffer(ctx);
+	ctx->fd = pandev_open();
 
-  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
-  trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
-  trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
-  trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
-  trans_allocate_slab(ctx, &ctx->tiler_jc_list, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
+	trans_setup_framebuffer(ctx);
+
+	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
+	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
+	trans_allocate_slab(ctx, &ctx->tiler_jc_list, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
 }
 
 /* New context creation, which also does hardware initialisation since I don't
