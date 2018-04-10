@@ -60,7 +60,7 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	/* XXX: Galliumify for realsies */
 
         trans_viewport(ctx, 0.0, 1.0, 0, 0, 400, 320);
-        ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
+	ctx->dirty |= PAN_DIRTY_VIEWPORT;
 }
 
 /* Framebuffer descriptor */
@@ -368,7 +368,7 @@ trans_set_value_job(struct panfrost_context *ctx)
 		.unknown = 0x3,
 	};
 
-	mali_ptr job_0_p = panfrost_upload(&ctx->cmdstream, &job_0, sizeof(job_0) - 0, true);
+	mali_ptr job_0_p = panfrost_upload(&ctx->cmdstream, &job_0, sizeof(job_0), true);
 	panfrost_upload_sequential(&ctx->cmdstream, &payload_0, sizeof(payload_0));
 
 	return job_0_p;
@@ -422,7 +422,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 			/* XXX: How do I know how much here? */
 
-			attrs[i] = trans_attr(sizeof(float), 4, 4);
+			attrs[i] = trans_attr(sizeof(float), 4, ctx->vertex_count);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
 		}
 		
@@ -486,6 +486,12 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				sizeof(struct mali_attr_meta) * ctx->vertex->num_elements, false);
 
 		ctx->dirty &= ~PAN_DIRTY_VERTEX;
+	}
+
+	if (ctx->dirty & PAN_DIRTY_VIEWPORT) {
+		ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
+
+		ctx->dirty &= ~PAN_DIRTY_VIEWPORT;
 	}
 }
 
@@ -660,7 +666,9 @@ panfrost_draw_vbo(
 	/* Draw mode is specified in the draw itself */
         ctx->payload_tiler.draw_mode = g2m_draw_mode(info->mode);
 
-        ctx->payload_vertex.vertex_count = MALI_POSITIVE(info->count);
+	ctx->vertex_count = info->count;
+
+        ctx->payload_vertex.vertex_count = MALI_POSITIVE(ctx->vertex_count);
         ctx->payload_tiler.vertex_count = ctx->payload_vertex.vertex_count;
 
 	if (info->index_size) {

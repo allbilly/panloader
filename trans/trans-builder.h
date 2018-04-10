@@ -37,6 +37,7 @@
 #define PAN_DIRTY_VS	     (1 << 4)
 #define PAN_DIRTY_VERTEX     (1 << 5)
 #define PAN_DIRTY_VERT_BUF   (1 << 6)
+#define PAN_DIRTY_VIEWPORT   (1 << 7)
 
 struct panfrost_context {
 	/* Gallium context */
@@ -87,6 +88,8 @@ struct panfrost_context {
 
 	/* Dirty flags are setup like any other driver */
 	int dirty;
+
+	int vertex_count;
 
 	struct mali_attr attributes[MAX_ATTRIBUTES];
 
