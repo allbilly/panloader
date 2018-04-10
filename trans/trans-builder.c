@@ -907,17 +907,22 @@ trans_allocate_slab(struct panfrost_context *ctx,
 		    struct panfrost_memory *mem,
 		    size_t pages,
 		    bool mapped,
-		    bool same_va)
+		    bool same_va,
+		    int extra_flags)
 {
-	u64 va;
+	int flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR;
 
-	pandev_standard_allocate(ctx->fd, pages, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &va);
+	flags |= extra_flags;
 
-	uint8_t *cpu = mmap64(NULL, pages * 4096, 3, 1, ctx->fd, va);
+	if (same_va)
+		flags |= MALI_MEM_SAME_VA;
+
+	pandev_standard_allocate(ctx->fd, pages, flags, &mem->gpu);
+
+	if (mapped)
+		mem->cpu = mmap64(NULL, pages * 4096, 3, 1, ctx->fd, mem->gpu);
 
 	mem->stack_bottom = 0;
-	mem->cpu = cpu;
-	mem->gpu = va;
 }
 
 static void
@@ -945,9 +950,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
   u64 alloc_gpu_va_4;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD, &alloc_gpu_va_4);
 
-  u64 alloc_gpu_va_11;
-  pandev_standard_allocate(fd, 8, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR, &alloc_gpu_va_11);
-
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
 
@@ -969,19 +971,11 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
 
-  u64 alloc_gpu_va_20;
-  pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
-
-  uint8_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
-
   u64 alloc_gpu_va_21;
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
 
   /* Store the relevant data back in the context */
   ctx->fd = fd;
-
-  ctx->scratchpad.cpu = memory_11;
-  ctx->scratchpad.gpu = alloc_gpu_va_11;
 
   ctx->shaders.stack_bottom = 0;
   ctx->shaders.cpu = shader_12;
@@ -989,12 +983,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   ctx->tiler_jc_list.gpu = alloc_gpu_va_21;
 
-  ctx->varying_mem.gpu = alloc_gpu_va_20;
-
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
 
-  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true);
+  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0);
+  trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0);
+  trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL);
 }
 
 /* New context creation, which also does hardware initialisation since I don't
