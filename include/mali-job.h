@@ -343,7 +343,9 @@ struct mali_payload_vertex_tiler {
 
 	u32 zero3;
 	u32 gl_enables; // 0x5
-	u32 zero4;
+
+	/* Offset for first vertex in buffer */
+	u32 draw_start;
 
 	u32 zero5;
 

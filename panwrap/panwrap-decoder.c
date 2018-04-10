@@ -888,6 +888,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	panwrap_prop("line_width = %ff", v->line_width);
 	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", v->vertex_count + 1);
 	panwrap_prop("unk1 = 0x%" PRIx32, v->unk1);
+	panwrap_prop("draw_start = 0x%" PRIx32, v->draw_start);
 
 	panwrap_prop("unknown_draw = 0x%" PRIx32, v->unknown_draw);
 
@@ -920,12 +921,11 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	if (h->job_type == JOB_TYPE_VERTEX && v->index_count)
 		panwrap_msg("Warning: index count set in vertex job\n");
 
-	if (v->zero0 | v->zero1 | v->zero3 | v->zero4 | v->zero5 | v->zero6) {
-		panwrap_msg("Zero tripped, replay may be wrong\n");
+	if (v->zero0 | v->zero1 | v->zero3 | v->zero5 | v->zero6) {
+		panwrap_msg("Zero tripped\n");
 		panwrap_prop("zero0 = 0x%" PRIx32, v->zero0);
 		panwrap_prop("zero1 = 0x%" PRIx32, v->zero1);
 		panwrap_prop("zero3 = 0x%" PRIx32, v->zero3);
-		panwrap_prop("zero4 = 0x%" PRIx32, v->zero4);
 		panwrap_prop("zero5 = 0x%" PRIx32, v->zero5);
 		panwrap_prop("zero6 = 0x%" PRIx32, v->zero6);
 	}
