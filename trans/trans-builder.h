@@ -93,6 +93,8 @@ struct panfrost_context {
 	struct mali_attr varyings[MAX_VARYINGS];
 	int varying_count;
 	int varying_height;
+	struct mali_unknown6 varyings_descriptor_0;
+	struct mali_unknown6 varyings_descriptor_1;
 
 	/* CSOs */
 	struct panfrost_rasterizer *rasterizer;

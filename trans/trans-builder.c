@@ -19,6 +19,17 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
+/* Descriptor is generated along with the shader compiler */
+
+static void
+trans_upload_varyings_descriptor(struct panfrost_context *ctx)
+{
+        mali_ptr unknown6_1_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings_descriptor_0, sizeof(struct mali_unknown6), true);
+        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx->cmdstream, &ctx->varyings_descriptor_1, sizeof(struct mali_unknown6));
+        ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+        ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
+}
+
 /* Reset per-frame context, called on context initialisation as well as after
  * flushing a frame */
 
@@ -40,31 +51,10 @@ trans_invalidate_frame(struct panfrost_context *ctx)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-	/* Attributes / varyings */
-
-        struct mali_attr varyings[] = {
-            trans_attr(sizeof(float), 4, 3),
-            trans_attr(sizeof(float), 4, 3)
-        };
-
-        memcpy(&ctx->varyings, &varyings, sizeof(varyings));
-        ctx->varying_count = 2;
         ctx->dirty |= PAN_DIRTY_VARYINGS;
 
-        struct mali_unknown6 unknown6_1 = {
-            .unknown0 = 0x179a2201,
-            .unknown1 = 0x17e49000,
-        };
-
-        struct mali_unknown6 unknown6_2 = {
-            .unknown0 = 0x2fda2200,
-            .unknown1 = 0x2fda2200,
-        };
-
-        mali_ptr unknown6_1_p = panfrost_upload(&ctx->cmdstream, &unknown6_1, sizeof(unknown6_1), true);
-        mali_ptr unknown6_2_p = panfrost_upload_sequential(&ctx->cmdstream, &unknown6_2, sizeof(unknown6_2));
-        ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
-        ctx->payload_vertex.unknown6 = (unknown6_1_p) | 0x0;
+	/* XXX: We wouldn't need to upload this every frame if we were clever about tracking */
+	trans_upload_varyings_descriptor(ctx);
 
 	/* Viewport */
 	/* XXX: Galliumify for realsies */
@@ -470,6 +460,11 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_vertex._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->vs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
 		panfrost_upload_sequential(&ctx->cmdstream, &null_core, sizeof(struct mali_fragment_core));
 
+		/* Varying descriptor is tied to the vertex shader. Also the
+		 * fragment shader, I suppose, but it's generated with the
+		 * vertex shader so */
+
+		trans_upload_varyings_descriptor(ctx);
 
 		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
