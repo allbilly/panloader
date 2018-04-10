@@ -11,6 +11,8 @@ is_android = cc.get_define('__ANDROID__') == '1'
 test_cc_flags = [
     '-O3',
     '-Wall',
+    '-Wno-unused-parameter',
+    '-Wno-sign-compare',
     '-Wextra',
     '-Werror-implicit-function-declaration',
     '-Werror-incompatible-pointer-types-discards-qualifiers',

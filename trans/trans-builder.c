@@ -600,31 +600,29 @@ trans_submit_frame(struct panfrost_context *ctx)
 static void
 panfrost_flush(
 		struct pipe_context *pipe,
-		struct pipe_fence_handle **fence,
+		struct pipe_fence_handle ** fence,
 		unsigned flags)
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 
-	if (1 || (flags & PIPE_FLUSH_END_OF_FRAME)) { 
-		/* If there is nothing drawn, skip the frame */
-		if (!ctx->draw_count && !(ctx->dirty & PAN_DIRTY_DUMMY)) return;
+	/* If there is nothing drawn, skip the frame */
+	if (!ctx->draw_count && !(ctx->dirty & PAN_DIRTY_DUMMY)) return;
 
-		/* Flush the dirty state */
-		trans_emit_for_draw(ctx);
+	/* Flush the dirty state */
+	trans_emit_for_draw(ctx);
 
-		/* Submit the frame itself */
-		trans_submit_frame(ctx);
+	/* Submit the frame itself */
+	trans_submit_frame(ctx);
 
-		/* Prepare for the next frame */
-		trans_invalidate_frame(ctx);
+	/* Prepare for the next frame */
+	trans_invalidate_frame(ctx);
 
-		/* Clear the kernel event buffer */
-		uint8_t kernel_events[128];
-		read(ctx->fd, kernel_events, 128);
+	/* Clear the kernel event buffer */
+	uint8_t kernel_events[128];
+	read(ctx->fd, kernel_events, 128);
 
-		/* Display the frame in our cute little window */
-		slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
-	}
+	/* Display the frame in our cute little window */
+	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
 }	
 
 #define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
@@ -768,7 +766,7 @@ panfrost_create_shader_state(
 	return so;
 }
 
-static void *
+static void
 panfrost_delete_shader_state(
 		struct pipe_context *pctx,
 		void *so)
@@ -856,7 +854,8 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	/* TODO: Textures n stuff */
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	so->cpu = malloc(template->width0);
-	return so;
+
+	return (struct pipe_resource *)so;
 }
 
 static struct pipe_resource *
@@ -885,15 +884,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	return ((uint8_t *) rsrc->cpu) + transfer->box.x;
 }
 
-static void *
-panfrost_transfer_flush_region(struct pipe_context *pctx,
-     			  struct pipe_transfer *transfer,
-     			  const struct pipe_box *box)
-{
-	printf("XXX flush?\n");
-}
-
-static void *
+static void
 panfrost_transfer_unmap(struct pipe_context *pctx,
                        struct pipe_transfer *transfer)
 {
@@ -908,7 +899,7 @@ panfrost_transfer_unmap(struct pipe_context *pctx,
 static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
-  int fd = pandev_raw_open(), rc;
+  int fd = pandev_raw_open();
   
   if (fd < 0) {
     printf("Error opening kernel driver\n");
@@ -936,13 +927,13 @@ trans_setup_hardware(struct panfrost_context *ctx)
   u64 alloc_gpu_va_12;
   pandev_general_allocate(fd, 4096, 1, 0, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_EX, &alloc_gpu_va_12);
 
-  uint32_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
+  uint8_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
 
-  uint32_t *framebuffer;
+  uint8_t *framebuffer;
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, framebuffer_sz);
-  slowfb_init((uint8_t*) (framebuffer + 144), ctx->width, ctx->height);
+  slowfb_init((uint8_t*) (framebuffer + 144*4), ctx->width, ctx->height);
 
   struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = framebuffer_sz };
 
@@ -956,12 +947,12 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   u64 alloc_gpu_va_19;
   pandev_standard_allocate(fd, 8*64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
-  uint32_t *memory_19 = mmap64(NULL, 32768*64, 3, 1, fd, alloc_gpu_va_19);
+  uint8_t *memory_19 = mmap64(NULL, 32768*64, 3, 1, fd, alloc_gpu_va_19);
 
   u64 alloc_gpu_va_20;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
 
-  uint32_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
+  uint8_t *memory_11 = mmap64(NULL, 32768, 3, 1, fd, alloc_gpu_va_11);
 
   u64 alloc_gpu_va_21;
   pandev_general_allocate(fd, 32768, 1, 128, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_GROW_ON_GPF, &alloc_gpu_va_21);
