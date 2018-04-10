@@ -73,9 +73,9 @@ trans_emit_fbd(struct panfrost_context *ctx)
       .flags = 0x1f,
       .unknown2 = 0x30000000,
       .clear_flags = 0x1000,
-      .unknown_address_0 = ctx->scratchpad.gpu + 0,
-      .unknown_address_1 = ctx->scratchpad.gpu + 24576,
-      .unknown_address_2 = ctx->scratchpad.gpu + 25088,
+      .unknown_address_0 = ctx->scratchpad.gpu,
+      .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
+      .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
       .unknown8 = 0x1000,
       .unknown9 = 0xf0,
       .tiler_jc_list = ctx->tiler_jc_list.gpu,
@@ -364,7 +364,7 @@ trans_set_value_job(struct panfrost_context *ctx)
 	};
 
 	struct mali_payload_set_value payload_0 = {
-		.out = ctx->scratchpad.gpu + 24576,
+		.out = ctx->scratchpad.gpu + 0x6000,
 		.unknown = 0x3,
 	};
 
