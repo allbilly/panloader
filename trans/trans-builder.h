@@ -103,6 +103,7 @@ struct panfrost_context {
 	struct panfrost_vertex_state *vertex;
 
 	struct pipe_vertex_buffer *vertex_buffers;
+	int vertex_buffer_count;
 };
 
 /* Corresponds to the CSO */

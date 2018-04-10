@@ -422,21 +422,21 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		struct mali_attr attrs[MAX_ATTRIBUTES];
 
 		printf("emit buffers %p\n", ctx->vertex_buffers);
-		for (int i = 0; i < ctx->vertex->num_elements; ++i) {
-			struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
+		for (int i = 0; i < ctx->vertex_buffer_count; ++i) {
+			//struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
 			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[i];
 			printf("buf %p\n", buf);
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
 			/* XXX: How do I know how much here? */
 
-			attrs[i] = trans_attr(sizeof(float), 3, 3);
+			attrs[i] = trans_attr(sizeof(float), 4, 4);
 			printf("rsrc %p\n", rsrc);
 			printf("rsrc cpu %p\n", rsrc->cpu);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
 		}
 		
-		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex->num_elements * sizeof(struct mali_attr), false);
+		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
 
 		/* Dirtied attributes implies dirtied varyings */
 		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
@@ -735,6 +735,7 @@ panfrost_create_vertex_elements_state(
 
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
+	printf("Num elements: %d\n", num_elements);
 
 	/* Create the packed hardware attribute meta now. TODO: Actually use
 	 * the values from Gallium, don't hardcode. Requires understanding the
@@ -833,6 +834,7 @@ panfrost_set_vertex_buffers(
 
 	size_t sz = sizeof(buffers[0]) * num_buffers;
 	ctx->vertex_buffers = malloc(sz);
+	ctx->vertex_buffer_count = num_buffers;
 	memcpy(ctx->vertex_buffers, buffers, sz);
 	printf("buffers %p\n", ctx->vertex_buffers);
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
