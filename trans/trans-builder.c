@@ -520,8 +520,10 @@ trans_queue_draw(struct panfrost_context *ctx)
 static void
 trans_link_job_pair(mali_ptr first, mali_ptr next)
 {
-	/* XXX: This only works on 32-bit TODO */
-	JOB_DESC(first)->next_job_32 = (u32) (uintptr_t) next;
+	if (JOB_DESC(first)->job_descriptor_size)
+		JOB_DESC(first)->next_job_64 = (u64) (uintptr_t) next;
+	else
+		JOB_DESC(first)->next_job_32 = (u32) (uintptr_t) next;
 }
 
 static void
