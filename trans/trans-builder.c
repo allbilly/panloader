@@ -168,7 +168,7 @@ panfrost_clear(
 
 	/* Set flags based on what has been cleared */
 	/* XXX: What do these flags mean? */
-	int clear_flags = 0x00101100;
+	int clear_flags = 0x101100;
 
 	if (clear_color && clear_depth && clear_stencil) {
 		/* On a tiler like this, it's fastest to clear all three buffers at once */
