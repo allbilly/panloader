@@ -903,6 +903,22 @@ panfrost_transfer_unmap(struct pipe_context *pctx,
  * entrypoint. Fills out appropriate fields in the context. */
 
 static void
+trans_allocate_slab(struct panfrost_context *ctx,
+		    struct panfrost_memory *mem,
+		    size_t pages,
+		    bool mapped,
+		    bool same_va)
+{
+	u64 alloc_gpu_va_19;
+	pandev_standard_allocate(ctx->fd, 8*64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
+	uint8_t *memory_19 = mmap64(NULL, 32768*64, 3, 1, ctx->fd, alloc_gpu_va_19);
+
+	ctx->cmdstream.stack_bottom = 0;
+	ctx->cmdstream.cpu = memory_19;
+	ctx->cmdstream.gpu = alloc_gpu_va_19;
+}
+
+static void
 trans_setup_hardware(struct panfrost_context *ctx)
 {
   int fd = pandev_raw_open();
@@ -951,10 +967,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   pandev_ioctl(fd, MALI_IOCTL_MEM_IMPORT, &framebuffer_import);
 
-  u64 alloc_gpu_va_19;
-  pandev_standard_allocate(fd, 8*64, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_SAME_VA, &alloc_gpu_va_19);
-  uint8_t *memory_19 = mmap64(NULL, 32768*64, 3, 1, fd, alloc_gpu_va_19);
-
   u64 alloc_gpu_va_20;
   pandev_standard_allocate(fd, 32, MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR | MALI_MEM_COHERENT_LOCAL | MALI_MEM_SAME_VA, &alloc_gpu_va_20);
 
@@ -965,10 +977,6 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   /* Store the relevant data back in the context */
   ctx->fd = fd;
-
-  ctx->cmdstream.stack_bottom = 0;
-  ctx->cmdstream.cpu = memory_19;
-  ctx->cmdstream.gpu = alloc_gpu_va_19;
 
   ctx->scratchpad.cpu = memory_11;
   ctx->scratchpad.gpu = alloc_gpu_va_11;
@@ -983,6 +991,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   ctx->framebuffer.cpu = framebuffer;
   ctx->framebuffer.gpu = framebuffer_import.gpu_va;
+
+  trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true);
 }
 
 /* New context creation, which also does hardware initialisation since I don't
