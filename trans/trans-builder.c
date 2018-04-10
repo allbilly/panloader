@@ -59,9 +59,8 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	/* Viewport */
 	/* XXX: Galliumify for realsies */
 
-        struct mali_viewport viewport_2 = trans_viewport(0.0, 1.0, 0, 0, 400, 320);
-        mali_ptr viewport_2_p = panfrost_upload(&ctx->cmdstream, &viewport_2, sizeof(viewport_2), false);
-        ctx->payload_tiler.viewport = viewport_2_p;
+        trans_viewport(ctx, 0.0, 1.0, 0, 0, 400, 320);
+        ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
 }
 
 /* Framebuffer descriptor */
@@ -185,8 +184,9 @@ panfrost_clear(
 	fbd->clear_flags = clear_flags;
 }
 
-struct mali_viewport
-trans_viewport(float depth_range_n,
+void
+trans_viewport(struct panfrost_context *ctx,
+		float depth_range_n,
 		float depth_range_f,
 		int viewport_x0, int viewport_y0,
 		int viewport_x1, int viewport_y1)
@@ -206,7 +206,7 @@ trans_viewport(float depth_range_n,
 		.viewport1 = { MALI_POSITIVE(viewport_x1), MALI_POSITIVE(viewport_y1) },
 	};
 
-	return ret;
+	memcpy(&ctx->viewport, &ret, sizeof(ret));
 }
 
 /* Shared descriptor for attributes as well as varyings, which can be
@@ -929,7 +929,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
   uint8_t *shader_12 = mmap64(NULL, 4096, 3, 1, fd, alloc_gpu_va_12);
 
-  uint8_t *framebuffer;
+  uint8_t *framebuffer = NULL;
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, framebuffer_sz);

@@ -96,6 +96,8 @@ struct panfrost_context {
 	struct mali_unknown6 varyings_descriptor_0;
 	struct mali_unknown6 varyings_descriptor_1;
 
+	struct mali_viewport viewport;
+
 	/* CSOs */
 	struct panfrost_rasterizer *rasterizer;
 
@@ -161,8 +163,9 @@ trans_emit_vt_framebuffer(struct panfrost_context *ctx);
 
 struct mali_single_framebuffer trans_emit_fbd(struct panfrost_context *ctx);
 
-struct mali_viewport
-trans_viewport(float depth_range_n, float depth_range_f,
+void
+trans_viewport(struct panfrost_context *ctx,
+		float depth_range_n, float depth_range_f,
 		int viewport_x0, int viewport_y0,
 		int viewport_x1, int viewport_y1);
 
