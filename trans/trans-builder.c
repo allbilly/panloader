@@ -733,7 +733,7 @@ panfrost_create_vertex_elements_state(
 	for (int i = 0; i < num_elements; ++i) {
 		so->hw[i].index = i;
 		so->hw[i].type = 7;
-		so->hw[i].nr_components = MALI_POSITIVE(3);
+		so->hw[i].nr_components = MALI_POSITIVE(4);
                 so->hw[i].not_normalised = 1;
 		so->hw[i].is_int_signed = 0;
                 so->hw[i].unknown1 = 0x2a22;
