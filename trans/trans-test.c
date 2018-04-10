@@ -58,7 +58,7 @@ int main(int argc, const char **argv)
 
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
-    for (int i = 0; i < 2000; ++i) {
+    for (int i = 0; i < 130; ++i) {
 #if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
@@ -73,7 +73,7 @@ int main(int argc, const char **argv)
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
-		.line_width = 1.0f,
+		.line_width = i,
 		.front_ccw = false
 	};
 
@@ -89,7 +89,6 @@ int main(int argc, const char **argv)
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
-	usleep(1000);
     }
 
     return 0;
