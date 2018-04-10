@@ -26,7 +26,6 @@
 #define PANFROST_DEFAULT_FBD (MALI_SFBD)
 
 #define MAX_DRAW_CALLS 4096
-#define MAX_ATTRIBUTES 4096
 #define MAX_VARYINGS   4096
 
 #define PAN_DIRTY_DUMMY	     (1 << 0) 
@@ -91,7 +90,7 @@ struct panfrost_context {
 
 	int vertex_count;
 
-	struct mali_attr attributes[MAX_ATTRIBUTES];
+	struct mali_attr attributes[PIPE_MAX_ATTRIBS];
 
 	struct mali_attr varyings[MAX_VARYINGS];
 	int varying_count;

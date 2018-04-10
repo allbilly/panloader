@@ -58,7 +58,7 @@ void main(void)
 
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
-    for (int i = 0; i < 120; ++i) {
+    for (int i = 0; i < 100; ++i) {
 #if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,

@@ -413,7 +413,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
 		/* TODO: Only update the dirtied buffers */
-		struct mali_attr attrs[MAX_ATTRIBUTES];
+		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
 
 		for (int i = 0; i < ctx->vertex_buffer_count; ++i) {
 			//struct pipe_vertex_element *pipe = &ctx->vertex->pipe[i];
@@ -627,7 +627,7 @@ panfrost_flush(
 	read(ctx->fd, kernel_events, 128);
 
 	/* Display the frame in our cute little window */
-	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+	//slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
 }	
 
 #define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
@@ -940,7 +940,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
   size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
   posix_memalign((void **) &framebuffer, CACHE_LINE_SIZE, framebuffer_sz);
-  slowfb_init((uint8_t*) (framebuffer + 144*4), ctx->width, ctx->height);
+  //slowfb_init((uint8_t*) (framebuffer + 144*4), ctx->width, ctx->height);
 
   struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) framebuffer, .length = framebuffer_sz };
 
