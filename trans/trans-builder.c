@@ -257,8 +257,7 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
 	struct mali_payload_vertex_tiler payload_1 = {
 		.unk1 = 0x28000000,
-		.unknown_draw = 0x1803800,
-		.gl_enables = 0x105
+		.unknown_draw = 0x1803800
 	};
 
 	memcpy(&ctx->payload_tiler, &payload_1, sizeof(payload_1));
