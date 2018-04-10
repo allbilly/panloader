@@ -160,8 +160,8 @@ panfrost_clear(
 	}
 
 	if (clear_stencil) {
-		fbd->depth_buffer = ctx->depth_stencil_buffer;
-		fbd->depth_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
+		fbd->stencil_buffer = ctx->depth_stencil_buffer;
+		fbd->stencil_buffer_enable = MALI_DEPTH_STENCIL_ENABLE;
 
 		fbd->clear_stencil = stencil;
 	}
