@@ -595,7 +595,12 @@ struct mali_single_framebuffer {
 
 	u32 zero3[8];
 
-	mali_ptr unknown_address_5;
+	/* Points to the end of the framebuffer. Compute as "framebuffer
+	 * pointer + width * (height + 1) * pixel_size", where pixel_size = 4
+	 * (for ARGB). No idea what's up with that off-by-one */
+
+	mali_ptr framebuffer_end;
+
 	u64 unknown10;
 
 	/* Depth and stencil buffers are interleaved, it appears, as they are

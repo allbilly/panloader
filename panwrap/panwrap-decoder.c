@@ -265,20 +265,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
-	{
-		/* No idea where the weird negative alignment requirements come
-		 * from */
-
-		int mask = s->unknown_address_5 & 0xFFF;
-
-		int offset = mask ? 0x1000 - mask : 0;
-
-		char *a = pointer_as_memory_reference(s->unknown_address_5 + offset);
-		//panwrap_prop("unknown_address_5 = %s - %d", a, offset);
-		free(a);
-	}
-
-	MEMORY_PROP(s, unknown_address_5);
+	MEMORY_PROP(s, framebuffer_end);
 
 	panwrap_prop("unknown10 = 0x%" PRIx64, s->unknown10);
 

@@ -98,8 +98,12 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
+	/* It's unclear what function the off-by-one serves here, unless I just
+	 * botched the calculation */
+
+        fb.framebuffer_end = ctx->framebuffer.gpu + ctx->width * (ctx->height + 1) * 4;
+
         fb.unknown2 = 0xb84e0281;
-        fb.unknown_address_5 = ctx->framebuffer.gpu + ctx->width * (ctx->height + 1) * 4;
         fb.unknown10 = 0xfffff9c0;
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
