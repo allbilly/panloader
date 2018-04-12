@@ -40,12 +40,7 @@ int main(int argc, const char **argv)
 	struct pipe_resource *rsrc = screen->resource_create(screen, &templ);
 
 	struct pipe_transfer *transfer;
-
-	memcpy(gallium->transfer_map(gallium, rsrc, 0, 0, &box, &transfer),
-		attributes_data_1_0,
-		sizeof(attributes_data_1_0));
-
-	gallium->transfer_unmap(gallium, transfer);
+	uint8_t *attrib_trans = gallium->transfer_map(gallium, rsrc, 0, 0, &box, &transfer);
 
 	const struct pipe_vertex_element attr = {
 		/* TODO */
@@ -59,7 +54,7 @@ int main(int argc, const char **argv)
 
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
-    for (int i = 0; i < 130; ++i) {
+    for (int i = 0; i < 60; ++i) {
 #if 0
         float uniforms_1[] = {
             200.000000f, 160.000000f, 0.500000f, 0.000000f,
@@ -70,7 +65,13 @@ int main(int argc, const char **argv)
         ctx->payload_vertex.uniforms = uniforms_1_p;
 #endif
 
-        union pipe_color_union u = { .f = { 1.0, 0.0, 0.0, 1.0 } };
+	attributes_data_1_0[0] -= 0.005f;
+
+	memcpy(attrib_trans,
+		attributes_data_1_0,
+		sizeof(attributes_data_1_0));
+
+        union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
@@ -91,6 +92,8 @@ int main(int argc, const char **argv)
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
     }
+
+    gallium->transfer_unmap(gallium, transfer);
 
     return 0;
 }
