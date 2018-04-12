@@ -25,10 +25,10 @@ int main(int argc, const char **argv)
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 
 	float attributes_data_1_0[] = {
-            0.500000f, 0.500000f, 0.000000f, 1.0f,
-            0.500000f, -0.500000f, 0.000000f, 1.0f,
-            -0.50000f, -0.500000f, 0.000000f, 1.0f,
             -0.50000f, 0.500000f, 0.000000f, 1.0f,
+            0.500000f, 0.500000f, 0.000000f, 1.0f,
+            -0.50000f, -0.500000f, 0.000000f, 1.0f,
+            0.500000f, -0.500000f, 0.000000f, 1.0f,
         };
 
 	struct pipe_resource templ = {
@@ -84,7 +84,7 @@ int main(int argc, const char **argv)
 	const struct pipe_draw_info info = {
 		.start = 0,
 		.count = 4,
-		.mode = PIPE_PRIM_LINE_STRIP
+		.mode = PIPE_PRIM_TRIANGLE_STRIP
 	};
 
 	gallium->draw_vbo(gallium, &info);

@@ -442,9 +442,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			
 			int size = ctx->varyings[i].stride * ctx->vertex_count;
 			ctx->varyings[i].size = size;
-			printf("Sz %d\n", size);
 
-			/* Apparently has to be 64-byte aligned? */
+			/* Varyings appear to need 64-byte alignment */
 			size += 64 - size & 63; 
 
 			if (i + 1 != ctx->varying_count)
