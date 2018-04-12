@@ -112,19 +112,16 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
      * arbitrary */
 
     if (type == JOB_TYPE_VERTEX) {
-        struct mali_attr varyings[] = {
-            trans_attr(sizeof(float), 4, 0),
-            trans_attr(sizeof(float), 4, 0)
-        };
+	    ctx->varyings_stride[0] = 4 * sizeof(float);
+	    ctx->varyings_stride[1] = 4 * sizeof(float);
+	    
+	    ctx->varying_count = 2;
 
-        memcpy(&ctx->varyings, &varyings, sizeof(varyings));
-        ctx->varying_count = 2;
+	    ctx->varyings_descriptor_0.unknown0 = 0x179a2201;
+	    ctx->varyings_descriptor_0.unknown1 = 0x17e49000;
 
-	ctx->varyings_descriptor_0.unknown0 = 0x179a2201;
-	ctx->varyings_descriptor_0.unknown1 = 0x17e49000;
-
-	ctx->varyings_descriptor_1.unknown0 = 0x2fda2200;
-	ctx->varyings_descriptor_1.unknown1 = 0x2fda2200;
+	    ctx->varyings_descriptor_1.unknown0 = 0x2fda2200;
+	    ctx->varyings_descriptor_1.unknown1 = 0x2fda2200;
 
     }
 }

@@ -435,11 +435,14 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
+		struct mali_attr varyings[PIPE_MAX_ATTRIBS];
+
 		for (int i = 0; i < ctx->varying_count; ++i) {
-			ctx->varyings[i].elements = (ctx->varying_mem.gpu + ctx->varying_height) | 1;
-			
-			int size = ctx->varyings[i].stride * ctx->vertex_count;
-			ctx->varyings[i].size = size;
+			int size = ctx->varyings_stride[i] * ctx->vertex_count;
+
+			varyings[i].elements = (ctx->varying_mem.gpu + ctx->varying_height) | 1;
+			varyings[i].size = size;
+			varyings[i].stride = ctx->varyings_stride[i];
 
 			/* Varyings appear to need 64-byte alignment */
 			size += 64 - size & 63; 
@@ -448,7 +451,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				ctx->varying_height += size;
 		}
 
-		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &ctx->varyings, ctx->varying_count * sizeof(struct mali_attr), false);
+		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &varyings, ctx->varying_count * sizeof(struct mali_attr), false);
 		ctx->payload_vertex.varyings = varyings_p;
 		ctx->payload_tiler.varyings = varyings_p;
 		ctx->payload_tiler.varyings_end = ctx->varying_mem.gpu + ctx->varying_height;

@@ -92,7 +92,7 @@ struct panfrost_context {
 
 	struct mali_attr attributes[PIPE_MAX_ATTRIBS];
 
-	struct mali_attr varyings[MAX_VARYINGS];
+	int varyings_stride[MAX_VARYINGS];
 	int varying_count;
 	int varying_height;
 	struct mali_unknown6 varyings_descriptor_0;
