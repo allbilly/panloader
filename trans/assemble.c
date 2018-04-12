@@ -113,8 +113,8 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 
     if (type == JOB_TYPE_VERTEX) {
         struct mali_attr varyings[] = {
-            trans_attr(sizeof(float), 4, 3),
-            trans_attr(sizeof(float), 4, 3)
+            trans_attr(sizeof(float), 4, 0),
+            trans_attr(sizeof(float), 4, 0)
         };
 
         memcpy(&ctx->varyings, &varyings, sizeof(varyings));

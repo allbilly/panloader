@@ -25,9 +25,10 @@ int main(int argc, const char **argv)
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 
 	float attributes_data_1_0[] = {
-            0.000000f, 0.500000f, 0.000000f, 1.0f,
+            0.500000f, 0.500000f, 0.000000f, 1.0f,
             0.500000f, -0.500000f, 0.000000f, 1.0f,
             -0.50000f, -0.500000f, 0.000000f, 1.0f,
+            -0.50000f, 0.500000f, 0.000000f, 1.0f,
         };
 
 	struct pipe_resource templ = {
@@ -73,7 +74,7 @@ int main(int argc, const char **argv)
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
-		.line_width = i,
+		.line_width = 1.0f,
 		.front_ccw = false
 	};
 
@@ -82,8 +83,8 @@ int main(int argc, const char **argv)
 
 	const struct pipe_draw_info info = {
 		.start = 0,
-		.count = 3,
-		.mode = PIPE_PRIM_LINE_LOOP
+		.count = 4,
+		.mode = PIPE_PRIM_LINE_STRIP
 	};
 
 	gallium->draw_vbo(gallium, &info);
