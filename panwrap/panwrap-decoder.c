@@ -478,7 +478,7 @@ panwrap_replay_attribute_meta(int job_no, const struct mali_payload_vertex_tiler
 	int count = 0;
 
 	struct mali_attr_meta *attr_meta;
-	mali_ptr p = varying ? v->unknown6 : v->attribute_meta;
+	mali_ptr p = varying ? (v->unknown6 & ~0xF) : v->attribute_meta;
 
 	struct panwrap_mapped_memory *attr_mem = panwrap_find_mapped_gpu_mem_containing(p);
 
@@ -755,6 +755,8 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_log("};\n");
 
 			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
+
+			panwrap_replay_attribute_meta(job_no, v, true);
 		}
 	}
 

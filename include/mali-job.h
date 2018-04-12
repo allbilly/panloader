@@ -281,6 +281,7 @@ struct mali_attr_meta {
 	 * 3: byte
 	 * 4: short
 	 * 5: int
+	 * 6: used for float gl_Position varying?
 	 * 7: half, float, packed
 	 */
 
