@@ -454,7 +454,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &varyings, ctx->varying_count * sizeof(struct mali_attr), false);
 		ctx->payload_vertex.varyings = varyings_p;
 		ctx->payload_tiler.varyings = varyings_p;
-		ctx->payload_tiler.varyings_end = ctx->varying_mem.gpu + ctx->varying_height;
+		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + ctx->varying_height;
 
 		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
