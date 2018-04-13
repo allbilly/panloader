@@ -87,9 +87,18 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 void
 panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type)
 {
-    void *dst = pandev_shader_compile(NULL, src, type);
-    meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
-    free(dst);
+	uint8_t* dst;
+
+	if (src) {
+		last_shader_size = 1024;
+		dst = malloc(last_shader_size);
+		pandev_shader_assemble(dst, src, type);
+	} else {
+		dst = pandev_shader_compile(dst, NULL, type);
+	}
+
+	meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
+	free(dst);
 
     /* TODO: From compiler */
 
