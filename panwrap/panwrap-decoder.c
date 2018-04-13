@@ -356,6 +356,8 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 			/* TODO: Attributes are not necessarily float32 vectors in general;
 			 * decoding like this without snarfing types from the shader is unsafe all things considered */
 
+			panwrap_msg("i: %d\n", i);
+			panwrap_msg("attr: %llx\n", raw_elements);
 			float *buffer = panwrap_fetch_gpu_mem(mem, raw_elements, attr[i].size);
 
 			vertex_count = attr[i].size / attr[i].stride;

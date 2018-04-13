@@ -94,6 +94,7 @@ int main(int argc, const char **argv)
     }
 
     gallium->transfer_unmap(gallium, transfer);
+    sleep(1);
 
     return 0;
 }

@@ -817,9 +817,14 @@ panfrost_bind_vs_state(
 	ctx->vs = hwcso;
 
 	if (!ctx->vs->compiled) {
-		printf("Comp\n");
 		char src[] = R"(
-ld_attr_32 r1, 0, 0x1E1E
+ld_attr_32 r0, 0, 0x1E1E
+
+vmul.fmov r27, r24, r0
+
+st_vary_32 r1, 2, 0x1E9E
+
+vmul.fmov r1, r24, r0
 
 vmul.fmul r3, r1, r26
 fconstants 200, 120, 0.5, 0
@@ -828,8 +833,9 @@ vadd.fadd r27, r26, r3
 fconstants 200, 120, 0.5, 1
 
 st_vary_32 r1, 0, 0x1E9E
+
 		)";
-		printf("%s\n", src);
+
 		panfrost_shader_compile(ctx, &ctx->vs->tripipe, src, JOB_TYPE_VERTEX);
 		ctx->vs->compiled = true;
 	}
