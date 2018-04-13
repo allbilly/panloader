@@ -349,11 +349,13 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 		size_t vertex_count;
 		size_t component_count;
 
-		if (!varying) {
+		/* gl_VertexID and gl_InstanceID do not have elements to
+		 * decode; we would crash if we tried */
+
+		if (!varying && i < MALI_SPECIAL_ATTRIBUTE_BASE) {
 			/* TODO: Attributes are not necessarily float32 vectors in general;
 			 * decoding like this without snarfing types from the shader is unsafe all things considered */
 
-			return;
 			float *buffer = panwrap_fetch_gpu_mem(mem, raw_elements, attr[i].size);
 
 			vertex_count = attr[i].size / attr[i].stride;

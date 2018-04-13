@@ -263,6 +263,11 @@ struct mali_payload_set_value {
 	u64 unknown;
 } __attribute__((packed));
 
+/* Special attributes have a fixed index */
+#define MALI_SPECIAL_ATTRIBUTE_BASE 16
+#define MALI_VERTEX_ID   (MALI_SPECIAL_ATTRIBUTE_BASE + 0)
+#define MALI_INSTANCE_ID (MALI_SPECIAL_ATTRIBUTE_BASE + 1)
+
 struct mali_attr {
 	mali_ptr elements;
 	u32 stride;
