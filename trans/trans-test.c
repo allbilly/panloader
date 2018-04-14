@@ -55,15 +55,12 @@ int main(int argc, const char **argv)
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
     for (int i = 0; i < 60; ++i) {
-#if 0
         float uniforms_1[] = {
-            200.000000f, 160.000000f, 0.500000f, 0.000000f,
-            200.000000f, 160.000000f, 0.500000f, 0.000000f,
+		0.8, 0.2, 0.2, 1.0
         };
 
         mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
         ctx->payload_vertex.uniforms = uniforms_1_p;
-#endif
 
 	attributes_data_1_0[0] -= 0.005f;
 
