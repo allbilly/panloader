@@ -70,15 +70,9 @@ int main(int argc, const char **argv)
 	
 	gallium->set_constant_buffer(gallium, PIPE_SHADER_VERTEX, 0, &consts);
 
-    for (int i = 0; i < 60; ++i) {
-	attributes_data_1_0[0] -= 0.005f;
-
 	memcpy(attrib_trans,
 		attributes_data_1_0,
 		sizeof(attributes_data_1_0));
-
-        union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
-        gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	const struct pipe_rasterizer_state state = {
 		.line_width = 1.0f,
@@ -88,15 +82,30 @@ int main(int argc, const char **argv)
 	gallium->bind_rasterizer_state(gallium,
 			gallium->create_rasterizer_state(gallium, &state));
 
+
+
+    for (int i = 0; i < 60; ++i) {
+	    /* 
+	attributes_data_1_0[0] -= 0.005f;
+
+	memcpy(attrib_trans,
+		attributes_data_1_0,
+		sizeof(attributes_data_1_0));
+		*/
+
+        union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
+        gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
+
 	const struct pipe_draw_info info = {
 		.start = 0,
-		.count = 4,
+		.count = 3,
 		.mode = PIPE_PRIM_TRIANGLE_STRIP
 	};
 
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
+	sleep(1);
     }
 
     gallium->transfer_unmap(gallium, transfer);

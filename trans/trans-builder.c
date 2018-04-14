@@ -51,7 +51,7 @@ trans_invalidate_frame(struct panfrost_context *ctx)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-        ctx->dirty |= PAN_DIRTY_VARYINGS;
+        ctx->dirty |= PAN_DIRTY_VARYINGS | PAN_DIRTY_RASTERIZER;
 
 	/* XXX: We wouldn't need to upload this every frame if we were clever about tracking */
 	trans_upload_varyings_descriptor(ctx);
@@ -456,7 +456,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			/* Varyings appear to need 64-byte alignment */
 			size += 64 - (size & 63);
 
-			if (i + 1 != ctx->varying_count)
+			if ((i + 1) != ctx->varying_count)
 				ctx->varying_height += size;
 		}
 
