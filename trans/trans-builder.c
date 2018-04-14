@@ -61,6 +61,11 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 
         trans_viewport(ctx, 0.0, 1.0, 0, 0, 400, 320);
 	ctx->dirty |= PAN_DIRTY_VIEWPORT;
+
+	/* Uniforms are all discarded with the above stack discard */
+
+	for (int i = 0; i <= PIPE_SHADER_FRAGMENT; ++i)
+		ctx->constant_buffer[i].dirty = true;
 }
 
 /* Framebuffer descriptor */
@@ -498,6 +503,30 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 		ctx->dirty &= ~PAN_DIRTY_VIEWPORT;
 	}
+
+	for (int i = 0; i < PIPE_SHADER_TYPES; ++i) {
+		struct panfrost_constant_buffer *buf = &ctx->constant_buffer[i];
+
+		if (buf->dirty) {
+			mali_ptr address = panfrost_upload(&ctx->cmdstream, buf->buffer, buf->size, false);
+			
+			switch (i) {
+				case PIPE_SHADER_VERTEX:
+					ctx->payload_vertex.uniforms = address;
+					break;
+
+				case PIPE_SHADER_FRAGMENT:
+					ctx->payload_tiler.uniforms = address;
+					break;
+
+				default:
+					printf("Unknown shader stage %d in uniform upload\n", i);
+					break;
+			}
+
+			buf->dirty = 0;
+		}
+	}
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */
@@ -853,8 +882,11 @@ panfrost_set_constant_buffer(
 		enum pipe_shader_type shader, uint index,
 		const struct pipe_constant_buffer *buf)
 {
+	struct panfrost_context *ctx = panfrost_context(pctx);
 	size_t sz = buf->buffer_size;
-	printf("Constant buffer set... %d %d\n", index, sz);
+
+	/* Multiple constant buffers not yet supported */
+	assert(index == 0);
 
 	void *cpu;
 
@@ -871,7 +903,19 @@ panfrost_set_constant_buffer(
 		return;
 	}
 
-	printf("Val %f..\n", ((float *) cpu)[0]);
+	/* Copy the constant buffer into the driver context and adjust dirty
+	 * flags as necessary */
+
+	struct panfrost_constant_buffer *pbuf = &ctx->constant_buffer[shader];
+
+	pbuf->dirty = true;
+	pbuf->size = sz;
+
+	if (pbuf->buffer)
+		free(pbuf->buffer);
+
+	pbuf->buffer = malloc(sz);
+	memcpy(pbuf->buffer, cpu, sz);
 }
 
 
@@ -1013,6 +1057,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	screen->resource_create_front = panfrost_resource_create_front;
 
 	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
+	memset(ctx, 0, sizeof(*ctx));
 	struct pipe_context *gallium = (struct pipe_context *) ctx;
 
 	gallium->transfer_map = panfrost_transfer_map;

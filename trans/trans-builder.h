@@ -38,6 +38,12 @@
 #define PAN_DIRTY_VERT_BUF   (1 << 6)
 #define PAN_DIRTY_VIEWPORT   (1 << 7)
 
+struct panfrost_constant_buffer {
+	bool dirty;
+	size_t size;
+	void *buffer;
+};
+
 struct panfrost_context {
 	/* Gallium context */
 	struct pipe_context base;
@@ -99,6 +105,10 @@ struct panfrost_context {
 	struct mali_unknown6 varyings_descriptor_1;
 
 	struct mali_viewport viewport;
+
+	/* TODO: Multiple uniform buffers (index =/= 0), finer updates? */
+
+	struct panfrost_constant_buffer constant_buffer[PIPE_SHADER_TYPES];
 
 	/* CSOs */
 	struct panfrost_rasterizer *rasterizer;

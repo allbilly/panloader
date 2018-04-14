@@ -55,7 +55,7 @@ int main(int argc, const char **argv)
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
         float uniforms[] = {
-		1.0, 0.2, 0.2, 1.0
+		0.8, 0.2, 0.2, 1.0
         };
 	templ.width0 = sizeof(uniforms);
 
@@ -71,13 +71,6 @@ int main(int argc, const char **argv)
 	gallium->set_constant_buffer(gallium, PIPE_SHADER_VERTEX, 0, &consts);
 
     for (int i = 0; i < 60; ++i) {
-        float uniforms_1[] = {
-		0.8, 0.2, 0.2, 1.0
-        };
-
-        mali_ptr uniforms_1_p = panfrost_upload(&ctx->cmdstream, &uniforms_1, sizeof(uniforms_1), false);
-        ctx->payload_vertex.uniforms = uniforms_1_p;
-
 	attributes_data_1_0[0] -= 0.005f;
 
 	memcpy(attrib_trans,
