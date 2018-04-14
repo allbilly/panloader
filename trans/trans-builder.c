@@ -846,6 +846,23 @@ panfrost_set_vertex_buffers(
 #endif
 }
 
+
+static void
+panfrost_set_constant_buffer(
+		struct pipe_context *pctx,
+		enum pipe_shader_type shader, uint index,
+		const struct pipe_constant_buffer *buf)
+{
+	size_t sz = buf->buffer_size;
+	printf("Constant buffer set... %d %d\n", index, sz);
+
+	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer);
+	printf("Rsrc %p\n", rsrc);
+	printf("CPU %p\n", rsrc->cpu);
+	printf("Val %f..\n", ((float *) rsrc->cpu)[0]);
+}
+
+
 /* TODO: Proper resource tracking depends on, well, proper resources. This
  * section will be woefully incomplete until we can sort out a proper DRM
  * driver. */
@@ -994,6 +1011,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->draw_vbo = panfrost_draw_vbo;
 
 	gallium->set_vertex_buffers = panfrost_set_vertex_buffers;
+	gallium->set_constant_buffer = panfrost_set_constant_buffer;
 
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;

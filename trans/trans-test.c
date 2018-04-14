@@ -54,6 +54,22 @@ int main(int argc, const char **argv)
 
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
+        float uniforms[] = {
+		1.0, 0.2, 0.2, 1.0
+        };
+	templ.width0 = sizeof(uniforms);
+
+	struct pipe_transfer *transfer2;
+	struct pipe_resource *cbuf = screen->resource_create(screen, &templ);
+	memcpy(gallium->transfer_map(gallium, cbuf, 0, 0, &box, &transfer2), uniforms, sizeof(uniforms));
+
+	struct pipe_constant_buffer consts = {
+		.buffer = cbuf,
+		.buffer_size = sizeof(uniforms)
+	};
+	
+	gallium->set_constant_buffer(gallium, PIPE_SHADER_VERTEX, 0, &consts);
+
     for (int i = 0; i < 60; ++i) {
         float uniforms_1[] = {
 		0.8, 0.2, 0.2, 1.0
