@@ -55,7 +55,10 @@ int main(int argc, const char **argv)
 	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
 
         float uniforms[] = {
-		0.8, 0.2, 0.2, 1.0
+		0.8, 0.0, 0.4, 1.0,
+		0.2, 0.9, 0.6, 1.0,
+		0.1, 0.1, 0.2, 1.0,
+		0.3, 0.7, 0.1, 1.0,
         };
 	templ.width0 = sizeof(uniforms);
 

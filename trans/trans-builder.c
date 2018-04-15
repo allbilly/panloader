@@ -51,7 +51,10 @@ trans_invalidate_frame(struct panfrost_context *ctx)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-        ctx->dirty |= PAN_DIRTY_VARYINGS | PAN_DIRTY_RASTERIZER;
+        ctx->dirty |= PAN_DIRTY_VARYINGS;
+
+	if (ctx->rasterizer)
+		ctx->dirty |= PAN_DIRTY_RASTERIZER;
 
 	/* XXX: We wouldn't need to upload this every frame if we were clever about tracking */
 	trans_upload_varyings_descriptor(ctx);
@@ -653,9 +656,6 @@ panfrost_flush(
 
 	/* If there is nothing drawn, skip the frame */
 	if (!ctx->draw_count && !(ctx->dirty & PAN_DIRTY_DUMMY)) return;
-
-	/* Flush the dirty state */
-	trans_emit_for_draw(ctx);
 
 	/* Submit the frame itself */
 	trans_submit_frame(ctx);
