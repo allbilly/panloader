@@ -94,7 +94,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 		dst = malloc(last_shader_size);
 		pandev_shader_assemble(dst, src, type);
 	} else {
-		dst = pandev_shader_compile(dst, NULL, type);
+		dst = pandev_shader_compile(NULL, NULL, type);
 	}
 
 	meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
@@ -110,7 +110,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
     } else {
 	    meta->attribute_count = 0;
 	    meta->varying_count = 2;
-	    meta->uniform_count = 0;
+	    meta->uniform_count = 1;
 	    meta->unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200; /* XXX: WTF is this?! */
     }
 
