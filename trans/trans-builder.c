@@ -278,8 +278,6 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 void
 trans_emit_vt_framebuffer(struct panfrost_context *ctx)
 {
-	/* Why is this needed exactly? :P */
-
 	struct mali_single_framebuffer framebuffer_1 = trans_emit_fbd(ctx);
 	mali_ptr framebuffer_1_p = panfrost_upload(&ctx->cmdstream, &framebuffer_1, sizeof(framebuffer_1), false);
 	ctx->payload_vertex.framebuffer = framebuffer_1_p;
@@ -289,33 +287,33 @@ trans_emit_vt_framebuffer(struct panfrost_context *ctx)
 void
 trans_default_shader_backend(struct panfrost_context *ctx)
 {
-    struct mali_fragment_core shader = {
-      .alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
-      .unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
-      .unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
-      .stencil_front = {
-        .ref = 0,
-        .mask = 0xFF,
-        .func = MALI_FUNC_ALWAYS,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .stencil_back = {
-        .ref = 0,
-        .mask = 0xFF,
-        .func = MALI_FUNC_ALWAYS,
-        .sfail = MALI_STENCIL_KEEP,
-        .dpfail = MALI_STENCIL_KEEP,
-        .dppass = MALI_STENCIL_KEEP,
-      },
-      .unknown2_7 = 0x0,
-      .unknown2_8 = 0x0,
-      .blend_equation = {
-        .unknown = 0x122122,
-        .color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
-      },
-    };
+	struct mali_fragment_core shader = {
+		.alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
+		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
+		.unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
+		.stencil_front = {
+			.ref = 0,
+			.mask = 0xFF,
+			.func = MALI_FUNC_ALWAYS,
+			.sfail = MALI_STENCIL_KEEP,
+			.dpfail = MALI_STENCIL_KEEP,
+			.dppass = MALI_STENCIL_KEEP,
+		},
+		.stencil_back = {
+			.ref = 0,
+			.mask = 0xFF,
+			.func = MALI_FUNC_ALWAYS,
+			.sfail = MALI_STENCIL_KEEP,
+			.dpfail = MALI_STENCIL_KEEP,
+			.dppass = MALI_STENCIL_KEEP,
+		},
+		.unknown2_7 = 0x0,
+		.unknown2_8 = 0x0,
+		.blend_equation = {
+			.unknown = 0x122122,
+			.color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
+		},
+	};
 
     memcpy(&ctx->fragment_shader_core, &shader, sizeof(shader));
 }
