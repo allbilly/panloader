@@ -388,7 +388,7 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 			part.clip_modifier = MALI_BLEND_MOD_SOURCE_ONE;
 
 	} else if (src_factor == dst_factor) {
-		part.dominant = MALI_BLEND_DOM_SOURCE; /* Arbitrary choice */
+		part.dominant = MALI_BLEND_DOM_DESTINATION; /* Arbitrary choice, but align with the blob until we understand more */
 		part.nondominant_mode = MALI_BLEND_NON_MIRROR;
 	} else {
 		printf("Failed to find dominant factor?\n");
