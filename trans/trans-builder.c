@@ -285,6 +285,67 @@ trans_emit_vt_framebuffer(struct panfrost_context *ctx)
 }
 
 static bool
+trans_make_dominant_factor(unsigned src_factor, enum mali_dominant_factor *factor, bool *invert)
+{
+	switch (src_factor) {
+		case PIPE_BLENDFACTOR_SRC_COLOR: 
+		case PIPE_BLENDFACTOR_INV_SRC_COLOR: 
+			*factor = MALI_DOMINANT_SRC_COLOR;
+			break;
+
+		case PIPE_BLENDFACTOR_SRC_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_SRC_ALPHA: 
+			*factor = MALI_DOMINANT_SRC_ALPHA;
+			break;
+
+		case PIPE_BLENDFACTOR_DST_COLOR: 
+		case PIPE_BLENDFACTOR_INV_DST_COLOR: 
+			*factor = MALI_DOMINANT_DST_COLOR;
+			break;
+
+		case PIPE_BLENDFACTOR_DST_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_DST_ALPHA: 
+			*factor = MALI_DOMINANT_DST_ALPHA;
+			break;
+
+		case PIPE_BLENDFACTOR_ONE: 
+		case PIPE_BLENDFACTOR_ZERO: 
+			*factor = MALI_DOMINANT_ZERO;
+			break;
+
+		case PIPE_BLENDFACTOR_SRC_ALPHA_SATURATE: 
+		case PIPE_BLENDFACTOR_CONST_COLOR: 
+		case PIPE_BLENDFACTOR_CONST_ALPHA: 
+		case PIPE_BLENDFACTOR_SRC1_COLOR: 
+		case PIPE_BLENDFACTOR_SRC1_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_CONST_COLOR: 
+		case PIPE_BLENDFACTOR_INV_CONST_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_SRC1_COLOR: 
+		case PIPE_BLENDFACTOR_INV_SRC1_ALPHA: 
+		default:
+			/* Fancy blend modes not supported */
+			return false;
+	}
+
+	/* Set invert flags */
+
+	switch (src_factor) {
+		case PIPE_BLENDFACTOR_ONE:
+		case PIPE_BLENDFACTOR_INV_SRC_COLOR: 
+		case PIPE_BLENDFACTOR_INV_SRC_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_DST_ALPHA: 
+		case PIPE_BLENDFACTOR_INV_DST_COLOR: 
+		case PIPE_BLENDFACTOR_INV_SRC1_COLOR: 
+		case PIPE_BLENDFACTOR_INV_SRC1_ALPHA: 
+			*invert = true;
+		default:
+			break;
+	}
+	
+	return true;
+}
+
+static bool
 trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_factor, unsigned *out)
 {
 	struct mali_blend_mode part = { 0 };
@@ -299,6 +360,13 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 		part.negate_source = true;
 	else
 		return false;
+
+	bool invert_dominant;
+	enum mali_dominant_factor dominant_factor;
+
+	if (!trans_make_dominant_factor(src_factor, &dominant_factor, &invert_dominant))
+		return false;
+
 
 	/* Write out mode */
 	memcpy(out, &part, sizeof(part));
@@ -315,7 +383,8 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 static bool
 trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend_equation *out)
 {
-	unsigned rgb_mode, alpha_mode;
+	unsigned rgb_mode = 0;
+	unsigned alpha_mode = 0;
 
 	printf("Hi\n");
 
@@ -323,7 +392,6 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 		blend->rgb_func, blend->rgb_src_factor, blend->rgb_dst_factor,
 		&rgb_mode))
 			return false;
-printf("A\n");	
 
 	if (!trans_make_fixed_blend_part(
 		blend->alpha_func, blend->alpha_src_factor, blend->alpha_dst_factor,
