@@ -471,10 +471,7 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 			.dpfail = MALI_STENCIL_KEEP,
 			.dppass = MALI_STENCIL_KEEP,
 		},
-		.unknown2_7 = 0x0,
-		.unknown2_8 = 0x0,
 	};
-
 
 	struct pipe_rt_blend_state default_blend = {
 		.rgb_func = PIPE_BLEND_ADD,
