@@ -155,7 +155,7 @@ struct mali_stencil_test {
 
 enum mali_nondominant_mode {
 	MALI_BLEND_NON_MIRROR = 0,
-	MALI_BLEND_NDM_ZERO = 1
+	MALI_BLEND_NON_ZERO = 1
 };
 
 enum mali_dominant_blend {
