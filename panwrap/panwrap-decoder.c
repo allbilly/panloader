@@ -454,13 +454,14 @@ panwrap_replay_blend_equation(const u32 *raw)
 {
 	const struct mali_blend_equation *blend = (struct mali_blend_equation *) raw;
 
-	if (blend->zero)
-		panwrap_msg("Blend zero tripped: %X\n", blend->zero);
+	if (blend->zero1 || blend->padding)
+		panwrap_msg("Blend zero tripped: %X, %X\n", blend->zero1, blend->padding);
 
 	panwrap_log(".blend_equation = {\n");
 	panwrap_indent++;
 
-	panwrap_prop("unknown = 0x%X", blend->unknown);
+	panwrap_prop("rgb_mode = 0x%X", blend->rgb_mode);
+	panwrap_prop("alpha_mode = 0x%X", blend->alpha_mode);
 
 	panwrap_log(".color_mask = ");
 	panwrap_log_decoded_flags(mask_flag_info, blend->color_mask);

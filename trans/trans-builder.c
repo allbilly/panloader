@@ -310,7 +310,8 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 		.unknown2_7 = 0x0,
 		.unknown2_8 = 0x0,
 		.blend_equation = {
-			.unknown = 0x122122,
+			.rgb_mode = 0x122,
+			.alpha_mode = 0x122,
 			.color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
 		},
 	};
