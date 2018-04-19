@@ -442,7 +442,7 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 	out->rgb_mode = rgb_mode;
 	out->alpha_mode = alpha_mode;
 
-	/* Gallium and Mali represent colour masks identically. XXX: Is this future proof? */
+	/* Gallium and Mali represent colour masks identically. XXX: Static assert for future proof */
 	out->color_mask = blend->colormask;
 
 	return true;
