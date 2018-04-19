@@ -367,6 +367,11 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 	if (!trans_make_dominant_factor(src_factor, &dominant_factor, &invert_dominant))
 		return false;
 
+	part.dominant_factor = dominant_factor;
+	part.complement_dominant = invert_dominant;
+
+	printf("Dominant factor %d (%d)\n", dominant_factor, invert_dominant);
+
 
 	/* Write out mode */
 	memcpy(out, &part, sizeof(part));
