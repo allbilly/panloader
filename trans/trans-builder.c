@@ -381,7 +381,6 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 			part.clip_modifier = MALI_BLEND_MOD_DEST_ONE;
 	} else if (is_edge_blendfactor(src_factor)) {
 		part.dominant = MALI_BLEND_DOM_DESTINATION;
-		printf("Dominant destination\n");
 		part.nondominant_mode = MALI_BLEND_NON_ZERO;
 
 		if (src_factor == PIPE_BLENDFACTOR_ONE)
@@ -406,15 +405,11 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 	bool invert_dominant = false;
 	enum mali_dominant_factor dominant_factor;
 
-	printf("in_dom %d\n", in_dominant_factor);
-
 	if (!trans_make_dominant_factor(in_dominant_factor, &dominant_factor, &invert_dominant))
 		return false;
 
 	part.dominant_factor = dominant_factor;
 	part.complement_dominant = invert_dominant;
-
-	printf("Dominant factor %d (%d)\n", dominant_factor, invert_dominant);
 
 	/* Write out mode */
 	memcpy(out, &part, sizeof(part));
@@ -434,8 +429,6 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 	unsigned rgb_mode = 0;
 	unsigned alpha_mode = 0;
 
-	printf("Hi\n");
-
 	if (!trans_make_fixed_blend_part(
 		blend->rgb_func, blend->rgb_src_factor, blend->rgb_dst_factor,
 		&rgb_mode))
@@ -446,10 +439,7 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 		&alpha_mode))
 			return false;
 
-	printf("RGB: 0x%X\n", rgb_mode);
-	printf("Alpha: 0x%X\n", alpha_mode);
-
-	out->rgb_mode = /* rgb_mode */ 0x122;
+	out->rgb_mode = rgb_mode;
 	out->alpha_mode = alpha_mode;
 
 	/* Gallium and Mali represent colour masks identically. XXX: Is this future proof? */
@@ -483,11 +473,6 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 		},
 		.unknown2_7 = 0x0,
 		.unknown2_8 = 0x0,
-		.blend_equation = {
-			.rgb_mode = 0x122,
-			.alpha_mode = 0x122,
-			.color_mask = MALI_MASK_R | MALI_MASK_G | MALI_MASK_B | MALI_MASK_A,
-		},
 	};
 
 
@@ -505,6 +490,7 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 
 	if (!trans_make_fixed_blend_mode(&default_blend, &shader.blend_equation))
 		printf("ERROR: Default shader backend must not trigger blend shader\n");
+
     memcpy(&ctx->fragment_shader_core, &shader, sizeof(shader));
 }
 
