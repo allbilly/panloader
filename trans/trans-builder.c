@@ -373,19 +373,20 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 	 * matter; we just mirror. If they're different non-edge-cases, you
 	 * need a blend shader (don't do that). */
 	
-	if (is_edge_blendfactor(src_factor)) {
+	if (is_edge_blendfactor(dst_factor)) {
+		part.dominant = MALI_BLEND_DOM_SOURCE;
+		part.nondominant_mode = MALI_BLEND_NON_ZERO;
+
+		if (dst_factor == PIPE_BLENDFACTOR_ONE)
+			part.clip_modifier = MALI_BLEND_MOD_DEST_ONE;
+	} else if (is_edge_blendfactor(src_factor)) {
 		part.dominant = MALI_BLEND_DOM_DESTINATION;
 		printf("Dominant destination\n");
 		part.nondominant_mode = MALI_BLEND_NON_ZERO;
 
 		if (src_factor == PIPE_BLENDFACTOR_ONE)
 			part.clip_modifier = MALI_BLEND_MOD_SOURCE_ONE;
-	} else if (is_edge_blendfactor(dst_factor)) {
-		part.dominant = MALI_BLEND_DOM_SOURCE;
-		part.nondominant_mode = MALI_BLEND_NON_ZERO;
 
-		if (dst_factor == PIPE_BLENDFACTOR_ONE)
-			part.clip_modifier = MALI_BLEND_MOD_DEST_ONE;
 	} else if (src_factor == dst_factor) {
 		part.dominant = MALI_BLEND_DOM_SOURCE; /* Arbitrary choice */
 		part.nondominant_mode = MALI_BLEND_NON_MIRROR;
@@ -394,11 +395,17 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 		return false;
 	}
 
+	unsigned in_dominant_factor =
+		part.dominant == MALI_BLEND_DOM_SOURCE ? src_factor : dst_factor;
+
+	if (part.clip_modifier == MALI_BLEND_MOD_NORMAL && in_dominant_factor == PIPE_BLENDFACTOR_ONE) {
+		part.clip_modifier = part.dominant == MALI_BLEND_DOM_SOURCE ? MALI_BLEND_MOD_SOURCE_ONE : MALI_BLEND_MOD_DEST_ONE;
+		in_dominant_factor = PIPE_BLENDFACTOR_ZERO;
+	}
+
 	bool invert_dominant = false;
 	enum mali_dominant_factor dominant_factor;
 
-	unsigned in_dominant_factor =
-		part.dominant == MALI_BLEND_DOM_SOURCE ? src_factor : dst_factor;
 	printf("in_dom %d\n", in_dominant_factor);
 
 	if (!trans_make_dominant_factor(in_dominant_factor, &dominant_factor, &invert_dominant))
