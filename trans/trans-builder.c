@@ -744,6 +744,12 @@ panfrost_create_rasterizer_state(
 	so->tiler_gl_enables |= MALI_GL_FRONT_FACE(
 			cso->front_ccw ? MALI_GL_CCW : MALI_GL_CW);
 
+	if (cso->cull_face & PIPE_FACE_FRONT)
+		so->tiler_gl_enables |= MALI_GL_CULL_FACE_FRONT;
+
+	if (cso->cull_face & PIPE_FACE_BACK)
+		so->tiler_gl_enables |= MALI_GL_CULL_FACE_BACK;
+
 	return so;
 }
 
