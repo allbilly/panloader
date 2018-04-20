@@ -458,7 +458,7 @@ panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_v
 {
 	char base[128];
 	char *prefix = varying ? "varying" : "attribute";
-	snprintf(base, sizeof(base), "%s_meta", prefix, job_no); /* XXX */
+	snprintf(base, sizeof(base), "%s_meta", prefix); 
 
 	panwrap_log("struct mali_attr_meta %s_%d[] = {\n", base, job_no);
 	panwrap_indent++;
