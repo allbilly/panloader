@@ -97,16 +97,12 @@ int main(int argc, const char **argv)
 	gallium->bind_rasterizer_state(gallium,
 			gallium->create_rasterizer_state(gallium, &state));
 
-
-
-    for (int i = 0; i < 60; ++i) {
-	    /* 
+    for (int i = 0; i < 600; ++i) {
 	attributes_data_1_0[0] -= 0.005f;
 
 	memcpy(attrib_trans,
 		attributes_data_1_0,
 		sizeof(attributes_data_1_0));
-		*/
 
         union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
@@ -120,11 +116,9 @@ int main(int argc, const char **argv)
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
-	break;
     }
 
     gallium->transfer_unmap(gallium, transfer);
-    sleep(1);
 
     return 0;
 }
