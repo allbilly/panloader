@@ -684,8 +684,8 @@ struct mali_single_framebuffer {
 	u64 unknown_address_1; /* Pointing towards... a zero buffer? */
 	u64 unknown_address_2;
 
-	/* Determined by symmetry with the replay soft job, documented in the kernel */
-	u64 tiler_jc_list;
+	/* See mali_kbase_replay.c */
+	u64 tiler_heap_free;
 
 	u64 unknown_address_4;
 

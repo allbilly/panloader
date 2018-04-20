@@ -85,9 +85,9 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
 	    .unknown8 = 0x1000,
 	    .unknown9 = 0xf0,
-	    .tiler_jc_list = ctx->tiler_jc_list.gpu,
+	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    //.unknown_address_4 = 0x10a165000,
-	    .unknown_address_4 = ctx->tiler_jc_list.gpu | 0x8000000, /* WTF?! */
+	    .unknown_address_4 = ctx->tiler_heap.gpu | 0x8000000, /* WTF?! */
     };
 
     /* Attach dimension information. TODO: Update unknown8 */
@@ -1240,7 +1240,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 	trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
-	trans_allocate_slab(ctx, &ctx->tiler_jc_list, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
+	trans_allocate_slab(ctx, &ctx->tiler_heap, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
 }
 
 /* New context creation, which also does hardware initialisation since I don't
