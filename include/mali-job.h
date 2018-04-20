@@ -451,12 +451,12 @@ enum mali_channel {
 	MALI_CHANNEL_RESERVED_1 = 7,
 };
 
-/* Used with wrapping. Incomplete (there's a fourth mode in ES 3.2; also, this
- * is a 4-bit field...) */
+/* Used with wrapping. Incomplete (this is a 4-bit field...) */
 
 enum mali_wrap_mode {
 	MALI_WRAP_REPEAT = 0x8,
 	MALI_WRAP_CLAMP_TO_EDGE = 0x9,
+	MALI_WRAP_CLAMP_TO_BORDER = 0xB,
 	MALI_WRAP_MIRRORED_REPEAT = 0xC
 };
 

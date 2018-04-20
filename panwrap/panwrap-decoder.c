@@ -205,6 +205,7 @@ static char *panwrap_wrap_mode_name(enum mali_wrap_mode op)
 	switch(op) {
 	DEFINE_CASE(REPEAT);
 	DEFINE_CASE(CLAMP_TO_EDGE);
+	DEFINE_CASE(CLAMP_TO_BORDER);
 	DEFINE_CASE(MIRRORED_REPEAT);
 	default: return "MALI_WRAP_REPEAT /* XXX: Unknown wrap mode, check dump */";
 	}
