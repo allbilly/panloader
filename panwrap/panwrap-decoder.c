@@ -300,8 +300,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("unknown9 = 0x%" PRIx32, s->unknown9);
 
 	MEMORY_PROP(s, tiler_heap_free);
-
-	MEMORY_PROP(s, unknown_address_4);
+	MEMORY_PROP(s, tiler_heap_end);
 
 	panwrap_indent--;
 	panwrap_log("};\n");

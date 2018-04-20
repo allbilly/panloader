@@ -686,8 +686,7 @@ struct mali_single_framebuffer {
 
 	/* See mali_kbase_replay.c */
 	u64 tiler_heap_free;
-
-	u64 unknown_address_4;
+	u64 tiler_heap_end;
 
 	/* More below this, maybe */
 } __attribute__((packed));
