@@ -115,6 +115,7 @@ int main(int argc, const char **argv)
 	gallium->draw_vbo(gallium, &info);
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
+	sleep(1);
     }
 
     gallium->transfer_unmap(gallium, transfer);

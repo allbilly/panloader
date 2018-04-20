@@ -563,7 +563,6 @@ static void emit_atoms(void *ptr) {
 	int job_no = job_count++;
 
 	int job_numbers[256] = { 0 };
-	//assert(args->nr_atoms < 256); /* XXX */
 
 	for (int i = 0; i < args->nr_atoms; i++) {
 		const struct mali_jd_atom_v2 *a = &atoms[i];
@@ -586,7 +585,7 @@ static void emit_atoms(void *ptr) {
 			panwrap_indent++;
 
 			for (int j = 0; j < a->nr_ext_res; j++) {
-				/* Substitute in our framebuffer (TODO: what about other kinds of extres?) */
+				/* Substitute in our framebuffer */
 				panwrap_log("framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,\n");
 			}
 

@@ -582,16 +582,10 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log_decoded_flags(u3_flag_info, unknown2_3);
 		panwrap_log_cont(",\n");
 
+		panwrap_prop("stencil_mask_front = 0x%02X", f->stencil_mask_front);
+		panwrap_prop("stencil_mask_back = 0x%02X", f->stencil_mask_back);
+
 		panwrap_log(".unknown2_4 = ");
-
-		/* TODO: Make less ugly */
-
-		panwrap_log_cont("MALI_STENCIL_MASK_FRONT(0x%02X) | MALI_STENCIL_MASK_BACK(0x%02X) | ",
-				MALI_GET_STENCIL_MASK_FRONT(unknown2_4),
-				MALI_GET_STENCIL_MASK_BACK(unknown2_4));
-
-		unknown2_4 &= ~MALI_STENCIL_MASK_MASK;
-
 		panwrap_log_decoded_flags(u4_flag_info, unknown2_4);
 		panwrap_log_cont(",\n");
 

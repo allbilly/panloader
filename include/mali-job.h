@@ -102,24 +102,15 @@ enum mali_alt_func {
 #define MALI_DEPTH_TEST		(1 << 11)
 
 /* Next flags to unknown2_4 */
-#define MALI_STENCIL_TEST      	(1 << 16)
+#define MALI_STENCIL_TEST      	(1 << 0)
 
 /* What?! */
-#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 17)
+#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 1)
 
-#define MALI_NO_DITHER		(1 << 25)
-#define MALI_DEPTH_RANGE_A	(1 << 28)
-#define MALI_DEPTH_RANGE_B	(1 << 29)
-#define MALI_NO_MSAA		(1 << 30)
-
-/* glStencilMask state plonked onto unknown2_4, a bit like glDepthFunc plonked
- * onto unknown2_3 */
-
-#define MALI_STENCIL_MASK_FRONT(f) 	(f << 0)
-#define MALI_STENCIL_MASK_BACK(f)  	(f << 8)
-#define MALI_GET_STENCIL_MASK_FRONT(f) 	(f & 0xFF)
-#define MALI_GET_STENCIL_MASK_BACK(f)  	((f >> 8) & 0xFF)
-#define MALI_STENCIL_MASK_MASK     	0xFFFF
+#define MALI_NO_DITHER		(1 << 9)
+#define MALI_DEPTH_RANGE_A	(1 << 12)
+#define MALI_DEPTH_RANGE_B	(1 << 13)
+#define MALI_NO_MSAA		(1 << 14)
 
 /* Stencil test state is all encoded in a single u32, just with a lot of
  * enums... */
@@ -255,7 +246,9 @@ struct mali_fragment_core {
 	u16 alpha_coverage;
 	u16 unknown2_3;
 
-	u32 unknown2_4;
+	u8 stencil_mask_front;
+	u8 stencil_mask_back;
+	u16 unknown2_4;
 
 	struct mali_stencil_test stencil_front;
 	struct mali_stencil_test stencil_back;

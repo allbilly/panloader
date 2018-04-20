@@ -454,7 +454,9 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 	struct mali_fragment_core shader = {
 		.alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
 		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
-		.unknown2_4 = MALI_STENCIL_MASK_FRONT(0xFF) | MALI_STENCIL_MASK_BACK(0xFF) | MALI_NO_MSAA | 0x4f00000,
+		.stencil_mask_front = 0xFF,
+		.stencil_mask_back = 0xFF,
+		.unknown2_4 = MALI_NO_MSAA | 0x4f0,
 		.stencil_front = {
 			.ref = 0,
 			.mask = 0xFF,
