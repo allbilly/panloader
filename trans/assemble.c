@@ -92,7 +92,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 	if (src) {
 		last_shader_size = 1024;
 		dst = malloc(last_shader_size);
-		pandev_shader_assemble(dst, src, type);
+		pandev_shader_assemble((uint32_t *) dst, src, type);
 	} else {
 		dst = pandev_shader_compile(NULL, NULL, type);
 	}

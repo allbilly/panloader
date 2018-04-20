@@ -17,8 +17,6 @@ int main(int argc, const char **argv)
 	struct pipe_screen *screen = &_screen;
 	struct pipe_context *gallium = panfrost_create_context(screen, NULL, 0);
 
-	struct panfrost_context *ctx = (struct panfrost_context *) gallium;
-
 	struct pipe_shader_state vs_cso, fs_cso;
 
 	gallium->bind_fs_state(gallium, gallium->create_fs_state(gallium, &fs_cso));

@@ -119,7 +119,6 @@ ioctl_get_info(unsigned long int request)
 
 static int mali_fd = 0;
 static long context_id = 0;
-static char debugfs_ctx_path[PATH_MAX] = {0};
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
@@ -193,20 +192,6 @@ static const struct panwrap_flag_info jd_req_flag_info[] = {
 	FLAG_INFO(EVENT_NEVER),
 	FLAG_INFO(SKIP_CACHE_START),
 	FLAG_INFO(SKIP_CACHE_END),
-	{}
-};
-#undef FLAG_INFO
-
-#define FLAG_INFO(flag) { flag, #flag }
-static const struct panwrap_flag_info external_resources_access_flag_info[] = {
-	FLAG_INFO(MALI_EXT_RES_ACCESS_SHARED),
-	FLAG_INFO(MALI_EXT_RES_ACCESS_EXCLUSIVE),
-	{}
-};
-
-static const struct panwrap_flag_info mali_jd_dep_type_flag_info[] = {
-	FLAG_INFO(MALI_JD_DEP_TYPE_DATA),
-	FLAG_INFO(MALI_JD_DEP_TYPE_ORDER),
 	{}
 };
 #undef FLAG_INFO
@@ -563,8 +548,6 @@ static int stream_count = 0;
 static inline void
 ioctl_decode_pre_stream_create(unsigned long int request, void *ptr)
 {
-	const struct mali_ioctl_stream_create *args = ptr;
-
 	/* Stream name is not semantic as far as I know, but the blob allocates
 	 * them nondeterministically. Patch over this here for repro. */
 
@@ -979,7 +962,6 @@ int ioctl(int fd, int request, ...)
 	const char *name;
 	char *lname;
 	int number;
-	union mali_ioctl_header *header;
 	PROLOG(ioctl);
 	int ioc_size = _IOC_SIZE(request);
 	int ret;
@@ -1001,7 +983,6 @@ int ioctl(int fd, int request, ...)
 	LOCK();
 	msleep(log_delay);
 	name = ioctl_get_info(request)->name ?: "???";
-	header = ptr;
 
 	bool ignore = false;
 
@@ -1135,12 +1116,12 @@ int ioctl(int fd, int request, ...)
 		panwrap_log_flush();
 		getchar();
 	}
-out:
+
 	UNLOCK();
 	return ret;
 }
 
-static void inline *panwrap_mmap_wrap(mmap_func *func,
+static inline void *panwrap_mmap_wrap(mmap_func *func,
 				      void *addr, size_t length, int prot,
 				      int flags, int fd, loff_t offset)
 {

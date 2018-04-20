@@ -50,7 +50,7 @@ struct panwrap_mapped_memory {
 #define DISABLE_CPU_CACHING 1
 
 #define TOUCH_MEMSET(mem, addr, sz, offset) \
-	memset(mem->touched + ((addr - mem->gpu_va) / sizeof(uint32_t)), 1, (sz - offset) / sizeof(uint32_t)); \
+	memset(mem->touched + (((addr) - mem->gpu_va) / sizeof(uint32_t)), 1, ((sz) - (offset)) / sizeof(uint32_t)); \
 	panwrap_log("\n");
 
 #define TOUCH_LEN(mem, addr, sz, ename, number, dyn) \

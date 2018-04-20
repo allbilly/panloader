@@ -211,18 +211,6 @@ static char *panwrap_wrap_mode_name(enum mali_wrap_mode op)
 }
 #undef DEFINE_CASE
 
-
-
-static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
-{
-	panwrap_log(".%s = { ", name);
-	panwrap_indent++;
-	for (int i = 0; i < c; ++i)
-		panwrap_log_cont("0x%" PRIx32 ", ", lst[i]);
-	panwrap_indent--;
-	panwrap_log_cont("},\n");
-}
-
 static inline char *panwrap_decode_fbd_type(enum mali_fbd_type type)
 {
 	if (type == MALI_SFBD)      return "SFBD";
@@ -231,7 +219,7 @@ static inline char *panwrap_decode_fbd_type(enum mali_fbd_type type)
 }
 
 static bool
-panwrap_deduplicate(struct panwrap_mapped_memory *mem, uint64_t gpu_va, const char *name, int number)
+panwrap_deduplicate(const struct panwrap_mapped_memory *mem, uint64_t gpu_va, const char *name, int number)
 {
 	if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) {
 		/* XXX: Is this correct? */
@@ -396,9 +384,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 		panwrap_log("{\n");
 		panwrap_indent++;
 
-		int flags = attr[i].elements & 3;
-		panwrap_prop("elements = (%s_%d_p) | %d", base, i, attr[i].elements & 3);
-
+		panwrap_prop("elements = (%s_%d_p) | %d", base, i, (int) (attr[i].elements & 3));
 		panwrap_prop("stride = 0x%" PRIx32, attr[i].stride);
 		panwrap_prop("size = 0x%" PRIx32, attr[i].size);
 		panwrap_indent--;
@@ -425,10 +411,8 @@ panwrap_replay_shader_address(const char *name, mali_ptr ptr)
 }
 
 static void
-panwrap_replay_stencil(const char *name, const u32 *raw)
+panwrap_replay_stencil(const char *name, const struct mali_stencil_test *stencil)
 {
-	const struct mali_stencil_test *stencil = (struct mali_stencil_test *) raw;
-
 	const char *func = panwrap_func_name(stencil->func);
 	const char *sfail = panwrap_stencil_op_name(stencil->sfail);
 	const char *dpfail = panwrap_stencil_op_name(stencil->dpfail);
@@ -450,10 +434,8 @@ panwrap_replay_stencil(const char *name, const u32 *raw)
 }
 
 static void
-panwrap_replay_blend_equation(const u32 *raw)
+panwrap_replay_blend_equation(const struct mali_blend_equation *blend)
 {
-	const struct mali_blend_equation *blend = (struct mali_blend_equation *) raw;
-
 	if (blend->zero1 || blend->padding)
 		panwrap_msg("Blend zero tripped: %X, %X\n", blend->zero1, blend->padding);
 
@@ -476,7 +458,7 @@ panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_v
 {
 	char base[128];
 	char *prefix = varying ? "varying" : "attribute";
-	snprintf(base, sizeof(base), "%s_meta", prefix, job_no);
+	snprintf(base, sizeof(base), "%s_meta", prefix, job_no); /* XXX */
 
 	panwrap_log("struct mali_attr_meta %s_%d[] = {\n", base, job_no);
 	panwrap_indent++;
@@ -528,7 +510,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	/* TODO: Isn't this an -M-FBD? What's the difference? */
 	panwrap_replay_sfbd((u64) (uintptr_t) v->framebuffer, job_no);
 
-	int varying_count, attribute_count, uniform_count;
+	int varying_count = 0, attribute_count = 0, uniform_count = 0;
 
 	if (shader_meta_ptr) {
 		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(shader_meta_ptr);
@@ -1028,7 +1010,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 {
 	struct mali_job_descriptor_header *h;
 
-	int start_number;
+	int start_number = 0;
 
 	bool first = true;
 	bool last_size;
