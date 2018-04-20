@@ -87,7 +87,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown9 = 0xf0,
 	    .tiler_jc_list = ctx->tiler_jc_list.gpu,
 	    //.unknown_address_4 = 0x10a165000,
-	    .unknown_address_4 = 0x10c000000, /* WTF? */
+	    .unknown_address_4 = ctx->tiler_jc_list.gpu | 0x8000000, /* WTF?! */
     };
 
     /* Attach dimension information. TODO: Update unknown8 */

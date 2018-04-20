@@ -121,7 +121,7 @@ int main(int argc, const char **argv)
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
 	sleep(1);
-	break;
+//	break;
     }
 
     gallium->transfer_unmap(gallium, transfer);
