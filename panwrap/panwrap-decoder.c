@@ -237,7 +237,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	const struct mali_single_framebuffer *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
 
 	/* FBDs are frequently duplicated, so watch for this */
-	if (panwrap_deduplicate(mem, gpu_va, "framebuffer", job_no)) return;
+	//if (panwrap_deduplicate(mem, gpu_va, "framebuffer", job_no)) return;
 
 	panwrap_log("struct mali_single_framebuffer framebuffer_%d = {\n", job_no);
 	panwrap_indent++;

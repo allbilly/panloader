@@ -510,6 +510,10 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
       .job_index = draw_job_index + (is_tiler ? 1 : 0),
     };
 
+    /* XXX: What is this? */
+    if (is_tiler)
+	    job_1.unknown_flags = 1;
+
     /* Only tiler jobs have dependencies which are known at this point */
 
     if (is_tiler) {
@@ -834,6 +838,7 @@ panfrost_flush(
 
 	/* Prepare for the next frame */
 	trans_invalidate_frame(ctx);
+	sleep(1);
 
 	/* Clear the kernel event buffer */
 	uint8_t kernel_events[128];
