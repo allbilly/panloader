@@ -826,12 +826,18 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 			panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
 
-			if (s->zero) {
+			if (s->zero || s->zero2) {
 				panwrap_msg("Zero tripped\n");
-				panwrap_prop("zero = 0x%X\n", s->zero);
+				panwrap_prop("zero = 0x%X, 0x%X\n", s->zero, s->zero2);
 			}
 
-			panwrap_prop("unknown2 = %d\n", s->unknown2);
+			panwrap_prop("unknown2 = %d", s->unknown2);
+
+			panwrap_prop("border_color = { %f, %f, %f, %f }",
+					s->border_color[0],
+					s->border_color[1],
+					s->border_color[2],
+					s->border_color[3]);
 
 			panwrap_indent--;
 			panwrap_log("};\n");

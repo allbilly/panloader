@@ -522,6 +522,9 @@ struct mali_sampler_descriptor {
 	unsigned unknown2 : 1;
 
 	unsigned zero : 16;
+
+	uint32_t zero2;
+	float border_color[4];
 } __attribute__((packed));
 
 /* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf },
