@@ -595,11 +595,6 @@ struct mali_payload_fragment {
 	/* XXX: WTF? */
 	u32 zero;
 
-	/* XXX: we might be able to translate these into bitfields someday, but
-	 * that will only be sensible if the mask of flags is limited to
-	 * 0xF0000000 or 0x0000F000. If it's 0xF000F000, feel free to just
-	 * remove this comment
-	 */
 	u32 min_tile_coord;
 	u32 max_tile_coord;
 	mali_ptr framebuffer;
