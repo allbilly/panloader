@@ -46,6 +46,7 @@ struct panfrost_memory {
 	uint8_t* cpu;
 	mali_ptr gpu;
 	int stack_bottom;
+	size_t size;
 };
 
 /* Functions for replay */

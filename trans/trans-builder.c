@@ -86,7 +86,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown8 = 0x1000,
 	    .unknown9 = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
-	    .tiler_heap_end = ctx->tiler_heap.gpu + 32768*4096, /* XXX */
+	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
 
     /* Attach dimension information. TODO: Update unknown8 */
@@ -1206,8 +1206,10 @@ trans_allocate_slab(struct panfrost_context *ctx,
 	else
 		pandev_standard_allocate(ctx->fd, pages, flags, &mem->gpu);
 
+	mem->size = pages * 4096;
+
 	if (mapped)
-		mem->cpu = mmap64(NULL, pages * 4096, 3, 1, ctx->fd, mem->gpu);
+		mem->cpu = mmap64(NULL, mem->size, 3, 1, ctx->fd, mem->gpu);
 
 	mem->stack_bottom = 0;
 }
