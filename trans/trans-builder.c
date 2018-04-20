@@ -596,13 +596,15 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
 
-		for (int i = 0; i < ctx->vertex_buffer_count; ++i) {
+		for (int i = 0; i < ctx->vertex->num_elements; ++i) {
 			struct mali_attr_meta *hw = &ctx->vertex->hw[i];
-			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[i];
+			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[ctx->vertex->pipe[i].vertex_buffer_index];
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
+
+			printf("Buffer offset: %d\n", buf->buffer_offset);
 			attrs[i] = trans_attr(sizeof(float), MALI_NEGATIVE(hw->nr_components), ctx->vertex_count);
-			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu, attrs[i].size, false) | 1;
+			attrs[i].elements = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
 		}
 		
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
@@ -968,6 +970,7 @@ panfrost_create_vertex_elements_state(
 		int nr_components = 4; /* XXX */
 #endif
 
+		printf("Vertex element src offset %d\n", elements[i].src_offset);
 		so->hw[i].index = i;
 		so->hw[i].type = 7;
 		so->hw[i].nr_components = MALI_POSITIVE(nr_components);
@@ -1060,6 +1063,7 @@ panfrost_set_vertex_buffers(
 	size_t sz = sizeof(buffers[0]) * num_buffers;
 	ctx->vertex_buffers = malloc(sz);
 	ctx->vertex_buffer_count = num_buffers;
+	printf("Buffer count: %d\n", num_buffers);
 	memcpy(ctx->vertex_buffers, buffers, sz);
 
 #if 0

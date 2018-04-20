@@ -55,11 +55,16 @@ int main(int argc, const char **argv)
 
 	gallium->bind_vertex_elements_state(gallium, gallium->create_vertex_elements_state(gallium, 2, attrs));
 
-	const struct pipe_vertex_buffer buff = {
-		.buffer = { .resource = rsrc }
+	const struct pipe_vertex_buffer buffs[] ={
+	       	{
+			.buffer = { .resource = rsrc }
+		},
+	       	{
+			.buffer = { .resource = rsrc }
+		},
 	};
 
-	gallium->set_vertex_buffers(gallium, 0, 1, &buff);
+	gallium->set_vertex_buffers(gallium, 0, 2, buffs);
 
         float uniforms[] = {
 		0.8, 0.0, 0.4, 1.0,
