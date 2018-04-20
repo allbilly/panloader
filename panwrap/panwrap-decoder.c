@@ -1194,7 +1194,7 @@ int panwrap_replay_soft_replay(mali_ptr jc_gpu_va)
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		panwrap_replay_soft_replay_payload(jc_gpu_va + sizeof(struct mali_jd_replay_jc), job_no);
+		panwrap_replay_soft_replay_payload(jc_gpu_va /* + sizeof(struct mali_jd_replay_jc) */, job_no);
 
 		TOUCH(mem, jc_gpu_va, *v, "job", job_no, false);
 	} while ((jc_gpu_va = v->next));
