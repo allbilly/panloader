@@ -90,7 +90,7 @@ int main(int argc, const char **argv)
 		sizeof(attributes_data_1_0));
 
 	const struct pipe_rasterizer_state state = {
-		.line_width = 1.0f,
+		.line_width = 10.0f,
 		.front_ccw = false
 	};
 
@@ -98,7 +98,15 @@ int main(int argc, const char **argv)
 			gallium->create_rasterizer_state(gallium, &state));
 
     for (int i = 0; i < 600; ++i) {
-	attributes_data_1_0[0] -= 0.005f;
+	const struct pipe_rasterizer_state stat = {
+		.line_width = 10.0f,
+		.front_ccw = false
+	};
+
+	gallium->bind_rasterizer_state(gallium,
+			gallium->create_rasterizer_state(gallium, &stat));
+
+	attributes_data_1_0[0] = 0.01f * ((float) i);
 
 	memcpy(attrib_trans,
 		attributes_data_1_0,
@@ -107,11 +115,32 @@ int main(int argc, const char **argv)
         union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
-	const struct pipe_draw_info info = {
+	struct pipe_draw_info info = {
 		.start = 0,
 		.count = 3,
-		.mode = PIPE_PRIM_TRIANGLE_STRIP
+		.mode = PIPE_PRIM_LINE_LOOP
 	};
+
+	gallium->draw_vbo(gallium, &info);
+
+	/*
+	attributes_data_1_0[0] = 0;
+
+	memcpy(attrib_trans,
+		attributes_data_1_0,
+		sizeof(attributes_data_1_0));
+		*/
+
+	const struct pipe_rasterizer_state staate = {
+		.line_width = 1.0f,
+		.front_ccw = false
+	};
+
+	info.mode = PIPE_PRIM_LINE_STRIP;
+
+	gallium->bind_rasterizer_state(gallium,
+			gallium->create_rasterizer_state(gallium, &staate));
+
 
 	gallium->draw_vbo(gallium, &info);
 

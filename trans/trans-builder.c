@@ -831,7 +831,6 @@ trans_submit_frame(struct panfrost_context *ctx)
 
 	if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit2))
 	    printf("Error submitting\n");
-
 }
 
 static void
@@ -912,6 +911,7 @@ panfrost_draw_vbo(
 	}
 
 	/* Fire off the draw itself */
+	ctx->dirty |= PAN_DIRTY_VERT_BUF;
 	trans_queue_draw(ctx);
 }
 
