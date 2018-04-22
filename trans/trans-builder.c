@@ -1178,6 +1178,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	struct panfrost_resource *so = CALLOC_STRUCT(panfrost_resource);
 
 	so->base = *template;
+	so->base.screen = screen;
 #ifdef HAVE_DRI3
 	pipe_reference_init(&so->base.reference, 1);
 #endif
