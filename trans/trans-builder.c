@@ -721,6 +721,7 @@ trans_queue_draw(struct panfrost_context *ctx)
 
 	ctx->vertex_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, false);
 	ctx->tiler_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, true);
+	printf("Draw, width %f\n", ctx->payload_tiler.line_width);
 	ctx->draw_count++;
 }
 
