@@ -19,6 +19,10 @@
  * API for building up the GPU memory data structures based on state. It
  * explicitly does _not_ attempt to model OpenGL or other high-level APIs. */
 
+/* MSAA is not supported in sw_winsys but it does make for nicer demos ;) so we
+ * can force it regardless of gallium saying we don't have it */
+static bool FORCE_MSAA = true;
+
 /* Descriptor is generated along with the shader compiler */
 
 static void
@@ -665,7 +669,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
 		ctx->payload_tiler.line_width = ctx->rasterizer->base.line_width;
 		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
-		trans_set_framebuffer_msaa(ctx, ctx->rasterizer->base.multisample);
+
+		trans_set_framebuffer_msaa(ctx, FORCE_MSAA || ctx->rasterizer->base.multisample);
 
 		ctx->dirty &= ~PAN_DIRTY_RASTERIZER;
 	}
