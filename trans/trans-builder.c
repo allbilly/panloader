@@ -602,8 +602,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[ctx->vertex->pipe[i].vertex_buffer_index];
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
-
-			attrs[i] = trans_attr(sizeof(float), MALI_NEGATIVE(hw->nr_components), ctx->vertex_count);
+			/* Offset vertex count by draw_start to make sure we upload enough */
+			attrs[i] = trans_attr(sizeof(float), MALI_NEGATIVE(hw->nr_components), ctx->payload_vertex.draw_start + ctx->vertex_count);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
 		}
 		
