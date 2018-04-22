@@ -603,7 +603,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
 
-			printf("Buffer offset: %d\n", buf->buffer_offset);
 			attrs[i] = trans_attr(sizeof(float), MALI_NEGATIVE(hw->nr_components), ctx->vertex_count);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
 		}
@@ -618,6 +617,9 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
 		struct mali_attr varyings[PIPE_MAX_ATTRIBS];
 
+		/* height of the gl_Position varying, which is always(?) last */
+		int position_height = 0;
+
 		for (int i = 0; i < ctx->varying_count; ++i) {
 			int size = ctx->varyings_stride[i] * ctx->vertex_count;
 
@@ -628,14 +630,16 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			/* Varyings appear to need 64-byte alignment */
 			size += 64 - (size & 63);
 
-			if ((i + 1) != ctx->varying_count)
-				ctx->varying_height += size;
+			if ((i + 1) == ctx->varying_count)
+				position_height = ctx->varying_height;
+
+			ctx->varying_height += size;
 		}
 
 		mali_ptr varyings_p = panfrost_upload(&ctx->cmdstream, &varyings, ctx->varying_count * sizeof(struct mali_attr), false);
 		ctx->payload_vertex.varyings = varyings_p;
 		ctx->payload_tiler.varyings = varyings_p;
-		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + ctx->varying_height;
+		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + position_height;
 
 		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
@@ -721,7 +725,6 @@ trans_queue_draw(struct panfrost_context *ctx)
 
 	ctx->vertex_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, false);
 	ctx->tiler_jobs[ctx->draw_count] = trans_vertex_tiler_job(ctx, true);
-	printf("Draw, width %f\n", ctx->payload_tiler.line_width);
 	ctx->draw_count++;
 }
 
@@ -910,7 +913,6 @@ panfrost_draw_vbo(
 	}
 
 	/* Fire off the draw itself */
-	ctx->dirty |= PAN_DIRTY_VERT_BUF;
 	trans_queue_draw(ctx);
 }
 
@@ -986,7 +988,6 @@ panfrost_create_vertex_elements_state(
 		int nr_components = 4; /* XXX */
 #endif
 
-		printf("Vertex element src offset %d\n", elements[i].src_offset);
 		so->hw[i].index = i;
 		so->hw[i].type = 7;
 		so->hw[i].nr_components = MALI_POSITIVE(nr_components);
@@ -1079,8 +1080,9 @@ panfrost_set_vertex_buffers(
 	size_t sz = sizeof(buffers[0]) * num_buffers;
 	ctx->vertex_buffers = malloc(sz);
 	ctx->vertex_buffer_count = num_buffers;
-	printf("Buffer count: %d\n", num_buffers);
 	memcpy(ctx->vertex_buffers, buffers, sz);
+
+	ctx->dirty |= PAN_DIRTY_VERT_BUF;
 
 #if 0
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
@@ -1105,8 +1107,6 @@ panfrost_set_constant_buffer(
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer);
 
 	if (rsrc) {
-		printf("Rsrc %p\n", rsrc);
-		printf("CPU %p\n", rsrc->cpu);
 		cpu = rsrc->cpu;
 	} else if (buf->user_buffer) {
 		cpu = buf->user_buffer;
