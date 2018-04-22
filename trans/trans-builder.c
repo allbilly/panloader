@@ -457,7 +457,6 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 		.stencil_mask_back = 0xFF,
 		.unknown2_4 = MALI_NO_MSAA | 0x4f0,
 		.stencil_front = {
-			.ref = 0,
 			.mask = 0xFF,
 			.func = MALI_FUNC_ALWAYS,
 			.sfail = MALI_STENCIL_KEEP,
@@ -465,7 +464,6 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 			.dppass = MALI_STENCIL_KEEP,
 		},
 		.stencil_back = {
-			.ref = 0,
 			.mask = 0xFF,
 			.func = MALI_FUNC_ALWAYS,
 			.sfail = MALI_STENCIL_KEEP,
@@ -1131,6 +1129,16 @@ panfrost_set_constant_buffer(
 	memcpy(pbuf->buffer, cpu, sz);
 }
 
+static void
+panfrost_set_stencil_ref(
+		struct pipe_context *pctx,
+		const struct pipe_stencil_ref *ref)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	ctx->fragment_shader_core.stencil_front.ref = ref->ref_value[0];
+	ctx->fragment_shader_core.stencil_back.ref = ref->ref_value[1];
+}
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This
  * section will be woefully incomplete until we can sort out a proper DRM
@@ -1284,6 +1292,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	gallium->set_vertex_buffers = panfrost_set_vertex_buffers;
 	gallium->set_constant_buffer = panfrost_set_constant_buffer;
+
+	gallium->set_stencil_ref = panfrost_set_stencil_ref;
 
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
