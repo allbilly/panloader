@@ -30,6 +30,22 @@ trans_upload_varyings_descriptor(struct panfrost_context *ctx)
         ctx->payload_tiler.unknown6 = (unknown6_2_p) | 0x8;
 }
 
+/* TODO: Sample size, etc */
+
+static void
+trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
+{
+	if (enabled) {
+		ctx->fragment_shader_core.unknown2_3 |= MALI_HAS_MSAA;
+		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_MSAA;
+		ctx->fragment_fbd.unknown2 |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
+	} else {
+		ctx->fragment_shader_core.unknown2_3 &= ~MALI_HAS_MSAA;
+		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_MSAA;
+		ctx->fragment_fbd.unknown2 &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
+	}
+}
+
 /* Reset per-frame context, called on context initialisation as well as after
  * flushing a frame */
 
@@ -69,6 +85,8 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 
 	for (int i = 0; i <= PIPE_SHADER_FRAGMENT; ++i)
 		ctx->constant_buffer[i].dirty = true;
+
+	trans_set_framebuffer_msaa(ctx, true);
 }
 
 /* Framebuffer descriptor */
