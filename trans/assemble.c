@@ -105,7 +105,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
     if (type == JOB_TYPE_VERTEX) {
 	    meta->attribute_count = 2;
 	    meta->varying_count = 4;
-	    meta->uniform_count = 8;
+	    meta->uniform_count = 12;
 	    meta->unknown1 = 1; /* XXX: WTF is this?! */
     } else {
 	    meta->attribute_count = 0;
@@ -114,7 +114,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 	    meta->unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200; /* XXX: WTF is this?! */
     }
 
-    meta->work_count = 16;
+    meta->work_count = 8;
 
     /* Varyings are known only through the shader. We choose to upload this
      * information with the vertex shader, though the choice is perhaps
