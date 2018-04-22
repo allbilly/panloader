@@ -91,7 +91,8 @@ int main(int argc, const char **argv)
 
 	const struct pipe_rasterizer_state state = {
 		.line_width = 10.0f,
-		.front_ccw = false
+		.front_ccw = false,
+		.multisample = true
 	};
 
 	gallium->bind_rasterizer_state(gallium,
@@ -100,7 +101,8 @@ int main(int argc, const char **argv)
     for (int i = 0; i < 600; ++i) {
 	const struct pipe_rasterizer_state stat = {
 		.line_width = 10.0f,
-		.front_ccw = false
+		.front_ccw = false,
+		.multisample = true
 	};
 
 	gallium->bind_rasterizer_state(gallium,
@@ -133,7 +135,8 @@ int main(int argc, const char **argv)
 
 	const struct pipe_rasterizer_state staate = {
 		.line_width = 1.0f,
-		.front_ccw = false
+		.front_ccw = false,
+		.multisample = true
 	};
 
 	info.mode = PIPE_PRIM_LINE_STRIP;
