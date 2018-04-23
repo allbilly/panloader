@@ -103,7 +103,6 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-	    //.unknown8 = 0x1000,
 	    .unknown9 = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
@@ -112,6 +111,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
     /* Attach dimension information. TODO: Update unknown8 */
     framebuffer.width = MALI_POSITIVE(ctx->width);
     framebuffer.height = MALI_POSITIVE(ctx->height);
+    framebuffer.unknown8 = (ctx->width & ctx->height) * 16;
 
     return framebuffer;
 }
@@ -1290,7 +1290,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 	trans_setup_framebuffer(ctx);
 
 	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
-	trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
 	trans_allocate_slab(ctx, &ctx->tiler_heap, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
@@ -1338,8 +1338,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->bind_vs_state = panfrost_bind_vs_state;
 
 	/* XXX: Get from the screen? */
-	ctx->width = 500;
-	ctx->height = 500;
+	ctx->width = 1366;
+	ctx->height = 768;
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
