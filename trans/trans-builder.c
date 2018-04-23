@@ -103,7 +103,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-	    .unknown8 = 0x1000,
+	    //.unknown8 = 0x1000,
 	    .unknown9 = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
@@ -129,8 +129,7 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
 
 	/* It's unclear why this is needed... or what it means */
-        //fb.unknown10 = 0xfffff000 | (fb.framebuffer_end & 0xFFF);
-        fb.unknown10 = 0xfffff9c0;
+	fb.unknown10 = 0x100000000 - (ctx->width * 4);
 
         fb.unknown2 = 0xb84e0281;
 
@@ -1339,8 +1338,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->bind_vs_state = panfrost_bind_vs_state;
 
 	/* XXX: Get from the screen? */
-	ctx->width = 400;
-	ctx->height = 320;
+	ctx->width = 500;
+	ctx->height = 500;
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
