@@ -125,10 +125,14 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
+	/* Framebuffer start is computed relative to the end */
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
 
-        fb.unknown2 = 0xb84e0281;
+	/* It's unclear why this is needed... or what it means */
+        //fb.unknown10 = 0xfffff000 | (fb.framebuffer_end & 0xFFF);
         fb.unknown10 = 0xfffff9c0;
+
+        fb.unknown2 = 0xb84e0281;
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
 }
