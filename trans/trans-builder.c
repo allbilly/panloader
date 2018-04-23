@@ -82,7 +82,7 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	/* Viewport */
 	/* XXX: Galliumify for realsies */
 
-        trans_viewport(ctx, 0.0, 1.0, 0, 0, 400, 320);
+        trans_viewport(ctx, 0.0, 1.0, 0, 0, ctx->width, ctx->height);
 	ctx->dirty |= PAN_DIRTY_VIEWPORT;
 
 	/* Uniforms are all discarded with the above stack discard */
