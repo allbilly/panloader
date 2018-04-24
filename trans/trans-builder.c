@@ -1275,7 +1275,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx)
 	size_t framebuffer_sz = ctx->width * ctx->height * 4;
 
 	posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz);
-	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 144*4), ctx->width, ctx->height);
+	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 1366*4 - 256*4), ctx->width, ctx->height);
 
 	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz };
 
@@ -1347,8 +1347,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->bind_vs_state = panfrost_bind_vs_state;
 
 	/* XXX: Get from the screen? */
-	ctx->width = 512;
-	ctx->height = 512;
+	ctx->width = 1366;
+	ctx->height = 768;
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
