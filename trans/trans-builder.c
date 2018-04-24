@@ -108,14 +108,19 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
 
-    /* Attach dimension information. TODO: Update unknown8 */
+    /* Attach dimension information. */
     framebuffer.width = MALI_POSITIVE(ctx->width);
     framebuffer.height = MALI_POSITIVE(ctx->height);
 
+    /* Round each dimension to the nearest multiple of 64 */
     int rw = 64 * (int) round((float) ctx->width / 64.0);
     int rh = 64 * (int) round((float) ctx->height / 64.0);
+
+    /* Calculate unknown8 as follows. It's not clear to us yet why the hardware
+     * wants this. The formula itself was discovered mostly by manual
+     * bruteforce... don't envy me, guys */
+
     framebuffer.unknown8 = 0x200 * ((rw + rh) / 96);
-    printf("%d -> %d, %d -> %d, %x\n", ctx->width, rw, ctx->height, rh, framebuffer.unknown8);
 
     return framebuffer;
 }
