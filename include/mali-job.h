@@ -639,12 +639,15 @@ struct mali_single_framebuffer {
 	u32 zero3[8];
 
 	/* Points to the end of the framebuffer. Compute as "framebuffer
-	 * pointer + width * (height + 1) * pixel_size", where pixel_size = 4
-	 * (for ARGB). No idea what's up with that off-by-one */
+	 * pointer + width * height * pixel_size", where pixel_size = 4 (for
+	 * ARGB). Negative stride is computed as -(width * pixel_size), 32-bit
+	 * two's complement. The framebuffer is traversed backwards in the hw,
+	 * it would appear. */
 
 	mali_ptr framebuffer_end;
+	int32_t negative_stride;
 
-	u64 unknown10;
+	u32 zero4;
 
 	/* Depth and stencil buffers are interleaved, it appears, as they are
 	 * set to the same address in captures. Both fields set to zero if the

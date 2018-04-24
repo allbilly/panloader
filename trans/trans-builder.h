@@ -61,7 +61,7 @@ struct panfrost_context {
 	/* Common framebuffer settings */
 	int width;
 	int height;
-	int stride;
+	int32_t stride; /* Must be int32_t for bitwise NOT to be meaningful */
 	int bytes_per_pixel;
 
 	/* Each render job has multiple framebuffer descriptors associated with

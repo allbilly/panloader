@@ -136,9 +136,7 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 
 	/* Framebuffer start is computed relative to the end */
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
-
-	/* It's unclear why this is needed... or what it means */
-	fb.unknown10 = 0x100000000 - ctx->stride;
+	fb.negative_stride = -ctx->stride;
 
         fb.unknown2 = 0xb84e0281;
 

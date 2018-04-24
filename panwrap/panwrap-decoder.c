@@ -255,8 +255,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
 	MEMORY_PROP(s, framebuffer_end);
-
-	panwrap_prop("unknown10 = 0x%" PRIx64, s->unknown10);
+	panwrap_prop("negative_stride = %d", s->negative_stride);
 
 	/* Earlier in the actual commandstream -- right before width -- but we
 	 * delay to flow nicer */
@@ -309,6 +308,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	int zero_sum_pun = 0;
 	zero_sum_pun += s->zero1;
 	zero_sum_pun += s->zero2;
+	zero_sum_pun += s->zero4;
 	for (int i = 0; i < sizeof(s->zero3)/sizeof(s->zero3[0]); ++i) zero_sum_pun += s->zero3[i];
 	for (int i = 0; i < sizeof(s->zero6)/sizeof(s->zero6[0]); ++i) zero_sum_pun += s->zero6[i];
 
