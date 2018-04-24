@@ -120,7 +120,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
      * wants this. The formula itself was discovered mostly by manual
      * bruteforce... don't envy me, guys */
 
-    framebuffer.unknown8 = 0x200 * ((rw + rh) / 96);
+    framebuffer.resolution_check = 0x200 * ((rw + rh) / 96);
 
     return framebuffer;
 }

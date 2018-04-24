@@ -296,7 +296,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	MEMORY_PROP(s, unknown_address_1);
 	MEMORY_PROP(s, unknown_address_2);
 
-	panwrap_prop("unknown8 = 0x%" PRIx32, s->unknown8);
+	panwrap_prop("resolution_check = 0x%" PRIx32, s->resolution_check);
 	panwrap_prop("unknown9 = 0x%" PRIx32, s->unknown9);
 
 	MEMORY_PROP(s, tiler_heap_free);

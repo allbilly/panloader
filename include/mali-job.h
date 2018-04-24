@@ -677,10 +677,10 @@ struct mali_single_framebuffer {
 
 	u32 zero6[7];
 
-	// 48
+	/* Very weird format, see generation code in trans_builder.c */
+	u32 resolution_check;
 
-	u32 unknown8; // 0x02000000
-	u32 unknown9; // 0x00000001
+	u32 unknown9;
 
 	u64 unknown_address_1; /* Pointing towards... a zero buffer? */
 	u64 unknown_address_2;
