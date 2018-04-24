@@ -91,6 +91,28 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 		ctx->constant_buffer[i].dirty = true;
 }
 
+/* No idea why this is needed, but it's how resolution_check is calculcated.
+ * It's not clear to us yet why the hardware wants this. The formula itself was
+ * discovered mostly by manual bruteforce... don't envy me, guys */
+
+static int
+trans_compute_fb_resolution_check(int width, int height)
+{
+	/* Round each dimension to the nearest multiple of 64 */
+	int rw = 64 * (int) round((float) width / 64.0);
+	int rh = 64 * (int) round((float) height / 64.0);
+
+	return 0x200 * ((rw + rh) / 96);
+}
+
+static void
+trans_set_framebuffer_resolution(struct mali_single_framebuffer *fb, int w, int h)
+{
+	fb->width = MALI_POSITIVE(w);
+	fb->height = MALI_POSITIVE(h);
+	fb->resolution_check = trans_compute_fb_resolution_check(w, h);
+}
+
 /* Framebuffer descriptor */
 
 struct mali_single_framebuffer
@@ -108,19 +130,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
 
-    /* Attach dimension information. */
-    framebuffer.width = MALI_POSITIVE(ctx->width);
-    framebuffer.height = MALI_POSITIVE(ctx->height);
-
-    /* Round each dimension to the nearest multiple of 64 */
-    int rw = 64 * (int) round((float) ctx->width / 64.0);
-    int rh = 64 * (int) round((float) ctx->height / 64.0);
-
-    /* Calculate unknown8 as follows. It's not clear to us yet why the hardware
-     * wants this. The formula itself was discovered mostly by manual
-     * bruteforce... don't envy me, guys */
-
-    framebuffer.resolution_check = 0x200 * ((rw + rh) / 96);
+    trans_set_framebuffer_resolution(&framebuffer, ctx->width, ctx->height);
 
     return framebuffer;
 }
