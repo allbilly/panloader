@@ -111,7 +111,11 @@ trans_emit_fbd(struct panfrost_context *ctx)
     /* Attach dimension information. TODO: Update unknown8 */
     framebuffer.width = MALI_POSITIVE(ctx->width);
     framebuffer.height = MALI_POSITIVE(ctx->height);
-    framebuffer.unknown8 = (ctx->width & ctx->height) * 16;
+
+    int rw = 64 * (int) round((float) ctx->width / 64.0);
+    int rh = 64 * (int) round((float) ctx->height / 64.0);
+    framebuffer.unknown8 = 0x200 * ((rw + rh) / 96);
+    printf("%d -> %d, %d -> %d, %x\n", ctx->width, rw, ctx->height, rh, framebuffer.unknown8);
 
     return framebuffer;
 }
@@ -1338,8 +1342,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->bind_vs_state = panfrost_bind_vs_state;
 
 	/* XXX: Get from the screen? */
-	ctx->width = 1366;
-	ctx->height = 768;
+	ctx->width = 512;
+	ctx->height = 512;
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
