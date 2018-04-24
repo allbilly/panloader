@@ -138,7 +138,7 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
 
 	/* It's unclear why this is needed... or what it means */
-	fb.unknown10 = 0x100000000 - (ctx->width * 4);
+	fb.unknown10 = 0x100000000 - ctx->stride;
 
         fb.unknown2 = 0xb84e0281;
 
@@ -1272,11 +1272,14 @@ trans_allocate_slab(struct panfrost_context *ctx,
 static void
 trans_setup_framebuffer(struct panfrost_context *ctx)
 {
-	size_t framebuffer_sz = ctx->width * ctx->height * 4;
-	int offset = 1366*4 - 256*4;
+	ctx->bytes_per_pixel = 4; /* RGBA32 */
+	ctx->stride = ctx->width * ctx->bytes_per_pixel;
+
+	size_t framebuffer_sz = ctx->stride * ctx->height;
+	int offset = ctx->stride - ctx->bytes_per_pixel * 256;
 
 	posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
-	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 1366*4 - 256*4), ctx->width, ctx->height);
+	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
 
 	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };
 

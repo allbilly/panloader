@@ -61,6 +61,8 @@ struct panfrost_context {
 	/* Common framebuffer settings */
 	int width;
 	int height;
+	int stride;
+	int bytes_per_pixel;
 
 	/* Each render job has multiple framebuffer descriptors associated with
 	 * it, used for various purposes with more or less the same format. The
