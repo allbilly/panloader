@@ -112,7 +112,7 @@ int main(int argc, const char **argv)
 		attributes_data_1_0,
 		sizeof(attributes_data_1_0));
 
-        union pipe_color_union u = { .f = { 0.3, 0.3, 0.8, 1.0 } };
+        union pipe_color_union u = { .f = { 0.1, 0.1, 0.1, 1.0 } };
         gallium->clear(gallium, PIPE_CLEAR_COLOR | PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL, &u, 0.0, 0.0);
 
 	struct pipe_draw_info info = {

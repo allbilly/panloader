@@ -1273,11 +1273,12 @@ static void
 trans_setup_framebuffer(struct panfrost_context *ctx)
 {
 	size_t framebuffer_sz = ctx->width * ctx->height * 4;
+	int offset = 1366*4 - 256*4;
 
-	posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz);
+	posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
 	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 1366*4 - 256*4), ctx->width, ctx->height);
 
-	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz };
+	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };
 
 	struct mali_ioctl_mem_import framebuffer_import = {
 		.phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
