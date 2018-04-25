@@ -61,6 +61,8 @@ struct panfrost_context {
 	/* Common framebuffer settings */
 	int width;
 	int height;
+	int32_t stride; /* Must be int32_t for bitwise NOT to be meaningful */
+	int bytes_per_pixel;
 
 	/* Each render job has multiple framebuffer descriptors associated with
 	 * it, used for various purposes with more or less the same format. The
@@ -193,6 +195,9 @@ trans_queue_draw(struct panfrost_context *ctx);
 
 struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags);
+
+void
+trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int w, int h);
 
 #ifndef CALLOC_STRUCT
 #define CALLOC_STRUCT(s) calloc(sizeof(struct s), 1)

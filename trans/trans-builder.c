@@ -50,48 +50,29 @@ trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
 	}
 }
 
-/* Reset per-frame context, called on context initialisation as well as after
- * flushing a frame */
+/* Framebuffer descriptor */
 
-static void
-trans_invalidate_frame(struct panfrost_context *ctx)
+/* No idea why this is needed, but it's how resolution_check is calculcated.
+ * It's not clear to us yet why the hardware wants this. The formula itself was
+ * discovered mostly by manual bruteforce... don't envy me, guys */
+
+static int
+trans_compute_fb_resolution_check(int width, int height)
 {
-	/* Reset varyings allocated */
-	ctx->varying_height = 0;
+	/* Round each dimension to the nearest multiple of 64 */
+	int rw = 64 * (int) round((float) width / 64.0);
+	int rh = 64 * (int) round((float) height / 64.0);
 
-	/* The cmdstream is dirty every frame; the only bits worth preserving
-	 * (textures, shaders, etc) are in other buffers anyways */
-	ctx->cmdstream.stack_bottom = 0;
-
-	/* XXX: Shader binaries should be preserved with dirty tracking!!! */
-	ctx->shaders.stack_bottom = 0;
-
-	/* Regenerate payloads */
-	trans_emit_vertex_payload(ctx);
-        trans_emit_tiler_payload(ctx);
-	trans_emit_vt_framebuffer(ctx);
-
-        ctx->dirty |= PAN_DIRTY_VARYINGS;
-
-	if (ctx->rasterizer)
-		ctx->dirty |= PAN_DIRTY_RASTERIZER;
-
-	/* XXX: We wouldn't need to upload this every frame if we were clever about tracking */
-	trans_upload_varyings_descriptor(ctx);
-
-	/* Viewport */
-	/* XXX: Galliumify for realsies */
-
-        trans_viewport(ctx, 0.0, 1.0, 0, 0, 400, 320);
-	ctx->dirty |= PAN_DIRTY_VIEWPORT;
-
-	/* Uniforms are all discarded with the above stack discard */
-
-	for (int i = 0; i <= PIPE_SHADER_FRAGMENT; ++i)
-		ctx->constant_buffer[i].dirty = true;
+	return 0x200 * ((rw + rh) / 96);
 }
 
-/* Framebuffer descriptor */
+static void
+trans_set_framebuffer_resolution(struct mali_single_framebuffer *fb, int w, int h)
+{
+	fb->width = MALI_POSITIVE(w);
+	fb->height = MALI_POSITIVE(h);
+	fb->resolution_check = trans_compute_fb_resolution_check(w, h);
+}
 
 struct mali_single_framebuffer
 trans_emit_fbd(struct panfrost_context *ctx)
@@ -103,15 +84,12 @@ trans_emit_fbd(struct panfrost_context *ctx)
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-	    .unknown8 = 0x1000,
 	    .unknown9 = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
 
-    /* Attach dimension information. TODO: Update unknown8 */
-    framebuffer.width = MALI_POSITIVE(ctx->width);
-    framebuffer.height = MALI_POSITIVE(ctx->height);
+    trans_set_framebuffer_resolution(&framebuffer, ctx->width, ctx->height);
 
     return framebuffer;
 }
@@ -125,10 +103,11 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
+	/* Framebuffer start is computed relative to the end */
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
+	fb.negative_stride = -ctx->stride;
 
         fb.unknown2 = 0xb84e0281;
-        fb.unknown10 = 0xfffff9c0;
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
 }
@@ -208,6 +187,53 @@ panfrost_clear(
 
 	fbd->clear_flags = clear_flags;
 }
+
+
+
+/* Reset per-frame context, called on context initialisation as well as after
+ * flushing a frame */
+
+static void
+trans_invalidate_frame(struct panfrost_context *ctx)
+{
+	/* Reset varyings allocated */
+	ctx->varying_height = 0;
+
+	/* The cmdstream is dirty every frame; the only bits worth preserving
+	 * (textures, shaders, etc) are in other buffers anyways */
+	ctx->cmdstream.stack_bottom = 0;
+
+	/* XXX: Shader binaries should be preserved with dirty tracking!!! */
+	ctx->shaders.stack_bottom = 0;
+
+	/* Regenerate payloads */
+	trans_emit_vertex_payload(ctx);
+        trans_emit_tiler_payload(ctx);
+	trans_emit_vt_framebuffer(ctx);
+
+        ctx->dirty |= PAN_DIRTY_VARYINGS;
+
+	if (ctx->rasterizer)
+		ctx->dirty |= PAN_DIRTY_RASTERIZER;
+
+	/* XXX: We wouldn't need to upload this every frame if we were clever about tracking */
+	trans_upload_varyings_descriptor(ctx);
+
+	/* Viewport */
+	/* XXX: Galliumify for realsies */
+
+        trans_viewport(ctx, 0.0, 1.0, 0, 0, ctx->width, ctx->height);
+	ctx->dirty |= PAN_DIRTY_VIEWPORT;
+
+	/* Uniforms are all discarded with the above stack discard */
+
+	for (int i = 0; i <= PIPE_SHADER_FRAGMENT; ++i)
+		ctx->constant_buffer[i].dirty = true;
+
+	/* XXX: Framebuffer update the right way */
+	trans_new_frag_framebuffer(ctx);
+}
+
 
 void
 trans_viewport(struct panfrost_context *ctx,
@@ -878,7 +904,9 @@ panfrost_flush(
 	read(ctx->fd, kernel_events, 128);
 
 	/* Display the frame in our cute little window */
+#ifndef HAVE_DRI3
 	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+#endif
 }	
 
 #define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
@@ -1257,15 +1285,39 @@ trans_allocate_slab(struct panfrost_context *ctx,
 	mem->stack_bottom = 0;
 }
 
-static void
-trans_setup_framebuffer(struct panfrost_context *ctx)
+/* Setups a framebuffer, either by itself (with the independent slow-fb
+ * interface) or from an existing pointer (for shared memory, from the winsys)
+ * */
+
+void
+trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width, int height)
 {
-	size_t framebuffer_sz = ctx->width * ctx->height * 4;
+	ctx->width = width;
+	ctx->height = height;
+	ctx->bytes_per_pixel = 4; /* RGBA32 */
 
-	posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz);
-	slowfb_init((uint8_t*) (ctx->framebuffer.cpu + 144*4), ctx->width, ctx->height);
+#ifdef HAVE_DRI3
+	/* drisw rounds the stride */
+	int rw = 16.0 * (int) ceil((float) ctx->width / 16.0);
+#else
+	int rw = ctx->width;
+#endif
 
-	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz };
+	ctx->stride = rw * ctx->bytes_per_pixel;
+
+	size_t framebuffer_sz = ctx->stride * ctx->height;
+
+	/* Unclear why framebuffers are offset like this */
+	int offset = (ctx->width - 256) * ctx->bytes_per_pixel;
+
+	if (addr) {
+		ctx->framebuffer.cpu = addr;
+	} else {
+		posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
+		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
+	}
+
+	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };
 
 	struct mali_ioctl_mem_import framebuffer_import = {
 		.phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
@@ -1284,13 +1336,16 @@ trans_setup_hardware(struct panfrost_context *ctx)
 {
 	ctx->fd = pandev_open();
 
-	trans_setup_framebuffer(ctx);
-
 	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
-	trans_allocate_slab(ctx, &ctx->scratchpad, 8, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
 	trans_allocate_slab(ctx, &ctx->tiler_heap, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
+
+#ifndef HAVE_DRI3
+	/* Mesa allocates the framebuffer for us, but when standalone we handle it ourselves */
+	trans_setup_framebuffer(ctx, NULL, 1366, 768);
+#endif
 }
 
 /* New context creation, which also does hardware initialisation since I don't
@@ -1334,13 +1389,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->delete_vs_state = panfrost_delete_shader_state;
 	gallium->bind_vs_state = panfrost_bind_vs_state;
 
-	/* XXX: Get from the screen? */
-	ctx->width = 400;
-	ctx->height = 320;
-
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
-	trans_new_frag_framebuffer(ctx);
 	trans_invalidate_frame(ctx);
 	trans_default_shader_backend(ctx);
 
