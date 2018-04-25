@@ -1295,24 +1295,27 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 {
 	ctx->width = width;
 	ctx->height = height;
-	printf("(%d, %d)\n", width, height);
 	ctx->bytes_per_pixel = 4; /* RGBA32 */
-	ctx->stride = /* ctx->width */ 1376 * ctx->bytes_per_pixel;
-	printf("Stride: %d\n", ctx->stride);
+
+	/* drisw rounds the stride */
+#ifdef HAVE_DRI3
+	int rw = 16.0 * (int) ceil((float) ctx->width / 16.0);
+#else
+	int rw = ctx->width;
+#endif
+
+	ctx->stride = rw * ctx->bytes_per_pixel;
 
 	size_t framebuffer_sz = ctx->stride * ctx->height;
 	//int offset = ctx->stride - ctx->bytes_per_pixel * 256;
 	int offset = 0;
 
 	if (addr) {
-		printf("Importing by address\n");
 		ctx->framebuffer.cpu = addr;
 	} else {
-		printf("Allocating sans address\n");
 		posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
 		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
 	}
-	printf("CPU: %p, size %d\n", ctx->framebuffer.cpu, framebuffer_sz);
 
 	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset + 65536 };
 
@@ -1326,8 +1329,6 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 
 	ctx->framebuffer.gpu = framebuffer_import.gpu_va;
 	ctx->framebuffer.size = framebuffer_sz;
-	printf("GPU: %llx\n", ctx->framebuffer.gpu);
-	printf("Size: %x\n", ctx->framebuffer.size);
 }
 
 static void
@@ -1386,10 +1387,6 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->create_vs_state = panfrost_create_shader_state;
 	gallium->delete_vs_state = panfrost_delete_shader_state;
 	gallium->bind_vs_state = panfrost_bind_vs_state;
-
-#ifndef HAVE_DRI3
-	trans_setup_framebuffer(ctx, NULL, 1366, 768);
-#endif
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
