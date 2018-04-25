@@ -196,6 +196,9 @@ trans_queue_draw(struct panfrost_context *ctx);
 struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags);
 
+void
+trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int w, int h);
+
 #ifndef CALLOC_STRUCT
 #define CALLOC_STRUCT(s) calloc(sizeof(struct s), 1)
 #endif
