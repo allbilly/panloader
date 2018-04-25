@@ -1297,7 +1297,8 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	ctx->height = height;
 	printf("(%d, %d)\n", width, height);
 	ctx->bytes_per_pixel = 4; /* RGBA32 */
-	ctx->stride = ctx->width * ctx->bytes_per_pixel;
+	ctx->stride = /* ctx->width */ 1376 * ctx->bytes_per_pixel;
+	printf("Stride: %d\n", ctx->stride);
 
 	size_t framebuffer_sz = ctx->stride * ctx->height;
 	//int offset = ctx->stride - ctx->bytes_per_pixel * 256;
@@ -1313,7 +1314,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	}
 	printf("CPU: %p, size %d\n", ctx->framebuffer.cpu, framebuffer_sz);
 
-	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };
+	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset + 65536 };
 
 	struct mali_ioctl_mem_import framebuffer_import = {
 		.phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
