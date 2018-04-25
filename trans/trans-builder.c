@@ -1283,7 +1283,6 @@ trans_allocate_slab(struct panfrost_context *ctx,
 		mem->cpu = mmap64(NULL, mem->size, 3, 1, ctx->fd, mem->gpu);
 
 	mem->stack_bottom = 0;
-	printf("Slab: %p, %llx + %x\n", mem->cpu, mem->gpu, mem->size);
 }
 
 /* Setups a framebuffer, either by itself (with the independent slow-fb
@@ -1297,8 +1296,8 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	ctx->height = height;
 	ctx->bytes_per_pixel = 4; /* RGBA32 */
 
-	/* drisw rounds the stride */
 #ifdef HAVE_DRI3
+	/* drisw rounds the stride */
 	int rw = 16.0 * (int) ceil((float) ctx->width / 16.0);
 #else
 	int rw = ctx->width;
@@ -1307,6 +1306,8 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	ctx->stride = rw * ctx->bytes_per_pixel;
 
 	size_t framebuffer_sz = ctx->stride * ctx->height;
+
+	/* XXX: Why are framebuffers offset bizarrely? TODO: figure out*/
 	//int offset = ctx->stride - ctx->bytes_per_pixel * 256;
 	int offset = 0;
 
@@ -1336,15 +1337,16 @@ trans_setup_hardware(struct panfrost_context *ctx)
 {
 	ctx->fd = pandev_open();
 
-#ifndef HAVE_DRI3
-	trans_setup_framebuffer(ctx, NULL, 1366, 768);
-#endif
-
 	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
 	trans_allocate_slab(ctx, &ctx->tiler_heap, 32768, false, false, MALI_MEM_GROW_ON_GPF, 1, 128);
+
+#ifndef HAVE_DRI3
+	/* Mesa allocates the framebuffer for us, but when standalone we handle it ourselves */
+	trans_setup_framebuffer(ctx, NULL, 1366, 768);
+#endif
 }
 
 /* New context creation, which also does hardware initialisation since I don't
