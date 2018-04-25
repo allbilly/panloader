@@ -1308,8 +1308,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	size_t framebuffer_sz = ctx->stride * ctx->height;
 
 	/* XXX: Why are framebuffers offset bizarrely? TODO: figure out*/
-	//int offset = ctx->stride - ctx->bytes_per_pixel * 256;
-	int offset = 0;
+	int offset = ctx->stride - ctx->bytes_per_pixel * 256;
 
 	if (addr) {
 		ctx->framebuffer.cpu = addr;
@@ -1318,7 +1317,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
 	}
 
-	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset + 65536 };
+	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };
 
 	struct mali_ioctl_mem_import framebuffer_import = {
 		.phandle = (uint64_t) (uintptr_t) &framebuffer_handle,
