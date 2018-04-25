@@ -1,5 +1,6 @@
 #include <X11/Xlib.h>
 #include <stdint.h>
+#include "slow-framebuffer.h"
 
 Display *d;
 Window w;
@@ -18,7 +19,7 @@ void slowfb_init(uint8_t *framebuffer, int width, int height) {
 		XNextEvent(d, &e);
 		if (e.type == MapNotify) break;
 	}
-	image = XCreateImage(d, DefaultVisual(d, 0), 24, ZPixmap, 0, framebuffer, width, height, 32, 0);
+	image = XCreateImage(d, DefaultVisual(d, 0), 24, ZPixmap, 0, (char *) framebuffer, width, height, 32, 0);
 }
 void slowfb_update(uint8_t *framebuffer, int width, int height) {
 	XPutImage(d, w, gc, image, 0, 0, 0, 0, width, height);

@@ -64,15 +64,34 @@ char* pointer_as_memory_reference(mali_ptr ptr)
 	struct panwrap_mapped_memory *mapped;
 	char *out = malloc(128);
 
-	/* First check for SAME_VA mappings, then look for non-SAME_VA mappings */
+	/* First check for SAME_VA mappings, then look for non-SAME_VA
+	 * mappings, then for unmapped regions */
 
 	if ((ptr == (uintptr_t) ptr && (mapped = panwrap_find_mapped_mem_containing((void*) (uintptr_t) ptr))) ||
-		(mapped = panwrap_find_mapped_gpu_mem_containing(ptr)))
+		(mapped = panwrap_find_mapped_gpu_mem_containing(ptr))) {
 
 		snprintf(out, 128, "alloc_gpu_va_%d + %d", mapped->allocation_number, (int) (ptr - mapped->gpu_va));
-	else
-		snprintf(out, 128, MALI_PTR_FMT, ptr);
+		return out;
+	} 
 
+	struct panwrap_allocated_memory *pos, *mem = NULL;
+
+	/* Find the pending unmapped allocation for the memory */
+	list_for_each_entry(pos, &allocations, node) {
+		if (ptr >= pos->gpu_va && ptr < (pos->gpu_va + pos->length)) {
+			mem = pos;
+			break;
+		}
+	}
+
+	if (mem) {
+		snprintf(out, 128, "alloc_gpu_va_%d + %d", mem->allocation_number, (int) (ptr - mem->gpu_va));
+		return out;
+	}
+
+	/* Just use the raw address if other options are exhausted */
+
+	snprintf(out, 128, MALI_PTR_FMT, ptr);
 	return out;
 }
 
@@ -137,6 +156,9 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	mem->gpu_va = addr;
 	mem->flags = flags;
 	mem->allocation_number = number;
+	mem->length = length;
+
+	panwrap_msg("%llx\n", addr);
 
 	list_add(&mem->node, &allocations);
 

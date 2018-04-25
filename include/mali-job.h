@@ -102,24 +102,15 @@ enum mali_alt_func {
 #define MALI_DEPTH_TEST		(1 << 11)
 
 /* Next flags to unknown2_4 */
-#define MALI_STENCIL_TEST      	(1 << 16)
+#define MALI_STENCIL_TEST      	(1 << 0)
 
 /* What?! */
-#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 17)
+#define MALI_SAMPLE_ALPHA_TO_COVERAGE_NO_BLEND_SHADER (1 << 1)
 
-#define MALI_NO_DITHER		(1 << 25)
-#define MALI_DEPTH_RANGE_A	(1 << 28)
-#define MALI_DEPTH_RANGE_B	(1 << 29)
-#define MALI_NO_MSAA		(1 << 30)
-
-/* glStencilMask state plonked onto unknown2_4, a bit like glDepthFunc plonked
- * onto unknown2_3 */
-
-#define MALI_STENCIL_MASK_FRONT(f) 	(f << 0)
-#define MALI_STENCIL_MASK_BACK(f)  	(f << 8)
-#define MALI_GET_STENCIL_MASK_FRONT(f) 	(f & 0xFF)
-#define MALI_GET_STENCIL_MASK_BACK(f)  	((f >> 8) & 0xFF)
-#define MALI_STENCIL_MASK_MASK     	0xFFFF
+#define MALI_NO_DITHER		(1 << 9)
+#define MALI_DEPTH_RANGE_A	(1 << 12)
+#define MALI_DEPTH_RANGE_B	(1 << 13)
+#define MALI_NO_MSAA		(1 << 14)
 
 /* Stencil test state is all encoded in a single u32, just with a lot of
  * enums... */
@@ -153,17 +144,64 @@ struct mali_stencil_test {
 #define MALI_MASK_B (1 << 2)
 #define MALI_MASK_A (1 << 3)
 
+enum mali_nondominant_mode {
+	MALI_BLEND_NON_MIRROR = 0,
+	MALI_BLEND_NON_ZERO = 1
+};
+
+enum mali_dominant_blend {
+	MALI_BLEND_DOM_SOURCE = 0,
+	MALI_BLEND_DOM_DESTINATION  = 1
+};
+
+enum mali_dominant_factor {
+	MALI_DOMINANT_UNK0 = 0,
+	MALI_DOMINANT_ZERO = 1,
+	MALI_DOMINANT_SRC_COLOR = 2,
+	MALI_DOMINANT_DST_COLOR = 3,
+	MALI_DOMINANT_UNK4 = 4,
+	MALI_DOMINANT_SRC_ALPHA = 5,
+	MALI_DOMINANT_DST_ALPHA = 6,
+	MALI_DOMINANT_UNK7 = 7,
+};
+
+enum mali_blend_modifier {
+	MALI_BLEND_MOD_UNK0 = 0,
+	MALI_BLEND_MOD_NORMAL = 1,
+	MALI_BLEND_MOD_SOURCE_ONE = 2,
+	MALI_BLEND_MOD_DEST_ONE = 3,
+};
+
+struct mali_blend_mode {
+	enum mali_blend_modifier clip_modifier : 2;
+	unsigned unused_0 : 1;
+	unsigned negate_source : 1;
+
+	enum mali_dominant_blend dominant : 1;
+
+	enum mali_nondominant_mode nondominant_mode : 1;
+
+	unsigned unused_1 : 1;
+
+	unsigned negate_dest : 1;
+
+	enum mali_dominant_factor dominant_factor : 3;
+	unsigned complement_dominant : 1;
+} __attribute__((packed));
+
 struct mali_blend_equation {
-	unsigned unknown : 28;
+	/* Of type mali_blend_mode */
+	unsigned rgb_mode : 12;
+	unsigned alpha_mode : 12;
+
+	unsigned zero1 : 4;
 
 	/* Corresponds to MALI_MASK_* above and glColorMask arguments */
 
 	unsigned color_mask : 4;
 
-	/* Probably doesn't actually exist, but keeps the union with mali_ptr
-	 * from spilling and masking zero trips and other ugliness */
-	unsigned zero    : 32;
-};
+	unsigned padding   : 32;
+} __attribute__((packed));
 
 /* Alpha coverage is encoded as 4-bits (from a clampf), with inversion
  * literally performing a bitwise invert. This function produces slightly wrong
@@ -175,7 +213,7 @@ struct mali_blend_equation {
 /* Applies to unknown1 */
 #define MALI_NO_ALPHA_TO_COVERAGE (1 << 10)
 
-struct mali_shader_meta {
+struct mali_tripipe {
 	mali_ptr shader;
 	u32 zero1;
 
@@ -183,7 +221,7 @@ struct mali_shader_meta {
 	u16 attribute_count;
 	u16 varying_count;
 
-	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE */
+	/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE. Mysterious 1 other times. Who knows really? */
 	u16 unknown1; 
 
 	 /* Whole number of uniform registers used, times two; whole number of
@@ -193,7 +231,9 @@ struct mali_shader_meta {
 	unsigned work_count : 5;
 	unsigned uniform_count : 5;
 	unsigned unknown2 : 6;
+} __attribute__((packed));
 
+struct mali_fragment_core {
 	/* Depth factor is exactly as passed to glDepthOffset. Depth units is
 	 * equal to the value passed to glDeptOhffset + 1.0f (use
 	 * MALI_NEGATIVE) */
@@ -206,7 +246,9 @@ struct mali_shader_meta {
 	u16 alpha_coverage;
 	u16 unknown2_3;
 
-	u32 unknown2_4;
+	u8 stencil_mask_front;
+	u8 stencil_mask_back;
+	u16 unknown2_4;
 
 	struct mali_stencil_test stencil_front;
 	struct mali_stencil_test stencil_back;
@@ -222,6 +264,13 @@ struct mali_shader_meta {
 		/* Exact format of this is not known yet */
 		struct mali_blend_equation blend_equation;
 	};
+} __attribute__((packed));
+
+/* See the presentations about Mali architecture for why these are together like this */
+
+struct mali_shader_meta {
+	struct mali_tripipe tripipe;
+	struct mali_fragment_core fragment_core;
 } __attribute__((packed));
 
 /* This only concerns hardware jobs */
@@ -254,15 +303,50 @@ struct mali_payload_set_value {
 	u64 unknown;
 } __attribute__((packed));
 
+/* Special attributes have a fixed index */
+#define MALI_SPECIAL_ATTRIBUTE_BASE 16
+#define MALI_VERTEX_ID   (MALI_SPECIAL_ATTRIBUTE_BASE + 0)
+#define MALI_INSTANCE_ID (MALI_SPECIAL_ATTRIBUTE_BASE + 1)
+
 struct mali_attr {
 	mali_ptr elements;
 	u32 stride;
 	u32 size;
 } __attribute__((packed));
 
+/* TODO: I'm pretty sure this isn't really right in the presence of more
+ * complicated metadata, like matrices or varyings */
+
 struct mali_attr_meta {
 	u8 index;
-	u64 flags :56;
+	u64 unknown1 :14;
+
+	/* Part of the type specifier, anyway:
+	 * 1: packed (with other encoding weirdness)
+	 * 3: byte
+	 * 4: short
+	 * 5: int
+	 * 6: used for float gl_Position varying?
+	 * 7: half, float, packed
+	 */
+
+	unsigned type : 3;
+
+	/* After MALI_POSITIVE, 4 for vec4, 1 for scalar, etc */
+	unsigned nr_components : 2;
+
+	/* Somewhat correlated to the opposite of not_normalised, or the opposite of is_half_float? */
+	unsigned unknown2 : 1;
+
+	/* If the type is a signed integer, is_int_signed is set. If the type
+	 * is a half-float, it's also set. Otherwise, it is clear. */
+
+	unsigned is_int_signed : 1;
+
+	/* if `normalized` passed to VertexAttribPointer is clear */
+	unsigned not_normalised : 1;
+
+	u64 unknown3 :34;
 } __attribute__((packed));
 ASSERT_SIZEOF_TYPE(struct mali_attr_meta,
 		   sizeof(u64), sizeof(u64));
@@ -283,7 +367,10 @@ struct mali_payload_vertex_tiler {
 	u32 vertex_count; 
 
 	u32 unk1; // 0x28000000
-	u32 draw_mode; 
+
+	unsigned draw_mode : 4;
+	unsigned unknown_draw : 28; 
+
 	u32 zero0;
 	u32 zero1;
 
@@ -302,10 +389,17 @@ struct mali_payload_vertex_tiler {
 
 	u32 zero3;
 	u32 gl_enables; // 0x5
-	u32 zero4;
+
+	/* Offset for first vertex in buffer */
+	u32 draw_start;
 
 	u32 zero5;
-	uintptr_t unknown0;
+
+	/* Zero for vertex jobs. Pointer to the position (gl_Position) varying
+	 * output from the vertex shader for tiler jobs. */
+
+	uintptr_t position_varying;
+
 	uintptr_t unknown1; /* pointer */
 
 	/* For reasons I don't quite understand this is a pointer to a pointer.
@@ -357,12 +451,12 @@ enum mali_channel {
 	MALI_CHANNEL_RESERVED_1 = 7,
 };
 
-/* Used with wrapping. Incomplete (there's a fourth mode in ES 3.2; also, this
- * is a 4-bit field...) */
+/* Used with wrapping. Incomplete (this is a 4-bit field...) */
 
 enum mali_wrap_mode {
 	MALI_WRAP_REPEAT = 0x8,
 	MALI_WRAP_CLAMP_TO_EDGE = 0x9,
+	MALI_WRAP_CLAMP_TO_BORDER = 0xB,
 	MALI_WRAP_MIRRORED_REPEAT = 0xC
 };
 
@@ -428,6 +522,9 @@ struct mali_sampler_descriptor {
 	unsigned unknown2 : 1;
 
 	unsigned zero : 16;
+
+	uint32_t zero2;
+	float border_color[4];
 } __attribute__((packed));
 
 /* TODO: What are the floats? Apparently always { -inf, -inf, inf, inf },
@@ -447,7 +544,8 @@ struct mali_viewport {
 	u16 viewport1[2];
 } __attribute__((packed));
 
-/* TODO: I have no idea what this could possibly be, whatsoever. */
+/* TODO: Varying meta is symmetrical with attr_meta, but there is some
+ * weirdness associated. Figure it out. */
 
 struct mali_unknown6 {
 	u64 unknown0;
@@ -490,21 +588,16 @@ struct mali_unknown6 {
  * Intentional "off-by-one"; finding the tile number is a form of fencepost
  * problem. */
 
-#define MALI_MAKE_TILE_COORDS(X, Y, flag) ((X) | ((Y) << 16) | (flag))
+#define MALI_MAKE_TILE_COORDS(X, Y) ((X) | ((Y) << 16))
 #define MALI_BOUND_TO_TILE(B, bias) ((B - bias) >> MALI_TILE_SHIFT)
-#define MALI_COORDINATE_TO_TILE(W, H, flag, bias) MALI_MAKE_TILE_COORDS(MALI_BOUND_TO_TILE(W, bias), MALI_BOUND_TO_TILE(H, bias), flag)
-#define MALI_COORDINATE_TO_TILE_MIN(W, H, flag) MALI_COORDINATE_TO_TILE(W, H, flag, 0) 
-#define MALI_COORDINATE_TO_TILE_MAX(W, H, flag) MALI_COORDINATE_TO_TILE(W, H, flag, 1)
+#define MALI_COORDINATE_TO_TILE(W, H, bias) MALI_MAKE_TILE_COORDS(MALI_BOUND_TO_TILE(W, bias), MALI_BOUND_TO_TILE(H, bias))
+#define MALI_COORDINATE_TO_TILE_MIN(W, H) MALI_COORDINATE_TO_TILE(W, H, 0) 
+#define MALI_COORDINATE_TO_TILE_MAX(W, H) MALI_COORDINATE_TO_TILE(W, H, 1)
 
 struct mali_payload_fragment {
 	/* XXX: WTF? */
 	u32 zero;
 
-	/* XXX: we might be able to translate these into bitfields someday, but
-	 * that will only be sensible if the mask of flags is limited to
-	 * 0xF0000000 or 0x0000F000. If it's 0xF000F000, feel free to just
-	 * remove this comment
-	 */
 	u32 min_tile_coord;
 	u32 max_tile_coord;
 	mali_ptr framebuffer;
@@ -543,9 +636,15 @@ struct mali_single_framebuffer {
 	u16 width;
 	u16 height;
 
-	u32 zero3[4];
+	u32 zero3[8];
 
-	u32 weights[8];
+	/* Points to the end of the framebuffer. Compute as "framebuffer
+	 * pointer + width * (height + 1) * pixel_size", where pixel_size = 4
+	 * (for ARGB). No idea what's up with that off-by-one */
+
+	mali_ptr framebuffer_end;
+
+	u64 unknown10;
 
 	/* Depth and stencil buffers are interleaved, it appears, as they are
 	 * set to the same address in captures. Both fields set to zero if the
@@ -575,16 +674,17 @@ struct mali_single_framebuffer {
 
 	u32 zero6[7];
 
+	// 48
+
 	u32 unknown8; // 0x02000000
 	u32 unknown9; // 0x00000001
 
 	u64 unknown_address_1; /* Pointing towards... a zero buffer? */
 	u64 unknown_address_2;
 
-	/* Determined by symmetry with the replay soft job, documented in the kernel */
-	u64 tiler_jc_list;
-
-	u64 unknown_address_4;
+	/* See mali_kbase_replay.c */
+	u64 tiler_heap_free;
+	u64 tiler_heap_end;
 
 	/* More below this, maybe */
 } __attribute__((packed));

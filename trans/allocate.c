@@ -23,10 +23,10 @@
 // TODO: An actual allocator, perhaps
 // TODO: Multiple stacks for multiple bases?
 
-int stack_bottom = 4096; /* Don't interfere with constant offsets */
+int hack_stack_bottom = 4096; /* Don't interfere with constant offsets */
 int last_offset = 0;
 
-int
+static inline int
 pandev_allocate_offset(int *stack, size_t sz)
 {
 	/* First, align the stack bottom to something nice; it's not critical
@@ -46,8 +46,8 @@ pandev_allocate_offset(int *stack, size_t sz)
 	return ret;
 }
 
-mali_ptr
-pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
+inline mali_ptr
+pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
 {
 	int offset;
 
@@ -57,10 +57,16 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 
 	size_t padded_size = no_pad ? sz : sz * 2;
 
+	/* If no specific bottom is specified, use a global one... don't do
+	 * this in production, kids */
+
+	if (!stack_bottom)
+		stack_bottom = &hack_stack_bottom;
+
 	/* Allocate space for the new GPU object, if required */
 
 	if (cheating_offset == -1) {
-		offset = pandev_allocate_offset(&stack_bottom, padded_size);
+		offset = pandev_allocate_offset(stack_bottom, padded_size);
 	} else {
 		offset = cheating_offset;
 	}
@@ -68,10 +74,8 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 	/* Save last offset for sequential uploads (job descriptors) */
 	last_offset = offset + padded_size;
 
-	/* Upload it, with a canary for safety */
-	if (cheating_offset == -1) memset(base_map + offset, 0, padded_size);
-	memcpy(base_map + offset, data, sz);
-	if (cheating_offset == -1) memset(base_map + offset + padded_size, 0xFFFFFFFF, 32);
+	/* Upload it */
+	memcpy((uint8_t*) base_map + offset, data, sz);
 
 	/* Return the GPU address */
 	return base + offset;
@@ -81,5 +85,19 @@ pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, si
 
 mali_ptr
 pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
-	return pandev_upload(last_offset, base, base_map, data, sz, false);
+	return pandev_upload(last_offset, NULL, base, base_map, data, sz, false);
+}
+
+/* Simplified APIs for the real driver, rather than replays */
+
+mali_ptr
+panfrost_upload(struct panfrost_memory *mem, void *data, size_t sz, bool no_pad)
+{
+	return pandev_upload(-1, &mem->stack_bottom, mem->gpu, mem->cpu, data, sz, no_pad);
+}
+
+mali_ptr
+panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz)
+{
+	return pandev_upload_sequential(mem->gpu, mem->cpu, data, sz);
 }

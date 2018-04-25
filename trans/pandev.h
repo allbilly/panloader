@@ -23,12 +23,12 @@
 #include <linux/ioctl.h>
 #include "slow-framebuffer.h"
 
-int pandev_open();
+int pandev_open(void);
 int pandev_query_mem(int fd, mali_ptr addr, enum mali_ioctl_mem_query_type attr,
 		     u64 *out);
 
 /* Calls used while replaying */
-int pandev_raw_open();
+int pandev_raw_open(void);
 u8* pandev_map_mtp(int fd);
 int pandev_ioctl(int fd, unsigned long request, void *args);
 
@@ -36,11 +36,32 @@ int pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out);
 int pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, int flags, u64 *out);
 
 void pandev_shader_assemble(uint32_t *dst, const char *src, int type);
-void pandev_shader_compile(uint32_t *dst, const char *src, int type);
+void* pandev_shader_compile(uint32_t *dst, const char *src, int type);
 
-int pandev_allocate_offset(int *stack, size_t sz);
-mali_ptr pandev_upload(int cheating_offset, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad);
+struct panfrost_context;
+void
+panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type);
+
+struct panfrost_memory {
+	uint8_t* cpu;
+	mali_ptr gpu;
+	int stack_bottom;
+	size_t size;
+};
+
+/* Functions for replay */
+mali_ptr pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad);
 mali_ptr pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz);
+
+/* Functions for the actual Galliumish driver */
+mali_ptr panfrost_upload(struct panfrost_memory *mem, void *data, size_t sz, bool no_pad);
+mali_ptr panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz);
+
+static inline void
+panfrost_reserve(struct panfrost_memory *mem, size_t sz)
+{
+	mem->stack_bottom += sz;
+}
 
 #include <math.h>
 #define inff INFINITY

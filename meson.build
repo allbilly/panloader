@@ -9,6 +9,13 @@ cc = meson.get_compiler('c')
 is_android = cc.get_define('__ANDROID__') == '1'
 
 test_cc_flags = [
+    '-O3',
+#    '-pg',
+#    '-g',
+    '-Wall',
+    '-Wno-unused-parameter',
+    '-Wno-sign-compare',
+    '-Wextra',
     '-Werror-implicit-function-declaration',
     '-Werror-incompatible-pointer-types-discards-qualifiers',
     '-Werror-int-conversion',
@@ -26,6 +33,7 @@ common_exec_largs = []
 if is_android
     common_exec_largs += ['-pie']
 endif
+common_exec_largs += ['-pg']
 
 m_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: false)

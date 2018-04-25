@@ -205,23 +205,12 @@ static char *panwrap_wrap_mode_name(enum mali_wrap_mode op)
 	switch(op) {
 	DEFINE_CASE(REPEAT);
 	DEFINE_CASE(CLAMP_TO_EDGE);
+	DEFINE_CASE(CLAMP_TO_BORDER);
 	DEFINE_CASE(MIRRORED_REPEAT);
 	default: return "MALI_WRAP_REPEAT /* XXX: Unknown wrap mode, check dump */";
 	}
 }
 #undef DEFINE_CASE
-
-
-
-static void panwrap_property_u32_list(const char *name, const u32 *lst, size_t c)
-{
-	panwrap_log(".%s = { ", name);
-	panwrap_indent++;
-	for (int i = 0; i < c; ++i)
-		panwrap_log_cont("0x%" PRIx32 ", ", lst[i]);
-	panwrap_indent--;
-	panwrap_log_cont("},\n");
-}
 
 static inline char *panwrap_decode_fbd_type(enum mali_fbd_type type)
 {
@@ -231,7 +220,7 @@ static inline char *panwrap_decode_fbd_type(enum mali_fbd_type type)
 }
 
 static bool
-panwrap_deduplicate(struct panwrap_mapped_memory *mem, uint64_t gpu_va, const char *name, int number)
+panwrap_deduplicate(const struct panwrap_mapped_memory *mem, uint64_t gpu_va, const char *name, int number)
 {
 	if (mem->touched[(gpu_va - mem->gpu_va) / sizeof(uint32_t)]) {
 		/* XXX: Is this correct? */
@@ -249,7 +238,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	const struct mali_single_framebuffer *PANWRAP_PTR_VAR(s, mem, (mali_ptr) gpu_va);
 
 	/* FBDs are frequently duplicated, so watch for this */
-	if (panwrap_deduplicate(mem, gpu_va, "framebuffer", job_no)) return;
+	//if (panwrap_deduplicate(mem, gpu_va, "framebuffer", job_no)) return;
 
 	panwrap_log("struct mali_single_framebuffer framebuffer_%d = {\n", job_no);
 	panwrap_indent++;
@@ -265,7 +254,9 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
-	panwrap_property_u32_list("weights", s->weights, MALI_FBD_HIERARCHY_WEIGHTS);
+	MEMORY_PROP(s, framebuffer_end);
+
+	panwrap_prop("unknown10 = 0x%" PRIx64, s->unknown10);
 
 	/* Earlier in the actual commandstream -- right before width -- but we
 	 * delay to flow nicer */
@@ -275,12 +266,12 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_log_cont(",\n");
 
 	if (s->depth_buffer | s->depth_buffer_enable) {
-		panwrap_prop("depth_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		MEMORY_PROP(s, depth_buffer);
 		panwrap_prop("depth_buffer_enable = %s", DS_ENABLE(s->depth_buffer_enable));
 	}
 
 	if (s->stencil_buffer | s->stencil_buffer_enable) {
-		panwrap_prop("stencil_buffer = " MALI_PTR_FMT, s->depth_buffer);
+		MEMORY_PROP(s, stencil_buffer);
 		panwrap_prop("stencil_buffer_enable = %s", DS_ENABLE(s->stencil_buffer_enable));
 	}
 
@@ -309,9 +300,8 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("unknown8 = 0x%" PRIx32, s->unknown8);
 	panwrap_prop("unknown9 = 0x%" PRIx32, s->unknown9);
 
-	panwrap_prop("tiler_jc_list = 0x%" PRIx64, s->tiler_jc_list);
-
-	MEMORY_PROP(s, unknown_address_4);
+	MEMORY_PROP(s, tiler_heap_free);
+	MEMORY_PROP(s, tiler_heap_end);
 
 	panwrap_indent--;
 	panwrap_log("};\n");
@@ -347,19 +337,28 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 		size_t vertex_count;
 		size_t component_count;
 
-		if (!varying) {
+		/* gl_VertexID and gl_InstanceID do not have elements to
+		 * decode; we would crash if we tried */
+
+		if (!varying && i < MALI_SPECIAL_ATTRIBUTE_BASE && 0) {
 			/* TODO: Attributes are not necessarily float32 vectors in general;
 			 * decoding like this without snarfing types from the shader is unsafe all things considered */
 
-			float *buffer = panwrap_fetch_gpu_mem(mem, raw_elements, attr[i].size);
+			panwrap_msg("i: %d\n", i);
+			panwrap_msg("attr: %llx\n", raw_elements);
+			struct panwrap_mapped_memory *l_mem = panwrap_find_mapped_gpu_mem_containing(raw_elements);
+			float *buffer = panwrap_fetch_gpu_mem(l_mem, raw_elements, attr[i].size);
 
 			vertex_count = attr[i].size / attr[i].stride;
 			component_count = attr[i].stride / sizeof(float);
 
 			panwrap_log("float %s_%d[] = {\n", base, i);
 
+#define MIN(a, b) ((a > b) ? b : a)
+
+#if 0
 			panwrap_indent++;
-			for (int row = 0; row < vertex_count; row++) {
+			for (int row = 0; row < MIN(vertex_count, 16); row++) {
 				panwrap_log_empty();
 
 				for (int i = 0; i < component_count; i++)
@@ -369,6 +368,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 
 				buffer += component_count;
 			}
+#endif
 			panwrap_indent--;
 			panwrap_log("};\n");
 
@@ -389,9 +389,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 		panwrap_log("{\n");
 		panwrap_indent++;
 
-		int flags = attr[i].elements & 3;
-		panwrap_prop("elements = (%s_%d_p) | %d", base, i, attr[i].elements & 3);
-
+		panwrap_prop("elements = (%s_%d_p) | %d", base, i, (int) (attr[i].elements & 3));
 		panwrap_prop("stride = 0x%" PRIx32, attr[i].stride);
 		panwrap_prop("size = 0x%" PRIx32, attr[i].size);
 		panwrap_indent--;
@@ -418,10 +416,8 @@ panwrap_replay_shader_address(const char *name, mali_ptr ptr)
 }
 
 static void
-panwrap_replay_stencil(const char *name, const u32 *raw)
+panwrap_replay_stencil(const char *name, const struct mali_stencil_test *stencil)
 {
-	const struct mali_stencil_test *stencil = (struct mali_stencil_test *) raw;
-
 	const char *func = panwrap_func_name(stencil->func);
 	const char *sfail = panwrap_stencil_op_name(stencil->sfail);
 	const char *dpfail = panwrap_stencil_op_name(stencil->dpfail);
@@ -443,17 +439,16 @@ panwrap_replay_stencil(const char *name, const u32 *raw)
 }
 
 static void
-panwrap_replay_blend_equation(const u32 *raw)
+panwrap_replay_blend_equation(const struct mali_blend_equation *blend)
 {
-	const struct mali_blend_equation *blend = (struct mali_blend_equation *) raw;
-
-	if (blend->zero)
-		panwrap_msg("Blend zero tripped: %X\n", blend->zero);
+	if (blend->zero1 || blend->padding)
+		panwrap_msg("Blend zero tripped: %X, %X\n", blend->zero1, blend->padding);
 
 	panwrap_log(".blend_equation = {\n");
 	panwrap_indent++;
 
-	panwrap_prop("unknown = 0x%X", blend->unknown);
+	panwrap_prop("rgb_mode = 0x%X", blend->rgb_mode);
+	panwrap_prop("alpha_mode = 0x%X", blend->alpha_mode);
 
 	panwrap_log(".color_mask = ");
 	panwrap_log_decoded_flags(mask_flag_info, blend->color_mask);
@@ -461,6 +456,50 @@ panwrap_replay_blend_equation(const u32 *raw)
 
 	panwrap_indent--;
 	panwrap_log("},\n");
+}
+
+static void
+panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_vertex_tiler *v, bool varying)
+{
+	char base[128];
+	char *prefix = varying ? "varying" : "attribute";
+	snprintf(base, sizeof(base), "%s_meta", prefix); 
+
+	panwrap_log("struct mali_attr_meta %s_%d[] = {\n", base, job_no);
+	panwrap_indent++;
+
+	struct mali_attr_meta *attr_meta;
+	mali_ptr p = varying ? (v->unknown6 & ~0xF) : v->attribute_meta;
+
+	struct panwrap_mapped_memory *attr_mem = panwrap_find_mapped_gpu_mem_containing(p);
+
+	for (int i = 0; i < count; ++i, p += sizeof(struct mali_attr_meta)) {
+		attr_meta = panwrap_fetch_gpu_mem(attr_mem, p,
+						  sizeof(*attr_mem));
+
+		panwrap_log("{\n");
+		panwrap_indent++;
+		panwrap_prop("index = %d", attr_meta->index);
+		panwrap_prop("type = %d", attr_meta->type);
+		panwrap_prop("nr_components = MALI_POSITIVE(%d)", MALI_NEGATIVE(attr_meta->nr_components));
+
+		/* TODO: Dissect correctly */
+		panwrap_prop("is_int_signed = %d", attr_meta->is_int_signed);
+
+		panwrap_prop("not_normalised = %d", attr_meta->not_normalised);
+		panwrap_prop("unknown1 = 0x%" PRIx64, (u64) attr_meta->unknown1);
+		panwrap_prop("unknown2 = 0x%" PRIx64, (u64) attr_meta->unknown2);
+		panwrap_prop("unknown3 = 0x%" PRIx64, (u64) attr_meta->unknown3);
+		panwrap_indent--;
+		panwrap_log("},\n");
+
+	}
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	panwrap_msg("not working but touching %d * %d?\n", sizeof(struct mali_attr_meta), count);
+	TOUCH_LEN(attr_mem, p, sizeof(struct mali_attr_meta) * count, base, job_no, true);
 }
 
 static int
@@ -476,7 +515,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	/* TODO: Isn't this an -M-FBD? What's the difference? */
 	panwrap_replay_sfbd((u64) (uintptr_t) v->framebuffer, job_no);
 
-	int varying_count, attribute_count, uniform_count;
+	int varying_count = 0, attribute_count = 0, uniform_count = 0;
 
 	if (shader_meta_ptr) {
 		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(shader_meta_ptr);
@@ -485,36 +524,46 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log("struct mali_shader_meta shader_meta_%d = {\n", job_no);
 		panwrap_indent++;
 
-		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", s->shader);
-
-		if (s->zero1)
-			panwrap_msg("XXX shader zero tripped\n");
-
-		panwrap_prop("attribute_count = %" PRId16, s->attribute_count);
-		panwrap_prop("varying_count = %" PRId16, s->varying_count);
-		panwrap_prop("uniform_count = %" PRId16, s->uniform_count);
-		panwrap_prop("work_count = %" PRId16, s->work_count);
-		panwrap_prop("unknown1 = %s0x%" PRIx32,
-				s->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
-				s->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
-		panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
+		/* Shader meta contains metadata for the entire shader core */
+		struct mali_tripipe *t = &s->tripipe;
+		struct mali_fragment_core *f = &s->fragment_core;
 
 		/* Save for dumps */
-		attribute_count = s->attribute_count;
-		varying_count = s->varying_count;
-		uniform_count = s->uniform_count; 
+		attribute_count = t->attribute_count;
+		varying_count = t->varying_count;
+		uniform_count = t->uniform_count; 
 
-		/* WTF? All zero for vertex shaders; block of assorted, largely
-		 * unknown fields for fragment shaders. Let's figure it out,
-		 * girls :) */
+		panwrap_log(".tripipe = {\n");
+		panwrap_indent++;
 
-		if (s->depth_units || s->depth_factor) {
-			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", s->depth_units - 1.0f);
-			panwrap_prop("depth_factor = %f", s->depth_factor);
+		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", t->shader);
+
+		if (t->zero1)
+			panwrap_msg("XXX shader zero tripped\n");
+
+		panwrap_prop("attribute_count = %" PRId16, t->attribute_count);
+		panwrap_prop("varying_count = %" PRId16, t->varying_count);
+		panwrap_prop("uniform_count = %" PRId16, t->uniform_count);
+		panwrap_prop("work_count = %" PRId16, t->work_count);
+		panwrap_prop("unknown1 = %s0x%" PRIx32,
+				t->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
+				t->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
+		panwrap_prop("unknown2 = 0x%" PRIx32, t->unknown2);
+
+		panwrap_indent--;
+		panwrap_log("},\n");
+
+		panwrap_log(".fragment_core = {\n");
+		panwrap_indent++;
+
+
+		if (f->depth_units || f->depth_factor) {
+			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", f->depth_units - 1.0f);
+			panwrap_prop("depth_factor = %f", f->depth_factor);
 		}
 
-		bool invert_alpha_coverage = s->alpha_coverage & 0xFFF0;
-		uint16_t inverted_coverage = invert_alpha_coverage ? ~s->alpha_coverage : s->alpha_coverage;
+		bool invert_alpha_coverage = f->alpha_coverage & 0xFFF0;
+		uint16_t inverted_coverage = invert_alpha_coverage ? ~f->alpha_coverage : f->alpha_coverage;
 
 		panwrap_prop("alpha_coverage = %sMALI_ALPHA_COVERAGE(%f)",
 				invert_alpha_coverage ? "~" : "",
@@ -522,8 +571,8 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 		panwrap_log(".unknown2_3 = ");
 
-		int unknown2_3 = s->unknown2_3;
-		int unknown2_4 = s->unknown2_4;
+		int unknown2_3 = f->unknown2_3;
+		int unknown2_4 = f->unknown2_4;
 		
 		/* We're not quite sure what these flags mean without the depth test, if anything */
 
@@ -538,40 +587,44 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 		panwrap_log_decoded_flags(u3_flag_info, unknown2_3);
 		panwrap_log_cont(",\n");
 
+		panwrap_prop("stencil_mask_front = 0x%02X", f->stencil_mask_front);
+		panwrap_prop("stencil_mask_back = 0x%02X", f->stencil_mask_back);
+
 		panwrap_log(".unknown2_4 = ");
-
-		/* TODO: Make less ugly */
-
-		panwrap_log_cont("MALI_STENCIL_MASK_FRONT(0x%02X) | MALI_STENCIL_MASK_BACK(0x%02X) | ",
-				MALI_GET_STENCIL_MASK_FRONT(unknown2_4),
-				MALI_GET_STENCIL_MASK_BACK(unknown2_4));
-
-		unknown2_4 &= ~MALI_STENCIL_MASK_MASK;
-
 		panwrap_log_decoded_flags(u4_flag_info, unknown2_4);
 		panwrap_log_cont(",\n");
 
-		panwrap_replay_stencil("front", &s->stencil_front);
-		panwrap_replay_stencil("back", &s->stencil_back);
+		panwrap_replay_stencil("front", &f->stencil_front);
+		panwrap_replay_stencil("back", &f->stencil_back);
 
-		panwrap_prop("unknown2_7 = 0x%" PRIx32, s->unknown2_7);
-		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
+		panwrap_prop("unknown2_7 = 0x%" PRIx32, f->unknown2_7);
+		panwrap_prop("unknown2_8 = 0x%" PRIx32, f->unknown2_8);
 
-		if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
-			panwrap_replay_shader_address("blend_shader", s->blend_shader);
+		bool blend_shader = false;
+
+		if (f->unknown2_3 & MALI_HAS_BLEND_SHADER) {
+			blend_shader = true;
+			panwrap_replay_shader_address("blend_shader", f->blend_shader);
 		} else {
-			panwrap_replay_blend_equation(&s->blend_equation);
+			panwrap_replay_blend_equation(&f->blend_equation);
 		}
 
 		panwrap_indent--;
+		panwrap_log("}\n");
+
+		panwrap_indent--;
 		panwrap_log("};\n");
+
 		TOUCH(smem, shader_meta_ptr, *meta, "shader_meta", job_no, false);
 
 		panwrap_shader_disassemble(shader_ptr, job_no, h->job_type);
 
+		if (blend_shader)
+			panwrap_shader_disassemble(f->blend_shader & ~0xF, job_no, h->job_type);
+
 	} else
 		panwrap_msg("<no shader>\n");
-	
+
 	if (v->viewport) {
 		struct panwrap_mapped_memory *fmem = panwrap_find_mapped_gpu_mem_containing(v->viewport);
 		struct mali_viewport *PANWRAP_PTR_VAR(f, fmem, v->viewport);
@@ -605,34 +658,10 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	}
 
 	if (v->attribute_meta) {
-		panwrap_log("struct mali_attr_meta attribute_meta_%d[] = {\n", job_no);
-		panwrap_indent++;
-
-		size_t count = 0;
-
-		struct mali_attr_meta *attr_meta;
-		mali_ptr p;
-
-		attr_mem = panwrap_find_mapped_gpu_mem_containing(v->attribute_meta);
-
-		for (p = v->attribute_meta;
-		     *PANWRAP_PTR(attr_mem, p, u64) != 0;
-		     p += sizeof(struct mali_attr_meta), count++) {
-			attr_meta = panwrap_fetch_gpu_mem(attr_mem, p,
-							  sizeof(*attr_mem));
-
-			panwrap_log("{ .index = %d, .flags = 0x%" PRIx64 "},\n",
-					attr_meta->index, (u64) attr_meta->flags);
-		}
-
-		panwrap_indent--;
-		panwrap_log("};\n");
-
-		TOUCH_LEN(attr_mem, v->attribute_meta, sizeof(struct mali_attr_meta) * count, "attribute_meta", job_no, true);
+		panwrap_replay_attribute_meta(job_no, attribute_count, v, false);
 
 		attr_mem = panwrap_find_mapped_gpu_mem_containing(v->attributes);
-
-		panwrap_replay_attributes( attr_mem, v->attributes, job_no, attribute_count, false);
+		panwrap_replay_attributes(attr_mem, v->attributes, job_no, attribute_count, false);
 	}
 
 	/* Varyings are encoded like attributes but not actually sent; we just
@@ -714,7 +743,9 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, true);
+			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
+
+			panwrap_replay_attribute_meta(job_no, varying_count, v, true);
 		}
 	}
 
@@ -800,12 +831,18 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 
 			panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
 
-			if (s->zero) {
+			if (s->zero || s->zero2) {
 				panwrap_msg("Zero tripped\n");
-				panwrap_prop("zero = 0x%X\n", s->zero);
+				panwrap_prop("zero = 0x%X, 0x%X\n", s->zero, s->zero2);
 			}
 
-			panwrap_prop("unknown2 = %d\n", s->unknown2);
+			panwrap_prop("unknown2 = %d", s->unknown2);
+
+			panwrap_prop("border_color = { %f, %f, %f, %f }",
+					s->border_color[0],
+					s->border_color[1],
+					s->border_color[2],
+					s->border_color[3]);
 
 			panwrap_indent--;
 			panwrap_log("};\n");
@@ -845,9 +882,12 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	panwrap_prop("line_width = %ff", v->line_width);
 	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", v->vertex_count + 1);
 	panwrap_prop("unk1 = 0x%" PRIx32, v->unk1);
+	panwrap_prop("draw_start = 0x%" PRIx32, v->draw_start);
+
+	panwrap_prop("unknown_draw = 0x%" PRIx32, v->unknown_draw);
 
 	if (h->job_type == JOB_TYPE_TILER) {
-		panwrap_prop("draw_mode = 0x%" PRIx32 " | %s", v->draw_mode & ~(0xF), panwrap_gl_mode_name(v->draw_mode & 0xF));
+		panwrap_prop("draw_mode = %s", panwrap_gl_mode_name(v->draw_mode));
 	} else {
 		panwrap_prop("draw_mode = 0x%" PRIx32, v->draw_mode);
 	}
@@ -875,12 +915,11 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	if (h->job_type == JOB_TYPE_VERTEX && v->index_count)
 		panwrap_msg("Warning: index count set in vertex job\n");
 
-	if (v->zero0 | v->zero1 | v->zero3 | v->zero4 | v->zero5 | v->zero6) {
-		panwrap_msg("Zero tripped, replay may be wrong\n");
+	if (v->zero0 | v->zero1 | v->zero3 | v->zero5 | v->zero6) {
+		panwrap_msg("Zero tripped\n");
 		panwrap_prop("zero0 = 0x%" PRIx32, v->zero0);
 		panwrap_prop("zero1 = 0x%" PRIx32, v->zero1);
 		panwrap_prop("zero3 = 0x%" PRIx32, v->zero3);
-		panwrap_prop("zero4 = 0x%" PRIx32, v->zero4);
 		panwrap_prop("zero5 = 0x%" PRIx32, v->zero5);
 		panwrap_prop("zero6 = 0x%" PRIx32, v->zero6);
 	}
@@ -898,7 +937,7 @@ panwrap_replay_vertex_or_tiler_job(const struct mali_job_descriptor_header *h,
 	DYN_MEMORY_PROP(v, job_no, viewport);
 	DYN_MEMORY_PROP(v, job_no, framebuffer);
 
-	MEMORY_PROP(v, unknown0);
+	MEMORY_PROP(v, position_varying);
 
 	panwrap_prop("_shader_upper = (shader_meta_%d_p) >> 4", job_no);
 	panwrap_prop("flags = %d", v->flags); 
@@ -943,15 +982,16 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 	/* See the comments by the macro definitions for mathematical context
 	 * on why this is so weird */
 
-	panwrap_prop("min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(%d, %d, %d)",
-			MALI_TILE_COORD_X(s->min_tile_coord) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_Y(s->min_tile_coord) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_FLAGS(s->min_tile_coord));
+	if (MALI_TILE_COORD_FLAGS(s->max_tile_coord) || MALI_TILE_COORD_FLAGS(s->min_tile_coord))
+		panwrap_msg("Tile coordinate flag missed, replay wrong\n");
 
-	panwrap_prop("max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(%d, %d, %d)",
+	panwrap_prop("min_tile_coord = MALI_COORDINATE_TO_TILE_MIN(%d, %d)",
+			MALI_TILE_COORD_X(s->min_tile_coord) << MALI_TILE_SHIFT,
+			MALI_TILE_COORD_Y(s->min_tile_coord) << MALI_TILE_SHIFT);
+
+	panwrap_prop("max_tile_coord = MALI_COORDINATE_TO_TILE_MAX(%d, %d)",
 			(MALI_TILE_COORD_X(s->max_tile_coord) + 1) << MALI_TILE_SHIFT,
-			(MALI_TILE_COORD_Y(s->max_tile_coord) + 1) << MALI_TILE_SHIFT,
-			MALI_TILE_COORD_FLAGS(s->max_tile_coord));
+			(MALI_TILE_COORD_Y(s->max_tile_coord) + 1) << MALI_TILE_SHIFT);
 
 	/* If the FBD was just decoded, we can refer to it by pointer. If not,
 	 * we have to fallback on offsets. */
@@ -975,7 +1015,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va)
 {
 	struct mali_job_descriptor_header *h;
 
-	int start_number;
+	int start_number = 0;
 
 	bool first = true;
 	bool last_size;
@@ -1165,7 +1205,7 @@ int panwrap_replay_soft_replay(mali_ptr jc_gpu_va)
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		panwrap_replay_soft_replay_payload(jc_gpu_va + sizeof(struct mali_jd_replay_jc), job_no);
+		panwrap_replay_soft_replay_payload(jc_gpu_va /* + sizeof(struct mali_jd_replay_jc) */, job_no);
 
 		TOUCH(mem, jc_gpu_va, *v, "job", job_no, false);
 	} while ((jc_gpu_va = v->next));

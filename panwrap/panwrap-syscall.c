@@ -119,7 +119,6 @@ ioctl_get_info(unsigned long int request)
 
 static int mali_fd = 0;
 static long context_id = 0;
-static char debugfs_ctx_path[PATH_MAX] = {0};
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
@@ -193,20 +192,6 @@ static const struct panwrap_flag_info jd_req_flag_info[] = {
 	FLAG_INFO(EVENT_NEVER),
 	FLAG_INFO(SKIP_CACHE_START),
 	FLAG_INFO(SKIP_CACHE_END),
-	{}
-};
-#undef FLAG_INFO
-
-#define FLAG_INFO(flag) { flag, #flag }
-static const struct panwrap_flag_info external_resources_access_flag_info[] = {
-	FLAG_INFO(MALI_EXT_RES_ACCESS_SHARED),
-	FLAG_INFO(MALI_EXT_RES_ACCESS_EXCLUSIVE),
-	{}
-};
-
-static const struct panwrap_flag_info mali_jd_dep_type_flag_info[] = {
-	FLAG_INFO(MALI_JD_DEP_TYPE_DATA),
-	FLAG_INFO(MALI_JD_DEP_TYPE_ORDER),
 	{}
 };
 #undef FLAG_INFO
@@ -563,8 +548,6 @@ static int stream_count = 0;
 static inline void
 ioctl_decode_pre_stream_create(unsigned long int request, void *ptr)
 {
-	const struct mali_ioctl_stream_create *args = ptr;
-
 	/* Stream name is not semantic as far as I know, but the blob allocates
 	 * them nondeterministically. Patch over this here for repro. */
 
@@ -580,7 +563,6 @@ static void emit_atoms(void *ptr) {
 	int job_no = job_count++;
 
 	int job_numbers[256] = { 0 };
-	//assert(args->nr_atoms < 256); /* XXX */
 
 	for (int i = 0; i < args->nr_atoms; i++) {
 		const struct mali_jd_atom_v2 *a = &atoms[i];
@@ -603,7 +585,7 @@ static void emit_atoms(void *ptr) {
 			panwrap_indent++;
 
 			for (int j = 0; j < a->nr_ext_res; j++) {
-				/* Substitute in our framebuffer (TODO: what about other kinds of extres?) */
+				/* Substitute in our framebuffer */
 				panwrap_log("framebuffer_va | MALI_EXT_RES_ACCESS_EXCLUSIVE,\n");
 			}
 
@@ -979,7 +961,6 @@ int ioctl(int fd, int request, ...)
 	const char *name;
 	char *lname;
 	int number;
-	union mali_ioctl_header *header;
 	PROLOG(ioctl);
 	int ioc_size = _IOC_SIZE(request);
 	int ret;
@@ -1001,7 +982,6 @@ int ioctl(int fd, int request, ...)
 	LOCK();
 	msleep(log_delay);
 	name = ioctl_get_info(request)->name ?: "???";
-	header = ptr;
 
 	bool ignore = false;
 
@@ -1017,8 +997,8 @@ int ioctl(int fd, int request, ...)
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_DEBUGFS_MEM_PROFILE_ADD))
 		ignore = true;
 	
-	/* Syncs -are-, but we disable caching */
-#if 0
+	/* Syncs -are-, but we sometimes disable caching */
+#ifdef DISABLE_CPU_CACHING
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC))
 		ignore = true;
 #endif
@@ -1047,12 +1027,18 @@ int ioctl(int fd, int request, ...)
 
 		panwrap_log("u64 alloc_gpu_va_%d;\n", number);
 
+		int flags = args->flags;
+
+#ifdef DISABLE_CPU_CACHING
+		flags &= ~MALI_MEM_CACHED_CPU;
+#endif
+
 		if (args->va_pages == args->commit_pages && !args->extent)
 			panwrap_log("pandev_standard_allocate(fd, %" PRId64 ", ", args->va_pages);
 		else
 			panwrap_log("pandev_general_allocate(fd, %" PRId64 ", %" PRId64", %" PRId64 ", ", args->va_pages, args->commit_pages, args->extent);
 
-		panwrap_log_decoded_flags(mem_flag_info, args->flags);
+		panwrap_log_decoded_flags(mem_flag_info, flags);
 		panwrap_log_cont(", &alloc_gpu_va_%d);\n", number);
 
 		ignore = true;
@@ -1081,6 +1067,7 @@ int ioctl(int fd, int request, ...)
 	}
 
 	/* Replay synced memory if that's an issue */
+#ifndef DISABLE_CPU_CACHING
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_SYNC)) {
 		const struct mali_ioctl_sync *args = ptr;
 
@@ -1093,6 +1080,7 @@ int ioctl(int fd, int request, ...)
 				panwrap_msg("Bad synced memory\n");
 		}
 	}
+#endif
 
 	/* Call the actual ioctl */
 	if (!ignore) {
@@ -1127,12 +1115,12 @@ int ioctl(int fd, int request, ...)
 		panwrap_log_flush();
 		getchar();
 	}
-out:
+
 	UNLOCK();
 	return ret;
 }
 
-static void inline *panwrap_mmap_wrap(mmap_func *func,
+static inline void *panwrap_mmap_wrap(mmap_func *func,
 				      void *addr, size_t length, int prot,
 				      int flags, int fd, loff_t offset)
 {
