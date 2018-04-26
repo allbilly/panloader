@@ -135,7 +135,7 @@ panfrost_clear(
 
 	bool clear_color = buffers & PIPE_CLEAR_COLOR;
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
-	bool clear_stencil = false && buffers & PIPE_CLEAR_STENCIL;
+	bool clear_stencil = buffers & PIPE_CLEAR_STENCIL;
 
 	uint32_t packed_color =
 		(normalised_float_to_u8(/* color->f[3] */ 1.0f) << 24) |
