@@ -490,30 +490,88 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 	return true;
 }
 
+static unsigned
+trans_translate_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_FUNC_ALWAYS;
+	}
+}
+
+static unsigned
+trans_translate_alt_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_ALT_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_ALT_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_ALT_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_ALT_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_ALT_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_ALT_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_ALT_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_ALT_FUNC_ALWAYS;
+	}
+}
+
+static unsigned
+trans_translate_stencil_op(enum pipe_stencil_op in)
+{
+	switch (in) {
+		case PIPE_STENCIL_OP_KEEP:	return MALI_STENCIL_KEEP;
+		case PIPE_STENCIL_OP_ZERO:	return MALI_STENCIL_ZERO;
+		case PIPE_STENCIL_OP_REPLACE: 	return MALI_STENCIL_REPLACE;
+		case PIPE_STENCIL_OP_INCR: 	return MALI_STENCIL_INCR;
+		case PIPE_STENCIL_OP_DECR: 	return MALI_STENCIL_DECR;
+		case PIPE_STENCIL_OP_INCR_WRAP: return MALI_STENCIL_INCR_WRAP;
+		case PIPE_STENCIL_OP_DECR_WRAP: return MALI_STENCIL_DECR_WRAP;
+		case PIPE_STENCIL_OP_INVERT: 	return MALI_STENCIL_INVERT;
+	}
+}
+
+static void
+trans_make_stencil_state(struct pipe_stencil_state *in, struct mali_stencil_test *out)
+{
+	/* TODO: enabled check */
+	out->ref = 0; /* Gallium gets it from else where */
+
+	out->mask = in->valuemask; 
+	out->func = trans_translate_compare_func(in->func);
+	out->sfail = trans_translate_stencil_op(in->fail_op);
+	out->dpfail = trans_translate_stencil_op(in->zfail_op);
+	out->dppass = trans_translate_stencil_op(in->zpass_op);
+}
+
 void
 trans_default_shader_backend(struct panfrost_context *ctx)
 {
 	struct mali_fragment_core shader = {
 		.alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
 		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
-		.stencil_mask_front = 0xFF,
-		.stencil_mask_back = 0xFF,
 		.unknown2_4 = MALI_NO_MSAA | 0x4f0,
-		.stencil_front = {
-			.mask = 0xFF,
-			.func = MALI_FUNC_ALWAYS,
-			.sfail = MALI_STENCIL_KEEP,
-			.dpfail = MALI_STENCIL_KEEP,
-			.dppass = MALI_STENCIL_KEEP,
-		},
-		.stencil_back = {
-			.mask = 0xFF,
-			.func = MALI_FUNC_ALWAYS,
-			.sfail = MALI_STENCIL_KEEP,
-			.dpfail = MALI_STENCIL_KEEP,
-			.dppass = MALI_STENCIL_KEEP,
-		},
 	};
+
+	struct pipe_stencil_state default_stencil = {
+		.enabled = 1,
+		.func = PIPE_FUNC_ALWAYS,
+		.fail_op = MALI_STENCIL_KEEP,
+		.zfail_op = MALI_STENCIL_KEEP,
+		.zpass_op = MALI_STENCIL_KEEP,
+		.writemask = 0xFF,
+		.valuemask = 0xFF
+	};
+
+	trans_make_stencil_state(&default_stencil, &shader.stencil_front);
+	shader.stencil_mask_front = default_stencil.writemask;
+
+	trans_make_stencil_state(&default_stencil, &shader.stencil_back);
+	shader.stencil_mask_back = default_stencil.writemask;
 
 	struct pipe_rt_blend_state default_blend = {
 		.rgb_func = PIPE_BLEND_ADD,
