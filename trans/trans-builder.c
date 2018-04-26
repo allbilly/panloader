@@ -52,7 +52,7 @@ trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
 
 /* Framebuffer descriptor */
 
-/* No idea why this is needed, but it's how resolution_check is calculcated.
+/* No idea why this is needed, but it's how resolution_check is calculated.
  * It's not clear to us yet why the hardware wants this. The formula itself was
  * discovered mostly by manual bruteforce... don't envy me, guys */
 
@@ -233,7 +233,6 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	/* XXX: Framebuffer update the right way */
 	trans_new_frag_framebuffer(ctx);
 }
-
 
 void
 trans_viewport(struct panfrost_context *ctx,
