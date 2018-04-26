@@ -137,8 +137,11 @@ panfrost_clear(
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
 	bool clear_stencil = buffers & PIPE_CLEAR_STENCIL;
 
+	/* Alpha clear only meaningful without alpha channel */
+	float clear_alpha = ctx->has_alpha_channel ? color->f[3] : 1.0f;
+
 	uint32_t packed_color =
-		(normalised_float_to_u8(/* color->f[3] */ 1.0f) << 24) |
+		(normalised_float_to_u8(clear_alpha) << 24) |
 		(normalised_float_to_u8(color->f[2]) << 16) |
 		(normalised_float_to_u8(color->f[1]) <<  8) |
 		(normalised_float_to_u8(color->f[0]) <<  0);
@@ -1370,7 +1373,8 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 {
 	ctx->width = width;
 	ctx->height = height;
-	ctx->bytes_per_pixel = 4; /* RGBA32 */
+	ctx->bytes_per_pixel = 4; /* RGB32 */
+	ctx->has_alpha_channel = false;
 
 #ifdef HAVE_DRI3
 	/* drisw rounds the stride */

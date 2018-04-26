@@ -61,8 +61,9 @@ struct panfrost_context {
 	/* Common framebuffer settings */
 	int width;
 	int height;
-	int32_t stride; /* Must be int32_t for bitwise NOT to be meaningful */
+	int32_t stride; /* Signed as framebuffers are written upside down */
 	int bytes_per_pixel;
+	bool has_alpha_channel;
 
 	/* Each render job has multiple framebuffer descriptors associated with
 	 * it, used for various purposes with more or less the same format. The
