@@ -691,8 +691,6 @@ trans_fragment_job(struct panfrost_context *ctx)
 static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
-	ctx->dirty &= ~PAN_DIRTY_DUMMY;
-
 	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
@@ -708,13 +706,9 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		}
 		
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
-
-		/* Dirtied attributes implies dirtied varyings */
-		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
-		ctx->dirty |= PAN_DIRTY_VARYINGS;
 	}
 
-	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
+	if (ctx->dirty & (PAN_DIRTY_VARYINGS | PAN_DIRTY_VERT_BUF)) {
 		struct mali_attr varyings[PIPE_MAX_ATTRIBS];
 
 		/* height of the gl_Position varying, which is always(?) last */
@@ -740,8 +734,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_vertex.varyings = varyings_p;
 		ctx->payload_tiler.varyings = varyings_p;
 		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + position_height;
-
-		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
@@ -749,8 +741,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
 
 		trans_set_framebuffer_msaa(ctx, FORCE_MSAA || ctx->rasterizer->base.multisample);
-
-		ctx->dirty &= ~PAN_DIRTY_RASTERIZER;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VS) {
@@ -762,29 +752,21 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		 * vertex shader so */
 
 		trans_upload_varyings_descriptor(ctx);
-
-		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_FS) { 
 		ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
 		panfrost_upload_sequential(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
-
-		ctx->dirty &= ~PAN_DIRTY_FS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VERTEX) {
 		ctx->payload_vertex.attribute_meta = panfrost_upload(&
 				ctx->cmdstream, &ctx->vertex->hw,
 				sizeof(struct mali_attr_meta) * ctx->vertex->num_elements, false);
-
-		ctx->dirty &= ~PAN_DIRTY_VERTEX;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VIEWPORT) {
 		ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
-
-		ctx->dirty &= ~PAN_DIRTY_VIEWPORT;
 	}
 
 	for (int i = 0; i < PIPE_SHADER_TYPES; ++i) {
@@ -810,6 +792,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			buf->dirty = 0;
 		}
 	}
+
+	ctx->dirty = 0;
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */
