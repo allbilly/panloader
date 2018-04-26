@@ -602,35 +602,34 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 	/* Each draw call corresponds to two jobs, and we want to offset to leave room for the set-value job */
 	int draw_job_index = 1 + (2 * ctx->draw_count);
 
-    struct mali_job_descriptor_header job_1 = {
-      .job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
-      .job_index = draw_job_index + (is_tiler ? 1 : 0),
-    };
+	struct mali_job_descriptor_header job = {
+		.job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
+		.job_index = draw_job_index + (is_tiler ? 1 : 0),
+	};
 
-    /* XXX: What is this? */
-    if (is_tiler)
-	    job_1.unknown_flags = 1;
+	/* XXX: What is this? */
+	if (is_tiler)
+		job.unknown_flags = 1;
 
-    /* Only tiler jobs have dependencies which are known at this point */
+	/* Only tiler jobs have dependencies which are known at this point */
 
-    if (is_tiler) {
-	    /* Tiler jobs depend on vertex jobs */
+	if (is_tiler) {
+		/* Tiler jobs depend on vertex jobs */
 
-	    job_1.job_dependency_index_1 = draw_job_index;
+		job.job_dependency_index_1 = draw_job_index;
 
-	    /* Tiler jobs also depend on the previous tiler job */
+		/* Tiler jobs also depend on the previous tiler job */
 
-	    if (ctx->draw_count)
-		    job_1.job_dependency_index_2 = draw_job_index - 1;
-    } 
+		if (ctx->draw_count)
+			job.job_dependency_index_2 = draw_job_index - 1;
+	} 
 
-    struct mali_payload_vertex_tiler *payload =
-	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
-   
-    mali_ptr job_1_p = panfrost_upload(&ctx->cmdstream, &job_1, sizeof(job_1) - 4, true);
-    panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+	struct mali_payload_vertex_tiler *payload = is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
 
-    return job_1_p;
+	mali_ptr job_p = panfrost_upload(&ctx->cmdstream, &job, sizeof(job) - 4, true);
+	panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+
+	return job_p;
 }
 
 /* Generates a set value job. It's unclear what exactly this does, why it's
