@@ -502,6 +502,8 @@ trans_translate_compare_func(enum pipe_compare_func in)
 		case PIPE_FUNC_GEQUAL: 	return MALI_FUNC_GEQUAL;
 		case PIPE_FUNC_ALWAYS: 	return MALI_FUNC_ALWAYS;
 	}
+
+	return 0; /* Unreachable */
 }
 
 static unsigned
@@ -517,6 +519,8 @@ trans_translate_alt_compare_func(enum pipe_compare_func in)
 		case PIPE_FUNC_GEQUAL: 	return MALI_ALT_FUNC_GEQUAL;
 		case PIPE_FUNC_ALWAYS: 	return MALI_ALT_FUNC_ALWAYS;
 	}
+
+	return 0; /* Unreachable */
 }
 
 static unsigned
@@ -532,6 +536,8 @@ trans_translate_stencil_op(enum pipe_stencil_op in)
 		case PIPE_STENCIL_OP_DECR_WRAP: return MALI_STENCIL_DECR_WRAP;
 		case PIPE_STENCIL_OP_INVERT: 	return MALI_STENCIL_INVERT;
 	}
+
+	return 0; /* Unreachable */
 }
 
 static void
