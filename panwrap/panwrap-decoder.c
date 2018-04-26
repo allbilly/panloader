@@ -244,7 +244,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_indent++;
 
 	panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
-	panwrap_prop("flags = 0x%" PRIx32, s->flags);
+	panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
 	panwrap_log(".format = ");
 	panwrap_log_decoded_flags(fb_fmt_flag_info, s->format);
@@ -296,7 +296,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	MEMORY_PROP(s, unknown_address_2);
 
 	panwrap_prop("resolution_check = 0x%" PRIx32, s->resolution_check);
-	panwrap_prop("unknown9 = 0x%" PRIx32, s->unknown9);
+	panwrap_prop("tiler_flags = 0x%" PRIx32, s->tiler_flags);
 
 	MEMORY_PROP(s, tiler_heap_free);
 	MEMORY_PROP(s, tiler_heap_end);

@@ -78,13 +78,13 @@ struct mali_single_framebuffer
 trans_emit_fbd(struct panfrost_context *ctx)
 {
     struct mali_single_framebuffer framebuffer = {
-	    .flags = 0x1f,
+	    .unknown2 = 0x1f,
 	    .format = 0x30000000,
 	    .clear_flags = 0x1000,
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-	    .unknown9 = 0xf0,
+	    .tiler_flags = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
