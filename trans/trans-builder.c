@@ -1073,12 +1073,8 @@ panfrost_create_vertex_elements_state(
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
 
-	/* Create the packed hardware attribute meta now. TODO: Actually use
-	 * the values from Gallium, don't hardcode. Requires understanding the
-	 * structure a bit better, as well as having access to a Gallium
-	 * utility function or two. */
-
 	for (int i = 0; i < num_elements; ++i) {
+		/* XXX: What if they're all packed into the same buffer? */
 		so->hw[i].index = i;
 		
 #ifdef HAVE_DRI3
@@ -1119,7 +1115,6 @@ panfrost_create_vertex_elements_state(
 			(chan.type == UTIL_FORMAT_TYPE_SIGNED) ? 1 :
 			(chan.type == UTIL_FORMAT_TYPE_FLOAT && chan.size != 32) ? 1 :
 			0;
-
 #else
 		so->hw[i].type = 7;
 		so->hw[i].nr_components = MALI_POSITIVE(4);
@@ -1217,12 +1212,7 @@ panfrost_set_vertex_buffers(
 	memcpy(ctx->vertex_buffers, buffers, sz);
 
 	ctx->dirty |= PAN_DIRTY_VERT_BUF;
-
-#if 0
-	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
-#endif
 }
-
 
 static void
 panfrost_set_constant_buffer(
