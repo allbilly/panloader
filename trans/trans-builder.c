@@ -563,7 +563,7 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 	};
 
 	struct pipe_stencil_state default_stencil = {
-		.enabled = 1,
+		.enabled = 0,
 		.func = PIPE_FUNC_ALWAYS,
 		.fail_op = MALI_STENCIL_KEEP,
 		.zfail_op = MALI_STENCIL_KEEP,
@@ -577,6 +577,9 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 
 	trans_make_stencil_state(&default_stencil, &shader.stencil_back);
 	shader.stencil_mask_back = default_stencil.writemask;
+	
+	if (default_stencil.enabled)
+		shader.unknown2_4 |= MALI_STENCIL_TEST;
 
 	struct pipe_rt_blend_state default_blend = {
 		.rgb_func = PIPE_BLEND_ADD,
@@ -1076,19 +1079,54 @@ panfrost_create_vertex_elements_state(
 	 * utility function or two. */
 
 	for (int i = 0; i < num_elements; ++i) {
+		so->hw[i].index = i;
 		
 #ifdef HAVE_DRI3
 		enum pipe_format fmt = elements[i].src_format;
-		int nr_components = util_format_get_nr_components(fmt);
-#else
-		int nr_components = 4; /* XXX */
-#endif
+		const struct util_format_description *desc = util_format_description(fmt);
+		struct util_format_channel_description chan = desc->channel[0];
 
-		so->hw[i].index = i;
+		int type = 0;
+
+		switch (chan.type) {
+			case UTIL_FORMAT_TYPE_UNSIGNED:
+			case UTIL_FORMAT_TYPE_SIGNED:
+				if (chan.size == 8)
+					type = MALI_ATYPE_BYTE;
+				else if (chan.size == 16)
+					type = MALI_ATYPE_SHORT;
+				else if (chan.size == 32)
+					type = MALI_ATYPE_INT;
+				else
+					printf("BAD INT SIZE %d\n", chan.size);
+
+				break;
+
+			case UTIL_FORMAT_TYPE_FLOAT:
+				type = MALI_ATYPE_FLOAT;
+				break;
+
+			default:
+				printf("Unknown atype %d\n", chan.type);
+		}
+
+		so->hw[i].type = type;
+		so->hw[i].nr_components = MALI_POSITIVE(desc->nr_channels);
+                so->hw[i].not_normalised = !chan.normalized;
+
+		/* Bit used for both signed/unsigned and full/half designation */
+		so->hw[i].is_int_signed =
+			(chan.type == UTIL_FORMAT_TYPE_SIGNED) ? 1 :
+			(chan.type == UTIL_FORMAT_TYPE_FLOAT && chan.size != 32) ? 1 :
+			0;
+
+#else
 		so->hw[i].type = 7;
-		so->hw[i].nr_components = MALI_POSITIVE(nr_components);
+		so->hw[i].nr_components = MALI_POSITIVE(4);
                 so->hw[i].not_normalised = 1;
 		so->hw[i].is_int_signed = 0;
+#endif
+
                 so->hw[i].unknown1 = 0x2a22;
                 so->hw[i].unknown2 = 0x1;
                 so->hw[i].unknown3 = 0x0;

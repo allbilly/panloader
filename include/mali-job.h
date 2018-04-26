@@ -317,6 +317,16 @@ struct mali_attr {
 /* TODO: I'm pretty sure this isn't really right in the presence of more
  * complicated metadata, like matrices or varyings */
 
+enum mali_attr_type {
+	MALI_ATYPE_PACKED = 1,
+	MALI_ATYPE_UNK1 = 1,
+	MALI_ATYPE_BYTE = 3,
+	MALI_ATYPE_SHORT = 4,
+	MALI_ATYPE_INT = 5,
+	MALI_ATYPE_GPVARYING = 6,
+	MALI_ATYPE_FLOAT = 7,
+};
+
 struct mali_attr_meta {
 	u8 index;
 	u64 unknown1 :14;
