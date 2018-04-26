@@ -859,17 +859,19 @@ trans_submit_frame(struct panfrost_context *ctx)
 		},
 	};
 
-	struct mali_ioctl_job_submit submit = {
-		.addr = atoms,
-		.nr_atoms = 1,
-		.stride = sizeof(struct mali_jd_atom_v2),
-	};
+	if (has_draws) {
+		struct mali_ioctl_job_submit submit = {
+			.addr = atoms,
+			.nr_atoms = 1,
+			.stride = sizeof(struct mali_jd_atom_v2),
+		};
 
-	if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
-	    printf("Error submitting\n");
+		if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
+		    printf("Error submitting\n");
+	}
 
 	/* Submit jobs seperately to workaround the missing tile issue? XXX
-	 * FIXME when we redesign the character interface */
+	 * FIXME when we redesign the kernel interface */
 
 	struct mali_ioctl_job_submit submit2 = {
 		.addr = atoms + 1,
@@ -1311,7 +1313,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	int offset = (ctx->width - 256) * ctx->bytes_per_pixel;
 
 	if (addr) {
-		ctx->framebuffer.cpu = addr;
+		ctx->framebuffer.cpu = (uint8_t *) addr;
 	} else {
 		posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
 		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
