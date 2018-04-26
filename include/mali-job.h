@@ -624,7 +624,7 @@ struct mali_single_framebuffer {
 	u32 flags;
 	u64 unknown_address_0;
 	u64 zero1;
-	u64 heap_free_address;
+	u64 zero0;
 
 	/* Exact format is ironically not known, since EGL is finnicky with the
 	 * blob. MSAA, colourspace, etc are configured here. */

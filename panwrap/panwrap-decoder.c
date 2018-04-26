@@ -245,7 +245,6 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 
 	panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
 	panwrap_prop("flags = 0x%" PRIx32, s->flags);
-	panwrap_prop("heap_free_address = 0x%" PRIx64, s->heap_free_address);
 
 	panwrap_log(".format = ");
 	panwrap_log_decoded_flags(fb_fmt_flag_info, s->format);
@@ -306,6 +305,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_log("};\n");
 
 	int zero_sum_pun = 0;
+	zero_sum_pun += s->zero0;
 	zero_sum_pun += s->zero1;
 	zero_sum_pun += s->zero2;
 	zero_sum_pun += s->zero4;
