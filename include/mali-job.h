@@ -606,7 +606,7 @@ struct mali_payload_fragment {
 
 /* (Single?) Framebuffer Descriptor */
 
-/* Flags apply to unknown2. With just MSAA_A and MSAA_B, the framebuffer is
+/* Flags apply to format. With just MSAA_A and MSAA_B, the framebuffer is
  * configured for 4x. With MSAA_8, it is configured for 8x. */
 
 #define MALI_FRAMEBUFFER_MSAA_8 (1 << 3)
@@ -626,7 +626,11 @@ struct mali_single_framebuffer {
 	u64 zero1;
 	u64 heap_free_address;
 
-	u32 unknown2; // 0xB8..
+	/* Exact format is ironically not known, since EGL is finnicky with the
+	 * blob. MSAA, colourspace, etc are configured here. */
+
+	u32 format; 
+
 	u32 clear_flags;
 	u32 zero2;
 

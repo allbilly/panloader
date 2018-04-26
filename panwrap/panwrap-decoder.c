@@ -79,7 +79,7 @@ static const struct panwrap_flag_info u4_flag_info[] = {
 #undef FLAG_INFO
 
 #define FLAG_INFO(flag) { MALI_FRAMEBUFFER_##flag, "MALI_FRAMEBUFFER_" #flag }
-static const struct panwrap_flag_info u2_flag_info[] = {
+static const struct panwrap_flag_info fb_fmt_flag_info[] = {
 	FLAG_INFO(MSAA_A),
 	FLAG_INFO(MSAA_B),
 	FLAG_INFO(MSAA_8),
@@ -247,8 +247,8 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("flags = 0x%" PRIx32, s->flags);
 	panwrap_prop("heap_free_address = 0x%" PRIx64, s->heap_free_address);
 
-	panwrap_log(".unknown2 = ");
-	panwrap_log_decoded_flags(u2_flag_info, s->unknown2);
+	panwrap_log(".format = ");
+	panwrap_log_decoded_flags(fb_fmt_flag_info, s->format);
 	panwrap_log_cont(",\n");
 
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);

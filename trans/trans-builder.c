@@ -42,11 +42,11 @@ trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
 	if (enabled) {
 		ctx->fragment_shader_core.unknown2_3 |= MALI_HAS_MSAA;
 		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_MSAA;
-		ctx->fragment_fbd.unknown2 |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
+		ctx->fragment_fbd.format |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
 	} else {
 		ctx->fragment_shader_core.unknown2_3 &= ~MALI_HAS_MSAA;
 		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_MSAA;
-		ctx->fragment_fbd.unknown2 &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
+		ctx->fragment_fbd.format &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
 	}
 }
 
@@ -79,7 +79,7 @@ trans_emit_fbd(struct panfrost_context *ctx)
 {
     struct mali_single_framebuffer framebuffer = {
 	    .flags = 0x1f,
-	    .unknown2 = 0x30000000,
+	    .format = 0x30000000,
 	    .clear_flags = 0x1000,
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
@@ -107,7 +107,7 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
         fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
 	fb.negative_stride = -ctx->stride;
 
-        fb.unknown2 = 0xb84e0281;
+        fb.format = 0xb84e0281; /* RGB32, no MSAA */
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
 }
