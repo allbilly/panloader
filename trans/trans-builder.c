@@ -1028,8 +1028,7 @@ panfrost_draw_vbo(
 		assert(!info->min_index);
 
 		ctx->payload_tiler.unknown_draw |= trans_translate_index_size(info->index_size);
-		
-		/* TODO: User buffers */
+
 		uint32_t *ibuf = NULL;
 
 		if (info->has_user_indices) {
@@ -1038,10 +1037,6 @@ panfrost_draw_vbo(
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (info->index.resource);
 			ibuf = rsrc->cpu;
 		}
-
-		printf("Count: %d\n", info->count);
-		printf("ICount: %d\n", info->index_size);
-		printf("%d %d %d...\n", ibuf[0], ibuf[1], ibuf[2]);
 
 		ctx->payload_tiler.indices = panfrost_upload(&ctx->cmdstream, ibuf, info->count * info->index_size, true);
 	} else {
