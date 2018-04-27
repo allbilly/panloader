@@ -129,8 +129,8 @@ int main(int argc, const char **argv)
 
 	struct pipe_draw_info info = {
 		.start = 0,
-		.count = 5,
-		.index_size = 9,
+		.count = 9,
+		.index_size = 4,
 		.index = { .resource = ibuf },
 		.mode = PIPE_PRIM_LINE_LOOP
 	};
