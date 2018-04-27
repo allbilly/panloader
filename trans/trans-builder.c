@@ -1010,7 +1010,7 @@ panfrost_draw_vbo(
         ctx->payload_tiler.vertex_count = ctx->payload_vertex.vertex_count;
 
 	if (info->index_size) {
-		ctx->payload_tiler.index_count = info->index_size;
+		ctx->payload_tiler.index_count = MALI_POSITIVE(info->index_size);
 
 		assert(!info->restart_index);
 		assert(!info->index_bias);
