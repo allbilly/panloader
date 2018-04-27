@@ -86,10 +86,11 @@ int main(int argc, const char **argv)
 	uint32_t indices[] = {
 		0, 1, 2
 	};
+	templ.width0 = sizeof(indices);
 
 	struct pipe_transfer *transfer3;
 	struct pipe_resource *ibuf = screen->resource_create(screen, &templ);
-	memcpy(gallium->transfer_map(gallium, cbuf, 0, 0, &box, &transfer3), indices, sizeof(indices));
+	memcpy(gallium->transfer_map(gallium, ibuf, 0, 0, &box, &transfer3), indices, sizeof(indices));
 
 
 	memcpy(attrib_trans,
