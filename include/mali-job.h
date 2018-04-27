@@ -652,14 +652,12 @@ struct mali_single_framebuffer {
 
 	u32 zero3[8];
 
-	/* Points to the end of the framebuffer. Compute as "framebuffer
-	 * pointer + width * height * pixel_size", where pixel_size = 4 (for
-	 * ARGB). Negative stride is computed as -(width * pixel_size), 32-bit
-	 * two's complement. The framebuffer is traversed backwards in the hw,
-	 * it would appear. */
+	/* By default, the framebuffer is upside down from OpenGL's
+	 * perspective. Set framebuffer to the end and negate the stride to
+	 * flip in the Y direction */
 
-	mali_ptr framebuffer_end;
-	int32_t negative_stride;
+	mali_ptr framebuffer;
+	int32_t stride;
 
 	u32 zero4;
 

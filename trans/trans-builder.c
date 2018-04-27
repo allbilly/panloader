@@ -103,9 +103,15 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
-	/* Framebuffer start is computed relative to the end */
-        fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
-	fb.negative_stride = -ctx->stride;
+        fb.framebuffer = ctx->framebuffer.gpu;
+	fb.stride = ctx->stride;
+
+	/* The default is upside down from OpenGL's perspective */
+
+	if (ctx->flip_vertical) {
+		fb.framebuffer += ctx->framebuffer.size;
+		fb.stride = -fb.stride;
+	}
 
         fb.format = 0xb84e0281; /* RGB32, no MSAA */
 
@@ -1375,6 +1381,7 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	ctx->height = height;
 	ctx->bytes_per_pixel = 4; /* RGB32 */
 	ctx->has_alpha_channel = false;
+	ctx->flip_vertical = true; /* OpenGL */
 
 #ifdef HAVE_DRI3
 	/* drisw rounds the stride */

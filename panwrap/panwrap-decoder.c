@@ -253,8 +253,8 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
-	MEMORY_PROP(s, framebuffer_end);
-	panwrap_prop("negative_stride = %d", s->negative_stride);
+	MEMORY_PROP(s, framebuffer);
+	panwrap_prop("stride = %d", s->stride);
 
 	/* Earlier in the actual commandstream -- right before width -- but we
 	 * delay to flow nicer */
