@@ -998,7 +998,9 @@ trans_translate_index_size(unsigned size)
 		case 1: return MALI_DRAW_INDEXED_UINT8;
 		case 2: return MALI_DRAW_INDEXED_UINT16;
 		case 4: return MALI_DRAW_INDEXED_UINT32;
-		default: return 0;
+		default:
+			printf("Unknown index size %d\n", size);
+			return 0;
 	}
 }
 
