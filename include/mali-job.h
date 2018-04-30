@@ -595,9 +595,6 @@ struct mali_unknown6 {
 #define MALI_COORDINATE_TO_TILE_MAX(W, H) MALI_COORDINATE_TO_TILE(W, H, 1)
 
 struct mali_payload_fragment {
-	/* XXX: WTF? */
-	u32 zero;
-
 	u32 min_tile_coord;
 	u32 max_tile_coord;
 	mali_ptr framebuffer;

@@ -986,9 +986,6 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 	panwrap_log("struct mali_payload_fragment payload_%d = {\n", job_no);
 	panwrap_indent++;
 
-	if (s->zero)
-		panwrap_msg("ZT\n");
-
 	/* See the comments by the macro definitions for mathematical context
 	 * on why this is so weird */
 
@@ -1038,7 +1035,12 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va, bool bifrost)
 
 		h = PANWRAP_PTR(mem, jc_gpu_va, typeof(*h));
 
-		int offset = h->job_descriptor_size == MALI_JOB_32 ? 4 : 0;
+		/* On Midgard, for 32-bit jobs except for fragment jobs, the
+		 * high 32-bits of the 64-bit pointer are reused to store
+		 * something else.
+		 */
+		int offset = h->job_descriptor_size == MALI_JOB_32 &&
+			h->job_type != JOB_TYPE_FRAGMENT ? 4 : 0;
 		mali_ptr payload_ptr = jc_gpu_va + sizeof(*h) - offset;
 
 		payload = panwrap_fetch_gpu_mem(mem, payload_ptr,
