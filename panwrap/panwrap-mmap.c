@@ -136,7 +136,7 @@ void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int l
 
 		for (uint32_t i = offset / sizeof(uint32_t); i < (offset + len) / sizeof(uint32_t); ++i) {
 			if (array[i])
-				panwrap_log("%s%s[%d] = %s;\n", pos->touched[i] ? "// " : "", pos->name, i, pointer_as_memory_reference(array[i]));
+				panwrap_log("%s%s[%d] = 0x%x;\n", pos->touched[i] ? "// " : "", pos->name, i, array[i]);
 		}
 
 		/* Touch what we have written */
@@ -227,6 +227,9 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 	list_del(&mem->node);
 	free(mem);
+
+	panwrap_msg("va %d mapped to %" PRIx64 "\n", mapped_mem->allocation_number,
+			mapped_mem->gpu_va);
 
 	/* Generate somewhat semantic name for the region */
 	snprintf(mapped_mem->name, sizeof(mapped_mem->name),

@@ -26,6 +26,12 @@
 	free(a); \
 }
 
+#define MEMORY_COMMENT(obj, p) {\
+	char *a = pointer_as_memory_reference(obj->p); \
+	panwrap_msg("%s = %s\n", #p, a); \
+	free(a); \
+}
+
 #define DYN_MEMORY_PROP(obj, no, p) { \
 	if (obj->p) \
 		panwrap_prop("%s = %s_%d_p", #p, #p, no); \
@@ -183,9 +189,9 @@ static char *panwrap_stencil_op_name(enum mali_stencil_op op)
 #undef DEFINE_CASE
 
 #define DEFINE_CASE(name) case MALI_CHANNEL_## name: return "MALI_CHANNEL_" #name
-static char *panwrap_channel_name(enum mali_stencil_op op)
+static char *panwrap_channel_name(enum mali_channel channel)
 {
-	switch(op) {
+	switch(channel) {
 	DEFINE_CASE(RED);
 	DEFINE_CASE(GREEN);
 	DEFINE_CASE(BLUE);
@@ -332,8 +338,223 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	TOUCH(mem, (mali_ptr) gpu_va, *s, "framebuffer", job_no, true);
 }
 
+void panwrap_replay_mfbd_bfr(uint64_t gpu_va, int job_no)
+{
+	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
+	const struct bifrost_framebuffer *PANWRAP_PTR_VAR(fb, mem, (mali_ptr) gpu_va);
+
+	/* The blob stores all possible sample locations in a single buffer
+	 * allocated on startup, and just switches the pointer when switching
+	 * MSAA state. For now, we just put the data into the cmdstream, but we
+	 * should do something like what the blob does with a real driver.
+	 *
+	 * There seem to be 32 slots for sample locations, followed by another
+	 * 16. The second 16 is just the center location followed by 15 zeros
+	 * in all the cases I've identified (maybe shader vs. depth/color
+	 * samples?).
+	 */
+
+	struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(fb->sample_locations);
+
+	const u16 *PANWRAP_PTR_VAR(samples, smem, fb->sample_locations);
+
+	panwrap_log("uint16_t sample_locations_%d[] = {\n", job_no);
+	panwrap_indent++;
+
+	for (int i = 0; i < 32 + 16; i++) {
+		panwrap_log("%d, %d,\n", samples[2*i], samples[2*i+1]);
+	}
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	TOUCH_LEN(smem, fb->sample_locations, 4 * (32 + 16),
+			"sample_locations", job_no, true);
+
+	panwrap_log("struct bifrost_framebuffer framebuffer_%d = {\n", job_no);
+	panwrap_indent++;
+
+	panwrap_prop("unk0 = 0x%x", fb->unk0);
+	panwrap_prop("sample_locations = sample_locations_%d", job_no);
+
+	/* Assume that unknown1 and tiler_meta were emitted in the last job for
+	 * now */
+	panwrap_prop("unknown1 = unknown1_%d", job_no - 1);
+	panwrap_prop("tiler_meta = tiler_meta_%d", job_no - 1);
+
+	panwrap_prop("width1 = MALI_POSITIVE(%d)", fb->width1 + 1);
+	panwrap_prop("height1 = MALI_POSITIVE(%d)", fb->height1 + 1);
+	panwrap_prop("width2 = MALI_POSITIVE(%d)", fb->width2 + 1);
+	panwrap_prop("height2 = MALI_POSITIVE(%d)", fb->height2 + 1);
+
+	panwrap_prop("unk1 = 0x%x", fb->unk1);
+	panwrap_prop("unk2 = 0x%x", fb->unk2);
+	panwrap_prop("rt_count_1 = MALI_POSITIVE(%d)", fb->rt_count_1 + 1);
+	panwrap_prop("rt_count_2 = %d", fb->rt_count_2);
+
+	panwrap_prop("unk3 = 0x%x", fb->unk3);
+	panwrap_prop("clear_stencil = 0x%x", fb->clear_stencil);
+	panwrap_prop("clear_depth = %f", fb->clear_depth);
+
+	if (fb->zero1 || fb->zero2 || fb->zero3 || fb->zero4 || fb->zero5 || fb->zero6 || fb->zero7 || fb->zero8 || fb->zero9 || fb->zero10 || fb->zero11 || fb->zero12) {
+		panwrap_msg("framebuffer zeros tripped\n");
+		panwrap_prop("zero1 = 0x%" PRIx32, fb->zero1);
+		panwrap_prop("zero2 = 0x%" PRIx64, fb->zero2);
+		panwrap_prop("zero3 = 0x%" PRIx32, fb->zero3);
+		panwrap_prop("zero4 = 0x%" PRIx32, fb->zero4);
+		panwrap_prop("zero5 = 0x%" PRIx64, fb->zero5);
+		panwrap_prop("zero6 = 0x%" PRIx64, fb->zero6);
+		panwrap_prop("zero7 = 0x%" PRIx64, fb->zero7);
+		panwrap_prop("zero8 = 0x%" PRIx64, fb->zero8);
+		panwrap_prop("zero9 = 0x%" PRIx64, fb->zero9);
+		panwrap_prop("zero10 = 0x%" PRIx64, fb->zero10);
+		panwrap_prop("zero11 = 0x%" PRIx64, fb->zero11);
+		panwrap_prop("zero12 = 0x%" PRIx64, fb->zero12);
+	}
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	TOUCH(mem, (mali_ptr) gpu_va, *fb, "framebuffer", job_no, true);
+
+	gpu_va += sizeof(struct bifrost_framebuffer);
+
+	if (fb->unk3 & MALI_MFBD_EXTRA) {
+		mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
+		const struct bifrost_fb_extra *PANWRAP_PTR_VAR(fbx, mem, (mali_ptr) gpu_va);
+
+		panwrap_log("struct bifrost_fb_extra fb_extra_%d = {\n", job_no);
+		panwrap_indent++;
+
+		MEMORY_PROP(fbx, checksum);
+		if (fbx->checksum_stride)
+			panwrap_prop("checksum_stride = %d", fbx->checksum_stride);
+
+		panwrap_prop("unk = 0x%x", fbx->unk);
+
+		/* TODO figure out if this is actually the right way to
+		 * determine whether AFBC is enabled
+		 */
+		if (fbx->unk & 0x10) {
+			panwrap_log(".ds_afbc = {\n");
+			panwrap_indent++;
+
+			MEMORY_PROP((&fbx->ds_afbc), depth_stencil_afbc_metadata);
+			panwrap_prop("depth_stencil_afbc_stride = %d",
+					fbx->ds_afbc.depth_stencil_afbc_stride);
+			MEMORY_PROP((&fbx->ds_afbc), depth_stencil);
+
+			if (fbx->ds_afbc.zero1 || fbx->ds_afbc.padding) {
+				panwrap_msg("Depth/stencil AFBC zeros tripped\n");
+				panwrap_prop("zero1 = 0x%" PRIx32,
+						fbx->ds_afbc.zero1);
+				panwrap_prop("padding = 0x%" PRIx64,
+						fbx->ds_afbc.padding);
+			}
+
+			panwrap_indent--;
+			panwrap_log("},\n");
+		} else {
+			panwrap_log(".ds_linear = {\n");
+			panwrap_indent++;
+
+			if (fbx->ds_linear.depth) {
+				MEMORY_PROP((&fbx->ds_linear), depth);
+				panwrap_prop("depth_stride = %d",
+						fbx->ds_linear.depth_stride);
+			}
+
+			if (fbx->ds_linear.stencil) {
+				MEMORY_PROP((&fbx->ds_linear), stencil);
+				panwrap_prop("stencil_stride = %d",
+						fbx->ds_linear.stencil_stride);
+			}
+
+			if (fbx->ds_linear.depth_stride_zero ||
+				fbx->ds_linear.stencil_stride_zero ||
+				fbx->ds_linear.zero1 || fbx->ds_linear.zero2) {
+				panwrap_msg("Depth/stencil zeros tripped\n");
+				panwrap_prop("depth_stride_zero = 0x%x",
+						fbx->ds_linear.depth_stride_zero);
+				panwrap_prop("stencil_stride_zero = 0x%x",
+						fbx->ds_linear.stencil_stride_zero);
+				panwrap_prop("zero1 = 0x%" PRIx32,
+						fbx->ds_linear.zero1);
+				panwrap_prop("zero2 = 0x%" PRIx32,
+						fbx->ds_linear.zero2);
+			}
+
+			panwrap_indent--;
+			panwrap_log("},\n");
+		}
+
+		if (fbx->zero3 || fbx->zero4) {
+			panwrap_msg("fb_extra zeros tripped\n");
+			panwrap_prop("zero3 = 0x%" PRIx64, fbx->zero3);
+			panwrap_prop("zero4 = 0x%" PRIx64, fbx->zero4);
+		}
+
+		panwrap_indent--;
+		panwrap_log("};\n");
+
+		TOUCH(mem, (mali_ptr) gpu_va, *fbx, "fb_extra", job_no, true);
+
+		gpu_va += sizeof(struct bifrost_fb_extra);
+	}
+
+
+	/* TODO: which number actually describes how many entries there are? I
+	 * haven't been able to find a case where they differ.
+	 */
+
+	panwrap_log("struct bifrost_render_target rts[] = {\n");
+	panwrap_indent++;
+
+	for (int i = 0; i < fb->rt_count_2; i++) {
+		mali_ptr rt_va = gpu_va + i * sizeof(struct bifrost_render_target);
+		mem = panwrap_find_mapped_gpu_mem_containing(rt_va);
+		const struct bifrost_render_target *PANWRAP_PTR_VAR(rt, mem, (mali_ptr) rt_va);
+
+		panwrap_log("{\n");
+		panwrap_indent++;
+
+		panwrap_prop("unk1 = 0x%" PRIx32, rt->unk1);	
+		panwrap_prop("format = 0x%" PRIx32, rt->format);	
+
+		MEMORY_PROP(rt, afbc_metadata);
+		panwrap_prop("afbc_stride = %d", rt->afbc_stride);
+		panwrap_prop("afbc_unk = 0x%" PRIx32, rt->afbc_unk);
+
+		MEMORY_PROP(rt, framebuffer);
+		panwrap_prop("framebuffer_stride = %d", rt->framebuffer_stride);
+
+		if (rt->clear_color_1 | rt->clear_color_2 | rt->clear_color_3 | rt->clear_color_4) {
+			panwrap_prop("clear_color_1 = 0x%" PRIx32, rt->clear_color_1);
+			panwrap_prop("clear_color_2 = 0x%" PRIx32, rt->clear_color_2);
+			panwrap_prop("clear_color_3 = 0x%" PRIx32, rt->clear_color_3);
+			panwrap_prop("clear_color_4 = 0x%" PRIx32, rt->clear_color_4);
+		}
+
+		if (rt->zero1 || rt->zero2 || rt->zero3) {
+			panwrap_msg("render target zeros tripped");
+			panwrap_prop("zero1 = 0x%" PRIx64, rt->zero1);
+			panwrap_prop("zero2 = 0x%" PRIx32, rt->zero2);
+			panwrap_prop("zero3 = 0x%" PRIx32, rt->zero3);
+		}
+
+		panwrap_indent--;
+		panwrap_log("},\n");
+	}
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	TOUCH_LEN(mem, (mali_ptr) gpu_va, fb->rt_count_2 * sizeof(struct bifrost_render_target), "rts", job_no, true);
+}
+
 void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
-			       mali_ptr addr, int job_no, int count, bool varying)
+			       mali_ptr addr, int job_no, char *suffix,
+			       int count, bool varying)
 {
 	char *prefix = varying ? "varyings" : "attributes";
 
@@ -343,7 +564,7 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 	struct mali_attr *attr = panwrap_fetch_gpu_mem(mem, addr, sizeof(struct mali_attr) * count); 
 
 	char base[128];
-	snprintf(base, sizeof(base), "%s_data_%d", prefix, job_no);
+	snprintf(base, sizeof(base), "%s_data_%d%s", prefix, job_no, suffix);
 
 	for (int i = 0; i < count; ++i) {
 		mali_ptr raw_elements = attr[i].elements & ~3;
@@ -453,8 +674,8 @@ panwrap_replay_stencil(const char *name, const struct mali_stencil_test *stencil
 static void
 panwrap_replay_blend_equation(const struct mali_blend_equation *blend)
 {
-	if (blend->zero1 || blend->padding)
-		panwrap_msg("Blend zero tripped: %X, %X\n", blend->zero1, blend->padding);
+	if (blend->zero1)
+		panwrap_msg("Blend zero tripped: %X\n", blend->zero1);
 
 	panwrap_log(".blend_equation = {\n");
 	panwrap_indent++;
@@ -471,17 +692,17 @@ panwrap_replay_blend_equation(const struct mali_blend_equation *blend)
 }
 
 static void
-panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_vertex_tiler *v, bool varying)
+panwrap_replay_attribute_meta(int job_no, int count, const struct mali_vertex_tiler_postfix *v, bool varying, char *suffix)
 {
 	char base[128];
 	char *prefix = varying ? "varying" : "attribute";
 	snprintf(base, sizeof(base), "%s_meta", prefix); 
 
-	panwrap_log("struct mali_attr_meta %s_%d[] = {\n", base, job_no);
+	panwrap_log("struct mali_attr_meta %s_%d%s[] = {\n", base, job_no, suffix);
 	panwrap_indent++;
 
 	struct mali_attr_meta *attr_meta;
-	mali_ptr p = varying ? (v->unknown6 & ~0xF) : v->attribute_meta;
+	mali_ptr p = varying ? (v->varying_meta & ~0xF) : v->attribute_meta;
 
 	struct panwrap_mapped_memory *attr_mem = panwrap_find_mapped_gpu_mem_containing(p);
 
@@ -515,28 +736,102 @@ panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_v
 	TOUCH_LEN(attr_mem, p, sizeof(struct mali_attr_meta) * count, base, job_no, true);
 }
 
-static int
-panwrap_replay_vertex_or_tiler_job_bfr(const struct mali_job_descriptor_header *h,
-					const struct panwrap_mapped_memory *mem,
-					mali_ptr payload, int job_no)
+static void
+panwrap_replay_indices(uintptr_t pindices, uint32_t index_count, int job_no)
 {
-	const uint8_t *PANWRAP_PTR_VAR(v, mem, payload);
-	panwrap_log_hexdump(v, sizeof(struct mali_payload_vertex_tiler));
-	return sizeof(struct mali_payload_vertex_tiler);
+	struct panwrap_mapped_memory *imem = panwrap_find_mapped_gpu_mem_containing(pindices);
+
+	if (imem) {
+		/* Indices are literally just a u32 array :) */
+
+		uint32_t *PANWRAP_PTR_VAR(indices, imem, pindices);
+
+		panwrap_log("uint32_t indices_%d[] = {\n", job_no);
+		panwrap_indent++;
+
+		for(unsigned i = 0; i < (index_count + 1); i += 3)
+			panwrap_log("%d, %d, %d,\n",
+					indices[i],
+					indices[i + 1],
+					indices[i + 2]);
+
+		panwrap_indent--;
+		panwrap_log("};\n");
+
+		TOUCH_LEN(imem, pindices, sizeof(uint32_t) * (index_count + 1), "indices", job_no, false);
+	}
 }
 
-static int
-panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *h,
-					const struct panwrap_mapped_memory *mem,
-					mali_ptr payload, int job_no)
+static void
+panwrap_replay_vertex_tiler_prefix(struct mali_vertex_tiler_prefix *p, int job_no)
 {
-	struct mali_payload_vertex_tiler *PANWRAP_PTR_VAR(v, mem, payload);
-	struct mali_shader_meta *meta;
-	struct panwrap_mapped_memory *attr_mem;
-	mali_ptr shader_meta_ptr = (u64) (uintptr_t) (v->_shader_upper << 4);
+	panwrap_log_cont("{\n");
+	panwrap_indent++;
 
-	/* TODO: Isn't this an -M-FBD? What's the difference? */
-	panwrap_replay_sfbd((u64) (uintptr_t) v->framebuffer, job_no);
+	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", p->vertex_count + 1);
+	panwrap_prop("unk1 = 0x%" PRIx32, p->unk1);
+
+	panwrap_prop("unknown_draw = 0x%" PRIx32, p->unknown_draw);
+
+	panwrap_prop("draw_mode = %s", panwrap_gl_mode_name(p->draw_mode));
+
+	/* Index count only exists for tiler jobs anyway */ 
+
+	if (p->index_count)
+		panwrap_prop("index_count = MALI_POSITIVE(%" PRId32 ")", p->index_count + 1);
+
+	DYN_MEMORY_PROP(p, job_no, indices);
+
+	if (p->zero0 || p->zero1) {
+		panwrap_msg("Zero tripped\n");
+		panwrap_prop("zero0 = 0x%" PRIx32, p->zero0);
+		panwrap_prop("zero1 = 0x%" PRIx32, p->zero1);
+	}
+
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
+static void
+panwrap_replay_scratchpad(uintptr_t pscratchpad, int job_no, char *suffix)
+{
+
+	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(pscratchpad);
+
+	struct bifrost_scratchpad *PANWRAP_PTR_VAR(scratchpad, mem, pscratchpad);
+
+	if (scratchpad->zero)
+		panwrap_msg("XXX scratchpad zero tripped");
+
+	panwrap_log("bifrost_scratchpad scratchpad_%d%s = {\n", job_no, suffix);
+	panwrap_indent++;
+
+	panwrap_prop("flags = 0x%x", scratchpad->flags);
+	MEMORY_PROP(scratchpad, gpu_scratchpad);
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	TOUCH(mem, pscratchpad, *scratchpad, "scratchpad", job_no, true);
+}
+
+static void
+panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *p,
+					int job_no, enum mali_job_type job_type,
+					char *suffix, bool is_bifrost)
+{
+	mali_ptr shader_meta_ptr = (u64) (uintptr_t) (p->_shader_upper << 4);
+	struct panwrap_mapped_memory *attr_mem;
+
+	/* On Bifrost, since the tiler heap (for tiler jobs) and the scratchpad
+	 * are the only things actually needed from the FBD, vertex/tiler jobs
+	 * no longer reference the FBD -- instead, this field points to some
+	 * info about the scratchpad.
+	 */
+	if (is_bifrost)
+		panwrap_replay_scratchpad(p->framebuffer, job_no, suffix);
+	else
+		panwrap_replay_sfbd((u64) (uintptr_t) p->framebuffer, job_no);
 
 	int varying_count = 0, attribute_count = 0, uniform_count = 0;
 
@@ -544,48 +839,57 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(shader_meta_ptr);
 		struct mali_shader_meta *PANWRAP_PTR_VAR(s, smem, shader_meta_ptr);
 
-		panwrap_log("struct mali_shader_meta shader_meta_%d = {\n", job_no);
+		panwrap_log("struct mali_shader_meta shader_meta_%d%s = {\n", job_no, suffix);
 		panwrap_indent++;
-
-		/* Shader meta contains metadata for the entire shader core */
-		struct mali_tripipe *t = &s->tripipe;
-		struct mali_fragment_core *f = &s->fragment_core;
 
 		/* Save for dumps */
-		attribute_count = t->attribute_count;
-		varying_count = t->varying_count;
-		uniform_count = t->uniform_count; 
+		attribute_count = s->attribute_count;
+		varying_count = s->varying_count;
+		if (is_bifrost)
+			uniform_count = s->bifrost2.uniform_count;
+		else
+			uniform_count = s->midgard1.uniform_count;
 
-		panwrap_log(".tripipe = {\n");
-		panwrap_indent++;
-
-		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", t->shader);
-
-		panwrap_prop("texture_count = %" PRId16, t->texture_count);
-		panwrap_prop("sampler_count = %" PRId16, t->sampler_count);
-		panwrap_prop("attribute_count = %" PRId16, t->attribute_count);
-		panwrap_prop("varying_count = %" PRId16, t->varying_count);
-		panwrap_prop("uniform_count = %" PRId16, t->uniform_count);
-		panwrap_prop("work_count = %" PRId16, t->work_count);
-		panwrap_prop("unknown1 = %s0x%" PRIx32,
-				t->unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
-				t->unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
-		panwrap_prop("unknown2 = 0x%" PRIx32, t->unknown2);
-
-		panwrap_indent--;
-		panwrap_log("},\n");
-
-		panwrap_log(".fragment_core = {\n");
-		panwrap_indent++;
+		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", s->shader);
 
 
-		if (f->depth_units || f->depth_factor) {
-			panwrap_prop("depth_units = MALI_NEGATIVE(%f)", f->depth_units - 1.0f);
-			panwrap_prop("depth_factor = %f", f->depth_factor);
+		panwrap_prop("texture_count = %" PRId16, s->texture_count);
+		panwrap_prop("sampler_count = %" PRId16, s->sampler_count);
+		panwrap_prop("attribute_count = %" PRId16, s->attribute_count);
+		panwrap_prop("varying_count = %" PRId16, s->varying_count);
+		if (is_bifrost) {
+			panwrap_log(".bifrost1 = {\n");
+			panwrap_indent++;
+
+			panwrap_prop("uses_uniforms = %" PRId32, s->bifrost1.uses_uniforms);
+			panwrap_prop("unk1 = 0x%" PRIx32, s->bifrost1.unk1);
+
+			panwrap_indent--;
+			panwrap_log("},\n");
+		} else {
+			panwrap_log(".midgard1 = {\n");
+			panwrap_indent++;
+
+			panwrap_prop("uniform_count = %" PRId16, s->midgard1.uniform_count);
+			panwrap_prop("work_count = %" PRId16, s->midgard1.work_count);
+			panwrap_prop("unknown1 = %s0x%" PRIx32,
+					s->midgard1.unknown1 & MALI_NO_ALPHA_TO_COVERAGE ? "MALI_NO_ALPHA_TO_COVERAGE | " : "",
+					s->midgard1.unknown1 & ~MALI_NO_ALPHA_TO_COVERAGE);
+			panwrap_prop("unknown2 = 0x%" PRIx32, s->midgard1.unknown2);
+			panwrap_indent++;
+			panwrap_log("},\n");
 		}
 
-		bool invert_alpha_coverage = f->alpha_coverage & 0xFFF0;
-		uint16_t inverted_coverage = invert_alpha_coverage ? ~f->alpha_coverage : f->alpha_coverage;
+		if (s->depth_units || s->depth_factor) {
+			if (is_bifrost)
+				panwrap_prop("depth_units = %f", s->depth_units);
+			else
+				panwrap_prop("depth_units = MALI_NEGATIVE(%f)", s->depth_units - 1.0f);
+			panwrap_prop("depth_factor = %f", s->depth_factor);
+		}
+
+		bool invert_alpha_coverage = s->alpha_coverage & 0xFFF0;
+		uint16_t inverted_coverage = invert_alpha_coverage ? ~s->alpha_coverage : s->alpha_coverage;
 
 		panwrap_prop("alpha_coverage = %sMALI_ALPHA_COVERAGE(%f)",
 				invert_alpha_coverage ? "~" : "",
@@ -593,8 +897,8 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 
 		panwrap_log(".unknown2_3 = ");
 
-		int unknown2_3 = f->unknown2_3;
-		int unknown2_4 = f->unknown2_4;
+		int unknown2_3 = s->unknown2_3;
+		int unknown2_4 = s->unknown2_4;
 		
 		/* We're not quite sure what these flags mean without the depth test, if anything */
 
@@ -609,49 +913,107 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		panwrap_log_decoded_flags(u3_flag_info, unknown2_3);
 		panwrap_log_cont(",\n");
 
-		panwrap_prop("stencil_mask_front = 0x%02X", f->stencil_mask_front);
-		panwrap_prop("stencil_mask_back = 0x%02X", f->stencil_mask_back);
+		panwrap_prop("stencil_mask_front = 0x%02X", s->stencil_mask_front);
+		panwrap_prop("stencil_mask_back = 0x%02X", s->stencil_mask_back);
 
 		panwrap_log(".unknown2_4 = ");
 		panwrap_log_decoded_flags(u4_flag_info, unknown2_4);
 		panwrap_log_cont(",\n");
 
-		panwrap_replay_stencil("front", &f->stencil_front);
-		panwrap_replay_stencil("back", &f->stencil_back);
+		panwrap_replay_stencil("front", &s->stencil_front);
+		panwrap_replay_stencil("back", &s->stencil_back);
 
-		panwrap_prop("unknown2_7 = 0x%" PRIx32, f->unknown2_7);
-		panwrap_prop("unknown2_8 = 0x%" PRIx32, f->unknown2_8);
+		if (is_bifrost) {
+			panwrap_log(".bifrost2 = {\n");
+			panwrap_indent++;
+
+			panwrap_prop("unk3 = 0x%" PRIx32, s->bifrost2.unk3);
+			panwrap_prop("uniform_count = %" PRId32, s->bifrost2.uniform_count);
+			panwrap_prop("unk4 = 0x%" PRIx32, s->bifrost2.unk4);
+			panwrap_prop("unk3 = 0x%" PRIx32, s->bifrost2.unk3);
+
+			panwrap_indent--;
+			panwrap_log("}\n");
+		} else {
+			panwrap_log(".midgard2 = {\n");
+			panwrap_indent++;
+
+			panwrap_prop("unknown2_7 = 0x%" PRIx32, s->midgard2.unknown2_7);
+			panwrap_indent--;
+			panwrap_log("}");
+		}
+
+		panwrap_prop("unknown2_8 = 0x%" PRIx32, s->unknown2_8);
 
 		bool blend_shader = false;
 
-		if (f->unknown2_3 & MALI_HAS_BLEND_SHADER) {
-			blend_shader = true;
-			panwrap_replay_shader_address("blend_shader", f->blend_shader);
-		} else {
-			panwrap_replay_blend_equation(&f->blend_equation);
+		if (!is_bifrost) {
+			if (s->unknown2_3 & MALI_HAS_BLEND_SHADER) {
+				blend_shader = true;
+				panwrap_replay_shader_address("blend_shader", s->blend_shader);
+			} else {
+				panwrap_replay_blend_equation(&s->blend_equation);
+				if (s->padding)
+					panwrap_msg("blend padding tripped, %X", s->padding);
+			}
 		}
-
-		panwrap_indent--;
-		panwrap_log("}\n");
-
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		TOUCH(smem, shader_meta_ptr, *meta, "shader_meta", job_no, false);
+		TOUCH(smem, shader_meta_ptr, *s, "shader_meta", job_no, false);
 
-		panwrap_shader_disassemble(shader_ptr, job_no, h->job_type);
+		/* TODO while Bifrost always uses these MRT blend fields,
+		 * presumably Midgard does as well when using the MFBD. We need
+		 * to figure out the bit to enable it on Midgard.
+		 */
+		if (is_bifrost && job_type == JOB_TYPE_TILER) {
+			panwrap_log("struct mali_blend_meta blend_meta_%d[] = {\n",
+					job_no);
+			panwrap_indent++;
 
-		if (blend_shader)
-			panwrap_shader_disassemble(f->blend_shader & ~0xF, job_no, h->job_type);
+			int i;
+			for (i = 0; i < 4; i++) {
+				const struct mali_blend_meta *b = &s->blend_meta[i];
+				panwrap_log("{\n");
+				panwrap_indent++;
+
+				panwrap_prop("unk1 = 0x%" PRIx32, b->unk1);
+				/* TODO figure out blend shader enable bit */
+				panwrap_replay_blend_equation(&b->blend_equation);
+				panwrap_prop("unk2 = 0x%" PRIx16, b->unk2);
+				panwrap_prop("index = 0x%" PRIx16, b->index);
+				panwrap_prop("unk3 = 0x%" PRIx32, b->unk3);
+
+				panwrap_indent--;
+				panwrap_log("},\n");
+
+				if (b->unk2 == 3)
+					break;
+			}
+			panwrap_indent--;
+			panwrap_log("};\n");
+
+			/* This needs to be uploaded right after the
+			 * shader_meta since it's technically part of the same
+			 * (variable-size) structure.
+			 */
+
+			TOUCH_LEN(smem, shader_meta_ptr + sizeof(struct mali_shader_meta), i * sizeof(struct mali_blend_meta), "blend_meta", job_no, false);
+		}
+
+		panwrap_shader_disassemble(shader_ptr, job_no, job_type, is_bifrost);
+
+		if (!is_bifrost && blend_shader)
+			panwrap_shader_disassemble(s->blend_shader & ~0xF, job_no, job_type, false);
 
 	} else
 		panwrap_msg("<no shader>\n");
 
-	if (v->viewport) {
-		struct panwrap_mapped_memory *fmem = panwrap_find_mapped_gpu_mem_containing(v->viewport);
-		struct mali_viewport *PANWRAP_PTR_VAR(f, fmem, v->viewport);
+	if (p->viewport) {
+		struct panwrap_mapped_memory *fmem = panwrap_find_mapped_gpu_mem_containing(p->viewport);
+		struct mali_viewport *PANWRAP_PTR_VAR(f, fmem, p->viewport);
 
-		panwrap_log("struct mali_viewport viewport_%d = {\n", job_no);
+		panwrap_log("struct mali_viewport viewport_%d%s = {\n", job_no, suffix);
 		panwrap_indent++;
 		panwrap_log(".floats = {\n");
 		panwrap_indent++;
@@ -676,40 +1038,42 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		TOUCH(fmem, v->viewport, *f, "viewport", job_no, true);
+		TOUCH(fmem, p->viewport, *f, "viewport", job_no, true);
 	}
 
-	if (v->attribute_meta) {
-		panwrap_replay_attribute_meta(job_no, attribute_count, v, false);
+	if (p->attribute_meta) {
+		panwrap_replay_attribute_meta(job_no, attribute_count, p, false, suffix);
 
-		attr_mem = panwrap_find_mapped_gpu_mem_containing(v->attributes);
-		panwrap_replay_attributes(attr_mem, v->attributes, job_no, attribute_count, false);
+		attr_mem = panwrap_find_mapped_gpu_mem_containing(p->attributes);
+		panwrap_replay_attributes(attr_mem, p->attributes, job_no, suffix, attribute_count, false);
 	}
 
 	/* Varyings are encoded like attributes but not actually sent; we just
 	 * pass a zero buffer with the right stride/size set, (or whatever)
 	 * since the GPU will write to it itself */
 
-	if (v->varyings) {
-		attr_mem = panwrap_find_mapped_gpu_mem_containing(v->varyings);
+	if (p->varyings) {
+		attr_mem = panwrap_find_mapped_gpu_mem_containing(p->varyings);
 
 		/* Number of descriptors depends on whether there are
 		 * non-internal varyings */
 
-		panwrap_replay_attributes(attr_mem, v->varyings, job_no, varying_count > 1 ? 2 : 1, true);
+		panwrap_replay_attributes(attr_mem, p->varyings, job_no, suffix, varying_count > 1 ? 2 : 1, true);
 	}
 
-	/* XXX: This entire block is such a hack... where are uniforms configured exactly? */
+	if (p->varying_meta) {
+		panwrap_replay_attribute_meta(job_no, varying_count, p, true, suffix);
+	}
 
-	if (v->uniforms) {
+	if (p->uniforms) {
 		int rows = uniform_count, width = 4;
 		size_t sz = rows * width * sizeof(float);
 
-		struct panwrap_mapped_memory *uniform_mem = panwrap_find_mapped_gpu_mem_containing(v->uniforms);
-		panwrap_fetch_gpu_mem(uniform_mem, v->uniforms, sz);
-		float *PANWRAP_PTR_VAR(uniforms, uniform_mem, v->uniforms);
+		struct panwrap_mapped_memory *uniform_mem = panwrap_find_mapped_gpu_mem_containing(p->uniforms);
+		panwrap_fetch_gpu_mem(uniform_mem, p->uniforms, sz);
+		float *PANWRAP_PTR_VAR(uniforms, uniform_mem, p->uniforms);
 
-		panwrap_log("float uniforms_%d[] = {\n", job_no);
+		panwrap_log("float uniforms_%d%s[] = {\n", job_no, suffix);
 
 		panwrap_indent++;
 		for (int row = 0; row < rows; row++) {
@@ -725,14 +1089,14 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		panwrap_indent--;
 		panwrap_log("};\n");
 
-		TOUCH_LEN(mem, v->uniforms, sz, "uniforms", job_no, true);
+		TOUCH_LEN(uniform_mem, p->uniforms, sz, "uniforms", job_no, true);
 	}
 
-	if (v->unknown1) {
-		struct panwrap_mapped_memory *umem = panwrap_find_mapped_gpu_mem_containing(v->unknown1);
+	if (p->unknown1) {
+		struct panwrap_mapped_memory *umem = panwrap_find_mapped_gpu_mem_containing(p->unknown1);
 
 		if (umem) {
-			u64 *PANWRAP_PTR_VAR(u, umem, v->unknown1);
+			u64 *PANWRAP_PTR_VAR(u, umem, p->unknown1);
 
 			mali_ptr ptr = *u >> 8;
 			uint8_t flags = *u & 0xFF;
@@ -745,45 +1109,20 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, true);
 
 			panwrap_log("u64 unknown1_%d = ((inner_unknown1_%d_p) << 8) | %d;\n", job_no, job_no, flags);
-			TOUCH(umem, v->unknown1, u64, "unknown1", job_no, true);
+			TOUCH(umem, p->unknown1, u64, "unknown1", job_no, true);
 		}
 	}
-
-	if (v->unknown6) {
-		struct panwrap_mapped_memory *umem = panwrap_find_mapped_gpu_mem_containing(v->unknown6);
-
-		if (umem) {
-			struct mali_unknown6 *PANWRAP_PTR_VAR(u, umem, v->unknown6 & ~0xF);
-
-			panwrap_log("struct mali_unknown6 unknown6_%d = {\n", job_no);
-			panwrap_indent++;
-
-			panwrap_prop("unknown0 = 0x%" PRIx64, u->unknown0);
-			panwrap_prop("unknown1 = 0x%" PRIx64, u->unknown1);
-
-
-			panwrap_indent--;
-			panwrap_log("};\n");
-
-			TOUCH(umem, v->unknown6 & ~0xF, *u, "unknown6", job_no, false);
-
-			panwrap_replay_attribute_meta(job_no, varying_count, v, true);
-		}
-	}
-
-	/* Just a pointer to... another pointer >_< */
-
-	if (v->texture_trampoline) {
-		struct panwrap_mapped_memory *mmem = panwrap_find_mapped_gpu_mem_containing(v->texture_trampoline);
+	if (p->texture_trampoline) {
+		struct panwrap_mapped_memory *mmem = panwrap_find_mapped_gpu_mem_containing(p->texture_trampoline);
 
 		if (mmem) {
-			mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline);
+			mali_ptr *PANWRAP_PTR_VAR(u, mmem, p->texture_trampoline);
 
 			panwrap_log("uint64_t texture_trampoline_%d[] = {\n", job_no);
 			panwrap_indent++;
 
 			for (int tex = 0; tex < 3; ++tex) {
-				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
+				mali_ptr *PANWRAP_PTR_VAR(u, mmem, p->texture_trampoline + tex*sizeof(mali_ptr));
 				char *a = pointer_as_memory_reference(*u);
 				panwrap_log("%s,\n", a);
 				free(a);
@@ -792,11 +1131,11 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			//TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
+			//TOUCH(mmem, p->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
 			for (int tex = 0; tex < 3; ++tex) {
-				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
+				mali_ptr *PANWRAP_PTR_VAR(u, mmem, p->texture_trampoline + tex*sizeof(mali_ptr));
 				struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
 
 				if (tmem) {
@@ -878,16 +1217,16 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		}
 	}
 
-	if (v->sampler_descriptor) {
-		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(v->sampler_descriptor);
+	if (p->sampler_descriptor) {
+		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(p->sampler_descriptor);
 
 		if (smem) {
 			struct mali_sampler_descriptor *s;
 
-			mali_ptr p = v->sampler_descriptor;
+			mali_ptr d = p->sampler_descriptor;
 			
 			for (int i = 0; i < 3; ++i) {
-				s = panwrap_fetch_gpu_mem(smem, p + sizeof(*s)*i, sizeof(*s)); 
+				s = panwrap_fetch_gpu_mem(smem, d + sizeof(*s)*i, sizeof(*s)); 
 
 				panwrap_log("struct mali_sampler_descriptor sampler_descriptor_%d_%d = {\n", job_no, i);
 				panwrap_indent++;
@@ -924,103 +1263,279 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_log("};\n");
 			}
 
-			//TOUCH(smem, v->sampler_descriptor, *s, "sampler_descriptor", job_no, false);
+			//TOUCH(smem, p->sampler_descriptor, *s, "sampler_descriptor", job_no, false);
+		}
+	}
+}
+
+static void
+panwrap_replay_vertex_tiler_postfix(const struct mali_vertex_tiler_postfix *p, int job_no, bool is_bifrost)
+{
+	panwrap_log_cont("{\n");
+	panwrap_indent++;
+
+	DYN_MEMORY_PROP(p, job_no, position_varying); 
+	MEMORY_COMMENT(p, position_varying); 
+	DYN_MEMORY_PROP(p, job_no, unknown1); 
+	MEMORY_COMMENT(p, unknown1); 
+	DYN_MEMORY_PROP(p, job_no, texture_trampoline);
+	MEMORY_COMMENT(p, texture_trampoline); 
+	DYN_MEMORY_PROP(p, job_no, sampler_descriptor);
+	MEMORY_COMMENT(p, sampler_descriptor); 
+	DYN_MEMORY_PROP(p, job_no, uniforms);
+	MEMORY_COMMENT(p, uniforms); 
+	DYN_MEMORY_PROP(p, job_no, attributes); 
+	MEMORY_COMMENT(p, attributes); 
+	DYN_MEMORY_PROP(p, job_no, attribute_meta); 
+	MEMORY_COMMENT(p, attribute_meta); 
+	DYN_MEMORY_PROP(p, job_no, varyings); 
+	MEMORY_COMMENT(p, varyings); 
+	DYN_MEMORY_PROP(p, job_no, varying_meta);
+	MEMORY_COMMENT(p, varying_meta); 
+	DYN_MEMORY_PROP(p, job_no, viewport);
+	MEMORY_COMMENT(p, viewport); 
+	if (is_bifrost)
+		panwrap_prop("framebuffer = scratchpad_%d_p", job_no);
+	else
+		DYN_MEMORY_PROP(p, job_no, framebuffer);
+
+	panwrap_prop("_shader_upper = (shader_meta_%d_p) >> 4", job_no);
+	panwrap_prop("flags = %d", p->flags); 
+
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
+static void
+panwrap_replay_vertex_only_bfr(struct bifrost_vertex_only *v)
+{
+	panwrap_log_cont("{\n");
+	panwrap_indent++;
+
+	panwrap_prop("unk2 = 0x%x", v->unk2);
+
+	if (v->zero0 || v->zero1) {
+		panwrap_msg("vertex only zero tripped");
+		panwrap_prop("zero0 = 0x%" PRIx32, v->zero0);
+		panwrap_prop("zero1 = 0x%" PRIx64, v->zero1);
+	}
+
+	panwrap_indent--;
+	panwrap_log("}\n");
+}
+
+static void
+panwrap_replay_tiler_heap_meta(mali_ptr gpu_va, int job_no)
+{
+	
+	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
+	const struct bifrost_tiler_heap_meta *PANWRAP_PTR_VAR(h, mem, gpu_va);
+
+	/* The tiler_heap_meta structure is modified by the GPU, and it's
+	 * supposed to be shared by tiler jobs corresponding to the same
+	 * fragment job, so be careful to deduplicate it here.
+	 */
+	if (panwrap_deduplicate(mem, gpu_va, "tiler_heap_meta", job_no)) return;
+
+	panwrap_log("struct mali_tiler_heap_meta tiler_heap_meta_%d = {\n", job_no);
+	panwrap_indent++;
+
+	if (h->zero) {
+		panwrap_msg("tiler heap zero tripped\n");
+		panwrap_prop("zero = 0x%x", h->zero);
+	}
+
+	for (int i = 0; i < 12; i++) {
+		if (h->zeros[i] != 0) {
+			panwrap_msg("tiler heap zero %d tripped, value %x\n",
+					i, h->zeros[i]);
 		}
 	}
 
-	if (v->indices) {
-		struct panwrap_mapped_memory *imem = panwrap_find_mapped_gpu_mem_containing(v->indices);
+	panwrap_prop("heap_size = 0x%x", h->heap_size);
+	MEMORY_PROP(h, tiler_heap_start);
+	MEMORY_PROP(h, tiler_heap_free);
+	
+	/* this might point to the beginning of another buffer, when it's
+	 * really the end of the tiler heap buffer, so we have to be careful
+	 * here.
+	 */
+	char *a = pointer_as_memory_reference(h->tiler_heap_end - 1);
+	panwrap_prop("tiler_heap_end = %s + 1", a);
+	free(a); 
 
-		if (imem) {
-			/* Indices are literally just a u32 array :) */
+	panwrap_indent--;
+	panwrap_log("};\n");
 
-			uint32_t *PANWRAP_PTR_VAR(indices, imem, v->indices);
+	TOUCH(mem, gpu_va, *h, "tiler_heap_meta", job_no, true);
+}
 
-			panwrap_log("uint32_t indices_%d[] = {\n", job_no);
-			panwrap_indent++;
+static void
+panwrap_replay_tiler_meta(mali_ptr gpu_va, int job_no)
+{
+	struct panwrap_mapped_memory *mem = panwrap_find_mapped_gpu_mem_containing(gpu_va);
+	const struct bifrost_tiler_meta *PANWRAP_PTR_VAR(t, mem, gpu_va);
 
-			for(int i = 0; i < (v->index_count + 1); i += 3)
-				panwrap_log("%d, %d, %d,\n",
-						indices[i],
-						indices[i + 1],
-						indices[i + 2]);
+	panwrap_replay_tiler_heap_meta(t->tiler_heap_meta, job_no);
 
-			panwrap_indent--;
-			panwrap_log("};\n");
+	panwrap_log("struct mali_tiler_meta tiler_meta_%d = {\n", job_no);
+	panwrap_indent++;
 
-			TOUCH_LEN(imem, v->indices, sizeof(uint32_t) * (v->index_count + 1), "indices", job_no, false);
+	if (t->zero0 || t->zero1) {
+		panwrap_msg("tiler meta zero tripped");
+		panwrap_prop("zero0 = 0x%" PRIx64, t->zero0);
+		panwrap_prop("zero1 = 0x%" PRIx64, t->zero1);
+	}
+
+	panwrap_prop("unk = 0x%x", t->unk);
+	panwrap_prop("width = MALI_POSITIVE(%d)", t->width + 1);
+	panwrap_prop("height = MALI_POSITIVE(%d)", t->height + 1);
+	DYN_MEMORY_PROP(t, job_no, tiler_heap_meta);
+
+	for (int i = 0; i < 12; i++) {
+		if (t->zeros[i] != 0) {
+			panwrap_msg("tiler heap zero %d tripped, value %" PRIx64 "\n",
+					i, t->zeros[i]);
 		}
 	}
 
+	panwrap_indent--;
+	panwrap_log("};\n");
 
-	panwrap_log("struct mali_payload_vertex_tiler payload_%d = {\n", job_no);
+	TOUCH(mem, gpu_va, *t, "tiler_meta", job_no, true);
+}
+
+static void
+panwrap_replay_gl_enables(uint32_t gl_enables, int job_type)
+{
+	panwrap_log(".gl_enables = ");
+	
+	if (job_type == JOB_TYPE_TILER) {
+		panwrap_log_cont("MALI_GL_FRONT_FACE(MALI_GL_%s) | ",
+		    gl_enables & MALI_GL_FRONT_FACE(MALI_GL_CW) ? "CW" : "CCW");
+
+		gl_enables &= ~(MALI_GL_FRONT_FACE(1));
+	}
+
+	panwrap_log_decoded_flags(gl_enable_flag_info, gl_enables);
+
+	panwrap_log_cont(",\n");
+}
+
+static void
+panwrap_replay_tiler_only_bfr(const struct bifrost_tiler_only *t, int job_no)
+{
+	panwrap_log_cont("{\n");
+	panwrap_indent++;
+
+	panwrap_prop("line_width = %f", t->line_width);
+	DYN_MEMORY_PROP(t, job_no, tiler_meta);
+	panwrap_replay_gl_enables(t->gl_enables, JOB_TYPE_TILER);
+
+	if (t->zero0 || t->zero1 || t->zero2 || t->zero3 || t->zero4 || t->zero5
+		|| t->zero6 || t->zero7 || t->zero8) {
+		panwrap_msg("tiler only zero tripped");
+		panwrap_prop("zero0 = 0x%" PRIx32, t->zero0);
+		panwrap_prop("zero1 = 0x%" PRIx64, t->zero1);
+		panwrap_prop("zero2 = 0x%" PRIx64, t->zero2);
+		panwrap_prop("zero3 = 0x%" PRIx64, t->zero3);
+		panwrap_prop("zero4 = 0x%" PRIx64, t->zero4);
+		panwrap_prop("zero5 = 0x%" PRIx64, t->zero5);
+		panwrap_prop("zero6 = 0x%" PRIx64, t->zero6);
+		panwrap_prop("zero7 = 0x%" PRIx32, t->zero7);
+		panwrap_prop("zero8 = 0x%" PRIx64, t->zero8);
+	}
+
+	panwrap_indent--;
+	panwrap_log("},\n");
+}
+
+static int
+panwrap_replay_vertex_job_bfr(const struct mali_job_descriptor_header *h,
+				const struct panwrap_mapped_memory *mem,
+				mali_ptr payload, int job_no)
+{
+	struct bifrost_payload_vertex *PANWRAP_PTR_VAR(v, mem, payload);
+
+	panwrap_replay_vertex_tiler_postfix_pre(&v->postfix, job_no, h->job_type, "", true);
+
+	panwrap_log("struct bifrost_payload_vertex payload_%d = {\n", job_no);
+	panwrap_indent++;
+
+	panwrap_log(".prefix = ");
+	panwrap_replay_vertex_tiler_prefix(&v->prefix, job_no);
+
+	panwrap_log(".vertex = ");
+	panwrap_replay_vertex_only_bfr(&v->vertex);
+
+	panwrap_log(".postfix = ");
+	panwrap_replay_vertex_tiler_postfix(&v->postfix, job_no, true);
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	return sizeof(*v);
+}
+
+static int
+panwrap_replay_tiler_job_bfr(const struct mali_job_descriptor_header *h,
+				const struct panwrap_mapped_memory *mem,
+				mali_ptr payload, int job_no)
+{
+	struct bifrost_payload_tiler *PANWRAP_PTR_VAR(t, mem, payload);
+
+	panwrap_replay_vertex_tiler_postfix_pre(&t->postfix, job_no, h->job_type, "", true);
+
+	panwrap_replay_indices(t->prefix.indices, t->prefix.index_count, job_no);
+	panwrap_replay_tiler_meta(t->tiler.tiler_meta, job_no);
+
+	panwrap_log("struct bifrost_payload_tiler payload_%d = {\n", job_no);
+	panwrap_indent++;
+
+	panwrap_log(".prefix = ");
+	panwrap_replay_vertex_tiler_prefix(&t->prefix, job_no);
+
+	panwrap_log(".tiler = ");
+	panwrap_replay_tiler_only_bfr(&t->tiler, job_no);
+
+	panwrap_log(".postfix = ");
+	panwrap_replay_vertex_tiler_postfix(&t->postfix, job_no, true);
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	return sizeof(*t);
+}
+
+static int
+panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *h,
+					const struct panwrap_mapped_memory *mem,
+					mali_ptr payload, int job_no)
+{
+	struct midgard_payload_vertex_tiler *PANWRAP_PTR_VAR(v, mem, payload);
+
+	panwrap_replay_vertex_tiler_postfix_pre(&v->postfix, job_no, h->job_type, "", false);
+
+	panwrap_replay_indices(v->prefix.indices, v->prefix.index_count, job_no);
+
+	panwrap_log("struct midgard_payload_vertex_tiler payload_%d = {\n", job_no);
 	panwrap_indent++;
 
 	panwrap_prop("line_width = %ff", v->line_width);
-	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", v->vertex_count + 1);
-	panwrap_prop("unk1 = 0x%" PRIx32, v->unk1);
-	panwrap_prop("draw_start = 0x%" PRIx32, v->draw_start);
+	panwrap_log(".prefix = ");
+	panwrap_replay_vertex_tiler_prefix(&v->prefix, job_no);
 
-	panwrap_prop("unknown_draw = 0x%" PRIx32, v->unknown_draw);
+	panwrap_replay_gl_enables(v->gl_enables, h->job_type);
+	panwrap_prop("draw_start = %d", v->draw_start);
 
-	if (h->job_type == JOB_TYPE_TILER) {
-		panwrap_prop("draw_mode = %s", panwrap_gl_mode_name(v->draw_mode));
-	} else {
-		panwrap_prop("draw_mode = 0x%" PRIx32, v->draw_mode);
-	}
-
-	/* Index count only exists for tiler jobs anyway */ 
-
-	if (v->index_count)
-		panwrap_prop("index_count = MALI_POSITIVE(%" PRId32 ")", v->index_count + 1);
-
-	uint32_t remaining_gl_enables = v->gl_enables;
-
-	panwrap_log(".gl_enables = ");
-	
-	if (h->job_type == JOB_TYPE_TILER) {
-		panwrap_log_cont("MALI_GL_FRONT_FACE(MALI_GL_%s) | ",
-		    v->gl_enables & MALI_GL_FRONT_FACE(MALI_GL_CW) ? "CW" : "CCW");
-
-		remaining_gl_enables &= ~(MALI_GL_FRONT_FACE(1));
-	}
-
-	panwrap_log_decoded_flags(gl_enable_flag_info, remaining_gl_enables);
-
-	panwrap_log_cont(",\n");
-
-	if (h->job_type == JOB_TYPE_VERTEX && v->index_count)
-		panwrap_msg("Warning: index count set in vertex job\n");
-
-	if (v->zero0 | v->zero1 | v->zero3 | v->zero5 | v->zero6) {
+	if (v->zero3 | v->zero5) {
 		panwrap_msg("Zero tripped\n");
-		panwrap_prop("zero0 = 0x%" PRIx32, v->zero0);
-		panwrap_prop("zero1 = 0x%" PRIx32, v->zero1);
 		panwrap_prop("zero3 = 0x%" PRIx32, v->zero3);
 		panwrap_prop("zero5 = 0x%" PRIx32, v->zero5);
-		panwrap_prop("zero6 = 0x%" PRIx32, v->zero6);
 	}
 
-	DYN_MEMORY_PROP(v, job_no, indices);
-	//DYN_MEMORY_PROP(v, job_no, unknown0);
-	DYN_MEMORY_PROP(v, job_no, unknown1); 
-	MEMORY_PROP(v, texture_trampoline);
-	MEMORY_PROP(v, sampler_descriptor);
-	DYN_MEMORY_PROP(v, job_no, uniforms);
-	DYN_MEMORY_PROP(v, job_no, attributes); 
-	DYN_MEMORY_PROP(v, job_no, attribute_meta); 
-	DYN_MEMORY_PROP(v, job_no, varyings); 
-	//DYN_MEMORY_PROP(v, job_no, unknown6);
-	DYN_MEMORY_PROP(v, job_no, viewport);
-	DYN_MEMORY_PROP(v, job_no, framebuffer);
-
-	MEMORY_PROP(v, position_varying);
-
-	panwrap_prop("_shader_upper = (shader_meta_%d_p) >> 4", job_no);
-	panwrap_prop("flags = %d", v->flags); 
-
-	if (v->unknown6)
-		panwrap_prop("unknown6 = (unknown6_%d_p) | 0x%zX", job_no, v->unknown6 & 0xF);
+	panwrap_log(".postfix = ");
+	panwrap_replay_vertex_tiler_postfix(&v->postfix, job_no, false);
 
 	panwrap_indent--;
 	panwrap_log("};\n");
@@ -1029,13 +1544,14 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 }
 
 static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
-					mali_ptr payload, int job_no)
+					mali_ptr payload, int job_no,
+					bool is_bifrost)
 {
 	const struct mali_payload_fragment *PANWRAP_PTR_VAR(s, mem, payload);
 
 	bool fbd_dumped = false;
 
-	if ((s->framebuffer & FBD_TYPE) == MALI_SFBD) {
+	if (!is_bifrost && (s->framebuffer & FBD_TYPE) == MALI_SFBD) {
 		/* Only SFBDs are understood, not MFBDs. We're speculating,
 		 * based on the versioning, kernel code, etc, that the
 		 * difference is between Single FrameBuffer Descriptor and
@@ -1045,6 +1561,17 @@ static int panwrap_replay_fragment_job(const struct panwrap_mapped_memory *mem,
 		 * that we haven't looked into yet. */
 
 		panwrap_replay_sfbd(s->framebuffer & FBD_MASK, job_no);
+		fbd_dumped = true;
+	} else if (is_bifrost && (s->framebuffer & FBD_TYPE) == MALI_MFBD) {
+		/* We don't know if Bifrost supports SFBD's at all, since the
+		 * driver never uses them. And the format is different from
+		 * Midgard anyways, due to the tiler heap and scratchpad being
+		 * moved out into separate structures, so it's not clear what a
+		 * Bifrost SFBD would even look like without getting an actual
+		 * trace, which appears impossible.
+		 */
+
+		panwrap_replay_mfbd_bfr(s->framebuffer & FBD_MASK, job_no);
 		fbd_dumped = true;
 	}
 
@@ -1181,14 +1708,17 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va, bool bifrost)
 			}
 		case JOB_TYPE_TILER:
 		case JOB_TYPE_VERTEX:
-			if (bifrost)
-				payload_size = panwrap_replay_vertex_or_tiler_job_bfr(h, mem, payload_ptr, job_no);
-			else
+			if (bifrost) {
+				if (h->job_type == JOB_TYPE_TILER)
+					payload_size = panwrap_replay_tiler_job_bfr(h, mem, payload_ptr, job_no);
+				else
+					payload_size = panwrap_replay_vertex_job_bfr(h, mem, payload_ptr, job_no);
+			} else
 				payload_size = panwrap_replay_vertex_or_tiler_job_mdg(h, mem, payload_ptr, job_no);
 
 			break;
 		case JOB_TYPE_FRAGMENT:
-			payload_size = panwrap_replay_fragment_job(mem, payload_ptr, job_no);
+			payload_size = panwrap_replay_fragment_job(mem, payload_ptr, job_no, bifrost);
 			break;
 		default:
 			break;
