@@ -623,7 +623,11 @@ trans_fragment_job(struct panfrost_context *ctx)
 		.framebuffer = fbd | PANFROST_DEFAULT_FBD,
 	};
 
-	mali_ptr job_pointer = panfrost_upload(&ctx->cmdstream, &header, sizeof(header) - 4, true);
+	/* Normally, there should be no padding. However, fragment jobs are
+	 * shared with 64-bit Bifrost systems, and accordingly there is 4-bytes
+	 * of zero padding in between. */
+
+	mali_ptr job_pointer = panfrost_upload(&ctx->cmdstream, &header, sizeof(header), true);
 	panfrost_upload_sequential(&ctx->cmdstream, &payload, sizeof(payload));
 
 	return job_pointer;
