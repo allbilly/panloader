@@ -771,7 +771,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			panwrap_log("uint64_t texture_trampoline_%d = %s;", job_no, a);
 			free(a);
 
-			TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
+			//TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
 			struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
@@ -813,7 +813,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_indent--;
 				panwrap_log("};\n");
 
-				TOUCH(tmem, *u, *t, "texture_descriptor", job_no, false);
+				//TOUCH(tmem, *u, *t, "texture_descriptor", job_no, false);
 			}
 		}
 	}
@@ -857,7 +857,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			panwrap_indent--;
 			panwrap_log("};\n");
 
-			TOUCH(smem, v->sampler_descriptor, *s, "sampler_descriptor", job_no, false);
+			//TOUCH(smem, v->sampler_descriptor, *s, "sampler_descriptor", job_no, false);
 		}
 	}
 
@@ -937,8 +937,8 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 	DYN_MEMORY_PROP(v, job_no, indices);
 	//DYN_MEMORY_PROP(v, job_no, unknown0);
 	DYN_MEMORY_PROP(v, job_no, unknown1); 
-	DYN_MEMORY_PROP(v, job_no, texture_trampoline);
-	DYN_MEMORY_PROP(v, job_no, sampler_descriptor);
+	MEMORY_PROP(v, texture_trampoline);
+	MEMORY_PROP(v, sampler_descriptor);
 	DYN_MEMORY_PROP(v, job_no, uniforms);
 	DYN_MEMORY_PROP(v, job_no, attributes); 
 	DYN_MEMORY_PROP(v, job_no, attribute_meta); 
