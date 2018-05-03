@@ -1011,7 +1011,7 @@ int ioctl(int fd, int _request, ...)
 	number = ioctl_count++;
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
-		panwrap_log("for (int i = 0; i < 30; ++i) {\n");
+		panwrap_log("for (int i = 0; i < 10; ++i) {\n");
 		panwrap_indent++;
 		emit_atoms(ptr, bifrost);
 		replay_memory();
