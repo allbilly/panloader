@@ -48,7 +48,7 @@ panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type)
 
 	/* ...but reassemble at runtime! */
 
-	panwrap_log("pandev_shader_%s(%s + %zd, shader_src_%d, %d);\n\n",
+	panwrap_log("//pandev_shader_%s(%s + %zd, shader_src_%d, %d);\n\n",
 		    type == SHADER_FRAGMENT ? "compile" : "assemble",
 		    shaders->name,
 		    offset / sizeof(uint32_t),

@@ -125,9 +125,11 @@ void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int l
 		fwrite(pos->addr, 1, len, fp);
 		fclose(fp);
 
-		panwrap_log("// FILE *f_%s = fopen(\"%s\", \"rb\");\n", pos->name, filename);
-		panwrap_log("// fread(%s, 1, %d, f_%s);\n", pos->name, len, pos->name);
-		panwrap_log("// fclose(f_%s);\n", pos->name);
+		const char *prefix = "";
+
+		panwrap_log("%s FILE *f_%s = fopen(\"%s\", \"rb\");\n", prefix, pos->name, filename);
+		panwrap_log("%s fread(%s, 1, %d, f_%s);\n", prefix, pos->name, len, pos->name);
+		panwrap_log("%s fclose(f_%s);\n", prefix, pos->name);
 	} else {
 		/* Fill it with dumped memory, skipping zeroes */
 		uint32_t *array = (uint32_t *) pos->addr;
