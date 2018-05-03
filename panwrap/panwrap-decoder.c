@@ -79,7 +79,7 @@ static const struct panwrap_flag_info u4_flag_info[] = {
 #undef FLAG_INFO
 
 #define FLAG_INFO(flag) { MALI_FRAMEBUFFER_##flag, "MALI_FRAMEBUFFER_" #flag }
-static const struct panwrap_flag_info u2_flag_info[] = {
+static const struct panwrap_flag_info fb_fmt_flag_info[] = {
 	FLAG_INFO(MSAA_A),
 	FLAG_INFO(MSAA_B),
 	FLAG_INFO(MSAA_8),
@@ -244,18 +244,17 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_indent++;
 
 	panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
-	panwrap_prop("flags = 0x%" PRIx32, s->flags);
-	panwrap_prop("heap_free_address = 0x%" PRIx64, s->heap_free_address);
+	panwrap_prop("unknown2 = 0x%" PRIx32, s->unknown2);
 
-	panwrap_log(".unknown2 = ");
-	panwrap_log_decoded_flags(u2_flag_info, s->unknown2);
+	panwrap_log(".format = ");
+	panwrap_log_decoded_flags(fb_fmt_flag_info, s->format);
 	panwrap_log_cont(",\n");
 
 	panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", s->width + 1);
 	panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", s->height + 1);
 
-	MEMORY_PROP(s, framebuffer_end);
-	panwrap_prop("negative_stride = %d", s->negative_stride);
+	MEMORY_PROP(s, framebuffer);
+	panwrap_prop("stride = %d", s->stride);
 
 	/* Earlier in the actual commandstream -- right before width -- but we
 	 * delay to flow nicer */
@@ -297,7 +296,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	MEMORY_PROP(s, unknown_address_2);
 
 	panwrap_prop("resolution_check = 0x%" PRIx32, s->resolution_check);
-	panwrap_prop("unknown9 = 0x%" PRIx32, s->unknown9);
+	panwrap_prop("tiler_flags = 0x%" PRIx32, s->tiler_flags);
 
 	MEMORY_PROP(s, tiler_heap_free);
 	MEMORY_PROP(s, tiler_heap_end);
@@ -306,6 +305,7 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_log("};\n");
 
 	int zero_sum_pun = 0;
+	zero_sum_pun += s->zero0;
 	zero_sum_pun += s->zero1;
 	zero_sum_pun += s->zero2;
 	zero_sum_pun += s->zero4;

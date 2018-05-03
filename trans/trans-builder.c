@@ -42,17 +42,17 @@ trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
 	if (enabled) {
 		ctx->fragment_shader_core.unknown2_3 |= MALI_HAS_MSAA;
 		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_MSAA;
-		ctx->fragment_fbd.unknown2 |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
+		ctx->fragment_fbd.format |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
 	} else {
 		ctx->fragment_shader_core.unknown2_3 &= ~MALI_HAS_MSAA;
 		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_MSAA;
-		ctx->fragment_fbd.unknown2 &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
+		ctx->fragment_fbd.format &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
 	}
 }
 
 /* Framebuffer descriptor */
 
-/* No idea why this is needed, but it's how resolution_check is calculcated.
+/* No idea why this is needed, but it's how resolution_check is calculated.
  * It's not clear to us yet why the hardware wants this. The formula itself was
  * discovered mostly by manual bruteforce... don't envy me, guys */
 
@@ -78,13 +78,13 @@ struct mali_single_framebuffer
 trans_emit_fbd(struct panfrost_context *ctx)
 {
     struct mali_single_framebuffer framebuffer = {
-	    .flags = 0x1f,
-	    .unknown2 = 0x30000000,
+	    .unknown2 = 0x1f,
+	    .format = 0x30000000,
 	    .clear_flags = 0x1000,
 	    .unknown_address_0 = ctx->scratchpad.gpu,
 	    .unknown_address_1 = ctx->scratchpad.gpu + 0x6000,
 	    .unknown_address_2 = ctx->scratchpad.gpu + 0x6200,
-	    .unknown9 = 0xf0,
+	    .tiler_flags = 0xf0,
 	    .tiler_heap_free = ctx->tiler_heap.gpu,
 	    .tiler_heap_end = ctx->tiler_heap.gpu + ctx->tiler_heap.size,
     };
@@ -103,11 +103,17 @@ trans_new_frag_framebuffer(struct panfrost_context *ctx)
 {
         struct mali_single_framebuffer fb = trans_emit_fbd(ctx);
 
-	/* Framebuffer start is computed relative to the end */
-        fb.framebuffer_end = ctx->framebuffer.gpu + ctx->framebuffer.size;
-	fb.negative_stride = -ctx->stride;
+        fb.framebuffer = ctx->framebuffer.gpu;
+	fb.stride = ctx->stride;
 
-        fb.unknown2 = 0xb84e0281;
+	/* The default is upside down from OpenGL's perspective */
+
+	if (ctx->flip_vertical) {
+		fb.framebuffer += ctx->framebuffer.size;
+		fb.stride = -fb.stride;
+	}
+
+        fb.format = 0xb84e0281; /* RGB32, no MSAA */
 
         memcpy(&ctx->fragment_fbd, &fb, sizeof(fb));
 }
@@ -135,10 +141,13 @@ panfrost_clear(
 
 	bool clear_color = buffers & PIPE_CLEAR_COLOR;
 	bool clear_depth = buffers & PIPE_CLEAR_DEPTH;
-	bool clear_stencil = false && buffers & PIPE_CLEAR_STENCIL;
+	bool clear_stencil = buffers & PIPE_CLEAR_STENCIL;
+
+	/* Alpha clear only meaningful without alpha channel */
+	float clear_alpha = ctx->has_alpha_channel ? color->f[3] : 1.0f;
 
 	uint32_t packed_color =
-		(normalised_float_to_u8(/* color->f[3] */ 1.0f) << 24) |
+		(normalised_float_to_u8(clear_alpha) << 24) |
 		(normalised_float_to_u8(color->f[2]) << 16) |
 		(normalised_float_to_u8(color->f[1]) <<  8) |
 		(normalised_float_to_u8(color->f[0]) <<  0);
@@ -233,7 +242,6 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	/* XXX: Framebuffer update the right way */
 	trans_new_frag_framebuffer(ctx);
 }
-
 
 void
 trans_viewport(struct panfrost_context *ctx,
@@ -490,30 +498,97 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 	return true;
 }
 
+static unsigned
+trans_translate_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_FUNC_ALWAYS;
+	}
+
+	return 0; /* Unreachable */
+}
+
+static unsigned
+trans_translate_alt_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_ALT_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_ALT_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_ALT_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_ALT_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_ALT_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_ALT_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_ALT_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_ALT_FUNC_ALWAYS;
+	}
+
+	return 0; /* Unreachable */
+}
+
+static unsigned
+trans_translate_stencil_op(enum pipe_stencil_op in)
+{
+	switch (in) {
+		case PIPE_STENCIL_OP_KEEP:	return MALI_STENCIL_KEEP;
+		case PIPE_STENCIL_OP_ZERO:	return MALI_STENCIL_ZERO;
+		case PIPE_STENCIL_OP_REPLACE: 	return MALI_STENCIL_REPLACE;
+		case PIPE_STENCIL_OP_INCR: 	return MALI_STENCIL_INCR;
+		case PIPE_STENCIL_OP_DECR: 	return MALI_STENCIL_DECR;
+		case PIPE_STENCIL_OP_INCR_WRAP: return MALI_STENCIL_INCR_WRAP;
+		case PIPE_STENCIL_OP_DECR_WRAP: return MALI_STENCIL_DECR_WRAP;
+		case PIPE_STENCIL_OP_INVERT: 	return MALI_STENCIL_INVERT;
+	}
+
+	return 0; /* Unreachable */
+}
+
+static void
+trans_make_stencil_state(struct pipe_stencil_state *in, struct mali_stencil_test *out)
+{
+	/* TODO: enabled check */
+	out->ref = 0; /* Gallium gets it from else where */
+
+	out->mask = in->valuemask; 
+	out->func = trans_translate_compare_func(in->func);
+	out->sfail = trans_translate_stencil_op(in->fail_op);
+	out->dpfail = trans_translate_stencil_op(in->zfail_op);
+	out->dppass = trans_translate_stencil_op(in->zpass_op);
+}
+
 void
 trans_default_shader_backend(struct panfrost_context *ctx)
 {
 	struct mali_fragment_core shader = {
 		.alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
 		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
-		.stencil_mask_front = 0xFF,
-		.stencil_mask_back = 0xFF,
 		.unknown2_4 = MALI_NO_MSAA | 0x4f0,
-		.stencil_front = {
-			.mask = 0xFF,
-			.func = MALI_FUNC_ALWAYS,
-			.sfail = MALI_STENCIL_KEEP,
-			.dpfail = MALI_STENCIL_KEEP,
-			.dppass = MALI_STENCIL_KEEP,
-		},
-		.stencil_back = {
-			.mask = 0xFF,
-			.func = MALI_FUNC_ALWAYS,
-			.sfail = MALI_STENCIL_KEEP,
-			.dpfail = MALI_STENCIL_KEEP,
-			.dppass = MALI_STENCIL_KEEP,
-		},
 	};
+
+	struct pipe_stencil_state default_stencil = {
+		.enabled = 0,
+		.func = PIPE_FUNC_ALWAYS,
+		.fail_op = MALI_STENCIL_KEEP,
+		.zfail_op = MALI_STENCIL_KEEP,
+		.zpass_op = MALI_STENCIL_KEEP,
+		.writemask = 0xFF,
+		.valuemask = 0xFF
+	};
+
+	trans_make_stencil_state(&default_stencil, &shader.stencil_front);
+	shader.stencil_mask_front = default_stencil.writemask;
+
+	trans_make_stencil_state(&default_stencil, &shader.stencil_back);
+	shader.stencil_mask_back = default_stencil.writemask;
+	
+	if (default_stencil.enabled)
+		shader.unknown2_4 |= MALI_STENCIL_TEST;
 
 	struct pipe_rt_blend_state default_blend = {
 		.rgb_func = PIPE_BLEND_ADD,
@@ -545,35 +620,34 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 	/* Each draw call corresponds to two jobs, and we want to offset to leave room for the set-value job */
 	int draw_job_index = 1 + (2 * ctx->draw_count);
 
-    struct mali_job_descriptor_header job_1 = {
-      .job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
-      .job_index = draw_job_index + (is_tiler ? 1 : 0),
-    };
+	struct mali_job_descriptor_header job = {
+		.job_type = is_tiler ? JOB_TYPE_TILER : JOB_TYPE_VERTEX,
+		.job_index = draw_job_index + (is_tiler ? 1 : 0),
+	};
 
-    /* XXX: What is this? */
-    if (is_tiler)
-	    job_1.unknown_flags = 1;
+	/* XXX: What is this? */
+	if (is_tiler)
+		job.unknown_flags = 1;
 
-    /* Only tiler jobs have dependencies which are known at this point */
+	/* Only tiler jobs have dependencies which are known at this point */
 
-    if (is_tiler) {
-	    /* Tiler jobs depend on vertex jobs */
+	if (is_tiler) {
+		/* Tiler jobs depend on vertex jobs */
 
-	    job_1.job_dependency_index_1 = draw_job_index;
+		job.job_dependency_index_1 = draw_job_index;
 
-	    /* Tiler jobs also depend on the previous tiler job */
+		/* Tiler jobs also depend on the previous tiler job */
 
-	    if (ctx->draw_count)
-		    job_1.job_dependency_index_2 = draw_job_index - 1;
-    } 
+		if (ctx->draw_count)
+			job.job_dependency_index_2 = draw_job_index - 1;
+	} 
 
-    struct mali_payload_vertex_tiler *payload =
-	    is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
-   
-    mali_ptr job_1_p = panfrost_upload(&ctx->cmdstream, &job_1, sizeof(job_1) - 4, true);
-    panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+	struct mali_payload_vertex_tiler *payload = is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
 
-    return job_1_p;
+	mali_ptr job_p = panfrost_upload(&ctx->cmdstream, &job, sizeof(job) - 4, true);
+	panfrost_upload_sequential(&ctx->cmdstream, payload, sizeof(*payload));
+
+	return job_p;
 }
 
 /* Generates a set value job. It's unclear what exactly this does, why it's
@@ -638,8 +712,6 @@ trans_fragment_job(struct panfrost_context *ctx)
 static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
-	ctx->dirty &= ~PAN_DIRTY_DUMMY;
-
 	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
@@ -655,13 +727,9 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		}
 		
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
-
-		/* Dirtied attributes implies dirtied varyings */
-		ctx->dirty &= ~PAN_DIRTY_VERT_BUF;
-		ctx->dirty |= PAN_DIRTY_VARYINGS;
 	}
 
-	if (ctx->dirty & PAN_DIRTY_VARYINGS) {
+	if (ctx->dirty & (PAN_DIRTY_VARYINGS | PAN_DIRTY_VERT_BUF)) {
 		struct mali_attr varyings[PIPE_MAX_ATTRIBS];
 
 		/* height of the gl_Position varying, which is always(?) last */
@@ -687,8 +755,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_vertex.varyings = varyings_p;
 		ctx->payload_tiler.varyings = varyings_p;
 		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + position_height;
-
-		ctx->dirty &= ~PAN_DIRTY_VARYINGS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
@@ -696,8 +762,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_tiler.gl_enables = ctx->rasterizer->tiler_gl_enables;
 
 		trans_set_framebuffer_msaa(ctx, FORCE_MSAA || ctx->rasterizer->base.multisample);
-
-		ctx->dirty &= ~PAN_DIRTY_RASTERIZER;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VS) {
@@ -709,29 +773,21 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		 * vertex shader so */
 
 		trans_upload_varyings_descriptor(ctx);
-
-		ctx->dirty &= ~PAN_DIRTY_VS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_FS) { 
 		ctx->payload_tiler._shader_upper = panfrost_upload(&ctx->cmdstream, &ctx->fs->tripipe, sizeof(struct mali_tripipe), true) >> 4;
 		panfrost_upload_sequential(&ctx->cmdstream, &ctx->fragment_shader_core, sizeof(struct mali_fragment_core));
-
-		ctx->dirty &= ~PAN_DIRTY_FS;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VERTEX) {
 		ctx->payload_vertex.attribute_meta = panfrost_upload(&
 				ctx->cmdstream, &ctx->vertex->hw,
 				sizeof(struct mali_attr_meta) * ctx->vertex->num_elements, false);
-
-		ctx->dirty &= ~PAN_DIRTY_VERTEX;
 	}
 
 	if (ctx->dirty & PAN_DIRTY_VIEWPORT) {
 		ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
-
-		ctx->dirty &= ~PAN_DIRTY_VIEWPORT;
 	}
 
 	for (int i = 0; i < PIPE_SHADER_TYPES; ++i) {
@@ -757,6 +813,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			buf->dirty = 0;
 		}
 	}
+
+	ctx->dirty = 0;
 }
 
 /* Corresponds to exactly one draw, but does not submit anything */
@@ -863,17 +921,19 @@ trans_submit_frame(struct panfrost_context *ctx)
 		},
 	};
 
-	struct mali_ioctl_job_submit submit = {
-		.addr = atoms,
-		.nr_atoms = 1,
-		.stride = sizeof(struct mali_jd_atom_v2),
-	};
+	if (has_draws) {
+		struct mali_ioctl_job_submit submit = {
+			.addr = atoms,
+			.nr_atoms = 1,
+			.stride = sizeof(struct mali_jd_atom_v2),
+		};
 
-	if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
-	    printf("Error submitting\n");
+		if (pandev_ioctl(ctx->fd, MALI_IOCTL_JOB_SUBMIT, &submit))
+		    printf("Error submitting\n");
+	}
 
 	/* Submit jobs seperately to workaround the missing tile issue? XXX
-	 * FIXME when we redesign the character interface */
+	 * FIXME when we redesign the kernel interface */
 
 	struct mali_ioctl_job_submit submit2 = {
 		.addr = atoms + 1,
@@ -909,7 +969,7 @@ panfrost_flush(
 
 	/* Display the frame in our cute little window */
 #ifndef HAVE_DRI3
-	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->width, ctx->height);
+	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->stride / 4, ctx->height);
 #endif
 }	
 
@@ -1026,25 +1086,55 @@ panfrost_create_vertex_elements_state(
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
 
-	/* Create the packed hardware attribute meta now. TODO: Actually use
-	 * the values from Gallium, don't hardcode. Requires understanding the
-	 * structure a bit better, as well as having access to a Gallium
-	 * utility function or two. */
-
 	for (int i = 0; i < num_elements; ++i) {
+		/* XXX: What if they're all packed into the same buffer? */
+		so->hw[i].index = i;
 		
 #ifdef HAVE_DRI3
 		enum pipe_format fmt = elements[i].src_format;
-		int nr_components = util_format_get_nr_components(fmt);
-#else
-		int nr_components = 4; /* XXX */
-#endif
+		const struct util_format_description *desc = util_format_description(fmt);
+		struct util_format_channel_description chan = desc->channel[0];
 
-		so->hw[i].index = i;
+		int type = 0;
+
+		switch (chan.type) {
+			case UTIL_FORMAT_TYPE_UNSIGNED:
+			case UTIL_FORMAT_TYPE_SIGNED:
+				if (chan.size == 8)
+					type = MALI_ATYPE_BYTE;
+				else if (chan.size == 16)
+					type = MALI_ATYPE_SHORT;
+				else if (chan.size == 32)
+					type = MALI_ATYPE_INT;
+				else
+					printf("BAD INT SIZE %d\n", chan.size);
+
+				break;
+
+			case UTIL_FORMAT_TYPE_FLOAT:
+				type = MALI_ATYPE_FLOAT;
+				break;
+
+			default:
+				printf("Unknown atype %d\n", chan.type);
+		}
+
+		so->hw[i].type = type;
+		so->hw[i].nr_components = MALI_POSITIVE(desc->nr_channels);
+                so->hw[i].not_normalised = !chan.normalized;
+
+		/* Bit used for both signed/unsigned and full/half designation */
+		so->hw[i].is_int_signed =
+			(chan.type == UTIL_FORMAT_TYPE_SIGNED) ? 1 :
+			(chan.type == UTIL_FORMAT_TYPE_FLOAT && chan.size != 32) ? 1 :
+			0;
+#else
 		so->hw[i].type = 7;
-		so->hw[i].nr_components = MALI_POSITIVE(nr_components);
+		so->hw[i].nr_components = MALI_POSITIVE(4);
                 so->hw[i].not_normalised = 1;
 		so->hw[i].is_int_signed = 0;
+#endif
+
                 so->hw[i].unknown1 = 0x2a22;
                 so->hw[i].unknown2 = 0x1;
                 so->hw[i].unknown3 = 0x0;
@@ -1135,12 +1225,7 @@ panfrost_set_vertex_buffers(
 	memcpy(ctx->vertex_buffers, buffers, sz);
 
 	ctx->dirty |= PAN_DIRTY_VERT_BUF;
-
-#if 0
-	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buffers->buffer.resource);
-#endif
 }
-
 
 static void
 panfrost_set_constant_buffer(
@@ -1298,14 +1383,12 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 {
 	ctx->width = width;
 	ctx->height = height;
-	ctx->bytes_per_pixel = 4; /* RGBA32 */
+	ctx->bytes_per_pixel = 4; /* RGB32 */
+	ctx->has_alpha_channel = false;
+	ctx->flip_vertical = true; /* OpenGL */
 
-#ifdef HAVE_DRI3
 	/* drisw rounds the stride */
 	int rw = 16.0 * (int) ceil((float) ctx->width / 16.0);
-#else
-	int rw = ctx->width;
-#endif
 
 	ctx->stride = rw * ctx->bytes_per_pixel;
 
@@ -1315,10 +1398,10 @@ trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width,
 	int offset = (ctx->width - 256) * ctx->bytes_per_pixel;
 
 	if (addr) {
-		ctx->framebuffer.cpu = addr;
+		ctx->framebuffer.cpu = (uint8_t *) addr;
 	} else {
 		posix_memalign((void **) &ctx->framebuffer.cpu, CACHE_LINE_SIZE, framebuffer_sz + offset);
-		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), ctx->width, ctx->height);
+		slowfb_init((uint8_t*) (ctx->framebuffer.cpu + offset), rw, ctx->height);
 	}
 
 	struct mali_mem_import_user_buffer framebuffer_handle = { .ptr = (uint64_t) (uintptr_t) ctx->framebuffer.cpu, .length = framebuffer_sz + offset };

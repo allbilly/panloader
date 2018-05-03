@@ -317,6 +317,16 @@ struct mali_attr {
 /* TODO: I'm pretty sure this isn't really right in the presence of more
  * complicated metadata, like matrices or varyings */
 
+enum mali_attr_type {
+	MALI_ATYPE_PACKED = 1,
+	MALI_ATYPE_UNK1 = 1,
+	MALI_ATYPE_BYTE = 3,
+	MALI_ATYPE_SHORT = 4,
+	MALI_ATYPE_INT = 5,
+	MALI_ATYPE_GPVARYING = 6,
+	MALI_ATYPE_FLOAT = 7,
+};
+
 struct mali_attr_meta {
 	u8 index;
 	u64 unknown1 :14;
@@ -603,7 +613,7 @@ struct mali_payload_fragment {
 
 /* (Single?) Framebuffer Descriptor */
 
-/* Flags apply to unknown2. With just MSAA_A and MSAA_B, the framebuffer is
+/* Flags apply to format. With just MSAA_A and MSAA_B, the framebuffer is
  * configured for 4x. With MSAA_8, it is configured for 8x. */
 
 #define MALI_FRAMEBUFFER_MSAA_8 (1 << 3)
@@ -618,12 +628,16 @@ struct mali_payload_fragment {
 
 struct mali_single_framebuffer {
 	u32 unknown1;
-	u32 flags;
+	u32 unknown2;
 	u64 unknown_address_0;
 	u64 zero1;
-	u64 heap_free_address;
+	u64 zero0;
 
-	u32 unknown2; // 0xB8..
+	/* Exact format is ironically not known, since EGL is finnicky with the
+	 * blob. MSAA, colourspace, etc are configured here. */
+
+	u32 format; 
+
 	u32 clear_flags;
 	u32 zero2;
 
@@ -635,14 +649,12 @@ struct mali_single_framebuffer {
 
 	u32 zero3[8];
 
-	/* Points to the end of the framebuffer. Compute as "framebuffer
-	 * pointer + width * height * pixel_size", where pixel_size = 4 (for
-	 * ARGB). Negative stride is computed as -(width * pixel_size), 32-bit
-	 * two's complement. The framebuffer is traversed backwards in the hw,
-	 * it would appear. */
+	/* By default, the framebuffer is upside down from OpenGL's
+	 * perspective. Set framebuffer to the end and negate the stride to
+	 * flip in the Y direction */
 
-	mali_ptr framebuffer_end;
-	int32_t negative_stride;
+	mali_ptr framebuffer;
+	int32_t stride;
 
 	u32 zero4;
 
@@ -677,7 +689,7 @@ struct mali_single_framebuffer {
 	/* Very weird format, see generation code in trans_builder.c */
 	u32 resolution_check;
 
-	u32 unknown9;
+	u32 tiler_flags;
 
 	u64 unknown_address_1; /* Pointing towards... a zero buffer? */
 	u64 unknown_address_2;
