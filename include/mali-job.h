@@ -215,7 +215,9 @@ struct mali_blend_equation {
 
 struct mali_tripipe {
 	mali_ptr shader;
-	u32 zero1;
+
+	u16 texture_count; 
+	u16 sampler_count;
 
 	/* Counted as number of address slots (i.e. half-precision vec4's) */
 	u16 attribute_count;

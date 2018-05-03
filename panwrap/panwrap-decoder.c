@@ -548,10 +548,8 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 
 		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", t->shader);
 
-		//if (t->zero1)
-		//	panwrap_msg("XXX shader zero tripped\n");
-
-		panwrap_prop("zero1 = %" PRId16, t->zero1);
+		panwrap_prop("texture_count = %" PRId16, t->texture_count);
+		panwrap_prop("sampler_count = %" PRId16, t->sampler_count);
 		panwrap_prop("attribute_count = %" PRId16, t->attribute_count);
 		panwrap_prop("varying_count = %" PRId16, t->varying_count);
 		panwrap_prop("uniform_count = %" PRId16, t->uniform_count);
