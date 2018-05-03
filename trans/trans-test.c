@@ -26,7 +26,7 @@ int main(int argc, const char **argv)
             -0.50000f, -0.500000f, 0.000000f, 1.0f,
             0.500000f, -0.500000f, 0.000000f, 1.0f,
 
-            -0.50000f, 0.500000f, 0.000000f, 1.0f,
+            -0.50000f, -0.500000f, 0.000000f, 1.0f,
             0.500000f, 0.500000f, 0.000000f, 1.0f,
             -0.50000f, -0.500000f, 0.000000f, 1.0f,
             0.500000f, -0.500000f, 0.000000f, 1.0f,
@@ -83,6 +83,18 @@ int main(int argc, const char **argv)
 	
 	gallium->set_constant_buffer(gallium, PIPE_SHADER_VERTEX, 0, &consts);
 
+	uint32_t indices[] = {
+		0, 1, 2,
+		1, 0, 3,
+		2, 3, 0
+	};
+	templ.width0 = sizeof(indices);
+
+	struct pipe_transfer *transfer3;
+	struct pipe_resource *ibuf = screen->resource_create(screen, &templ);
+	memcpy(gallium->transfer_map(gallium, ibuf, 0, 0, &box, &transfer3), indices, sizeof(indices));
+
+
 	memcpy(attrib_trans,
 		attributes_data_1_0,
 		sizeof(attributes_data_1_0));
@@ -117,7 +129,9 @@ int main(int argc, const char **argv)
 
 	struct pipe_draw_info info = {
 		.start = 0,
-		.count = 3,
+		.count = 9,
+		.index_size = 4,
+		.index = { .resource = ibuf },
 		.mode = PIPE_PRIM_LINE_LOOP
 	};
 

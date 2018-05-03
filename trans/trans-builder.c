@@ -995,6 +995,19 @@ g2m_draw_mode(enum pipe_prim_type mode)
 
 #undef DEFINE_CASE
 
+static unsigned
+trans_translate_index_size(unsigned size)
+{
+	switch (size) {
+		case 1: return MALI_DRAW_INDEXED_UINT8;
+		case 2: return MALI_DRAW_INDEXED_UINT16;
+		case 4: return MALI_DRAW_INDEXED_UINT32;
+		default:
+			printf("Unknown index size %d\n", size);
+			return 0;
+	}
+}
+
 static void
 panfrost_draw_vbo(
 		struct pipe_context *pipe,
@@ -1014,14 +1027,33 @@ panfrost_draw_vbo(
         ctx->payload_tiler.vertex_count = ctx->payload_vertex.vertex_count;
 
 	if (info->index_size) {
-		/* TODO: Indexed draws */
-		printf("ERROR: No indexed draws supported yet\n");
-		return;
+		ctx->payload_tiler.index_count = MALI_POSITIVE(info->count);
+
+		//assert(!info->restart_index); /* TODO: Research */
+		assert(!info->index_bias);
+		assert(!info->min_index);
+
+		ctx->payload_tiler.unknown_draw |= trans_translate_index_size(info->index_size);
+
+		uint32_t *ibuf = NULL;
+
+		if (info->has_user_indices) {
+			ibuf = info->index.user;
+		} else {
+			struct panfrost_resource *rsrc = (struct panfrost_resource *) (info->index.resource);
+			ibuf = rsrc->cpu;
+		}
+
+		ctx->payload_tiler.indices = panfrost_upload(&ctx->cmdstream, ibuf, info->count * info->index_size, true);
 	} else {
 		/* Index count == vertex count, if no indexing is applied, as
 		 * if it is internally indexed in the expected order */
 
 		ctx->payload_tiler.index_count = ctx->payload_tiler.vertex_count;
+
+		/* Reverse index state */
+		ctx->payload_tiler.unknown_draw &= ~MALI_DRAW_INDEXED_UINT32;
+		ctx->payload_tiler.indices = NULL;
 	}
 
 	/* Fire off the draw itself */
