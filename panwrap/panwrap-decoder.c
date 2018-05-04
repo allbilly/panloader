@@ -783,6 +783,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 
 				panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", t->width + 1);
 				panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", t->height + 1);
+				panwrap_prop("depth = MALI_POSITIVE(%" PRId16 ")", t->depth + 1);
 
 				panwrap_prop("unknown1 = 0x%" PRIx32, t->unknown1);
 				
