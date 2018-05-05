@@ -14,6 +14,12 @@
 
 #include "trans-builder.h"
 
+#ifdef HAVE_DRI3
+#define UNUSED
+#include "util/u_format.h"
+#include "util/u_inlines.h"
+#endif
+
 /* The trans builder, as used in the _trans_itory driver (hence the name,
  * obviously!), exposes a thin layer over the hardware. It exposes a low-level
  * API for building up the GPU memory data structures based on state. It
@@ -1162,10 +1168,6 @@ panfrost_bind_rasterizer_state(
 	ctx->dirty |= PAN_DIRTY_RASTERIZER;
 }
 
-#ifdef HAVE_DRI3
-#include "util/u_format.h"
-#endif
-
 static void*
 panfrost_create_vertex_elements_state(
 		struct pipe_context *pctx,
@@ -1493,11 +1495,6 @@ panfrost_set_sampler_views(
 /* TODO: Proper resource tracking depends on, well, proper resources. This
  * section will be woefully incomplete until we can sort out a proper DRM
  * driver. */
-
-#ifdef HAVE_DRI3
-#define UNUSED
-#include "util/u_inlines.h"
-#endif
 
 struct pipe_resource *
 panfrost_resource_create_front(struct pipe_screen *screen,
