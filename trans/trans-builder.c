@@ -393,12 +393,12 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 
 	/* Hardcode in a texture */
 
-	uint32_t swizzled_bitmap[3*1] = { 0x0000ffff };
+	uint32_t swizzled_bitmap[63*63] = { 0x0000ffff };
 	mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled_bitmap, sizeof(swizzled_bitmap), false);
 
 	struct pipe_resource rsrc = {
-		.width0 = 1,
-		.height0 = 3,
+		.width0 = 63,
+		.height0 = 63,
 		.depth0 = 1,
 	};
 
