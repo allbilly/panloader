@@ -344,6 +344,40 @@ translate_tex_filter(enum pipe_tex_filter f) {
 	}
 }
 
+static unsigned
+trans_translate_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_FUNC_ALWAYS;
+	}
+
+	return 0; /* Unreachable */
+}
+
+static unsigned
+trans_translate_alt_compare_func(enum pipe_compare_func in)
+{
+	switch (in) {
+		case PIPE_FUNC_NEVER:	return MALI_ALT_FUNC_NEVER;
+		case PIPE_FUNC_LESS: 	return MALI_ALT_FUNC_LESS;
+		case PIPE_FUNC_EQUAL: 	return MALI_ALT_FUNC_EQUAL;
+		case PIPE_FUNC_LEQUAL: 	return MALI_ALT_FUNC_LEQUAL;
+		case PIPE_FUNC_GREATER: return MALI_ALT_FUNC_GREATER;
+		case PIPE_FUNC_NOTEQUAL:return MALI_ALT_FUNC_NOTEQUAL;
+		case PIPE_FUNC_GEQUAL: 	return MALI_ALT_FUNC_GEQUAL;
+		case PIPE_FUNC_ALWAYS: 	return MALI_ALT_FUNC_ALWAYS;
+	}
+
+	return 0; /* Unreachable */
+}
+
 void
 trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
@@ -384,7 +418,7 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 		.wrap_s = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
 		.wrap_t = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
 		.wrap_r = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
-		.compare_func = MALI_ALT_FUNC_LEQUAL,
+		.compare_func = trans_translate_alt_compare_func(PIPE_FUNC_LEQUAL),
 		.unknown2 = 1,
 		.border_color = { 0.000000, 0.000000, 0.000000, 0.000000 },
 	};
@@ -564,40 +598,6 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 	out->color_mask = blend->colormask;
 
 	return true;
-}
-
-static unsigned
-trans_translate_compare_func(enum pipe_compare_func in)
-{
-	switch (in) {
-		case PIPE_FUNC_NEVER:	return MALI_FUNC_NEVER;
-		case PIPE_FUNC_LESS: 	return MALI_FUNC_LESS;
-		case PIPE_FUNC_EQUAL: 	return MALI_FUNC_EQUAL;
-		case PIPE_FUNC_LEQUAL: 	return MALI_FUNC_LEQUAL;
-		case PIPE_FUNC_GREATER: return MALI_FUNC_GREATER;
-		case PIPE_FUNC_NOTEQUAL:return MALI_FUNC_NOTEQUAL;
-		case PIPE_FUNC_GEQUAL: 	return MALI_FUNC_GEQUAL;
-		case PIPE_FUNC_ALWAYS: 	return MALI_FUNC_ALWAYS;
-	}
-
-	return 0; /* Unreachable */
-}
-
-static unsigned
-trans_translate_alt_compare_func(enum pipe_compare_func in)
-{
-	switch (in) {
-		case PIPE_FUNC_NEVER:	return MALI_ALT_FUNC_NEVER;
-		case PIPE_FUNC_LESS: 	return MALI_ALT_FUNC_LESS;
-		case PIPE_FUNC_EQUAL: 	return MALI_ALT_FUNC_EQUAL;
-		case PIPE_FUNC_LEQUAL: 	return MALI_ALT_FUNC_LEQUAL;
-		case PIPE_FUNC_GREATER: return MALI_ALT_FUNC_GREATER;
-		case PIPE_FUNC_NOTEQUAL:return MALI_ALT_FUNC_NOTEQUAL;
-		case PIPE_FUNC_GEQUAL: 	return MALI_ALT_FUNC_GEQUAL;
-		case PIPE_FUNC_ALWAYS: 	return MALI_ALT_FUNC_ALWAYS;
-	}
-
-	return 0; /* Unreachable */
 }
 
 static unsigned
