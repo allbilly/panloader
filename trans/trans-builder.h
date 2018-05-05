@@ -37,6 +37,7 @@
 #define PAN_DIRTY_VERTEX     (1 << 5)
 #define PAN_DIRTY_VERT_BUF   (1 << 6)
 #define PAN_DIRTY_VIEWPORT   (1 << 7)
+#define PAN_DIRTY_SAMPLERS   (1 << 8)
 
 struct panfrost_constant_buffer {
 	bool dirty;
@@ -126,6 +127,9 @@ struct panfrost_context {
 
 	struct pipe_vertex_buffer *vertex_buffers;
 	int vertex_buffer_count;
+
+	struct panfrost_sampler_state **samplers[PIPE_SHADER_TYPES];
+	int sampler_count;
 };
 
 /* Corresponds to the CSO */
@@ -150,6 +154,11 @@ struct panfrost_vertex_state {
 
 	struct pipe_vertex_element pipe[PIPE_MAX_ATTRIBS];
 	struct mali_attr_meta hw[PIPE_MAX_ATTRIBS];
+};
+
+struct panfrost_sampler_state {
+	struct pipe_sampler_state base;
+	struct mali_sampler_descriptor hw;
 };
 
 /* Corresponds to pipe_resource for our hacky pre-DRM interface */

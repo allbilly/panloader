@@ -108,6 +108,23 @@ int main(int argc, const char **argv)
 	gallium->bind_rasterizer_state(gallium,
 			gallium->create_rasterizer_state(gallium, &state));
 
+	struct pipe_sampler_state sampler_state = {
+		.wrap_s = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
+		.wrap_t = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
+		.wrap_r = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
+		.compare_func = PIPE_FUNC_LEQUAL,
+		.min_img_filter = PIPE_TEX_FILTER_LINEAR,
+		.mag_img_filter = PIPE_TEX_FILTER_LINEAR,
+		.border_color = { .f = { 0.0, 0.0, 0.0, 0.0 } },
+	};
+
+	void *samp = gallium->create_sampler_state(gallium, &sampler_state);
+
+	gallium->bind_sampler_states(gallium,
+			PIPE_SHADER_FRAGMENT,
+			0, 1,
+			&samp);
+
     for (int i = 0; i < 600; ++i) {
 	const struct pipe_rasterizer_state stat = {
 		.line_width = 10.0f,
