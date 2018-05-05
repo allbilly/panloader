@@ -132,7 +132,7 @@ int main(int argc, const char **argv)
 		.count = 9,
 		.index_size = 4,
 		.index = { .resource = ibuf },
-		.mode = PIPE_PRIM_LINE_LOOP
+		.mode = PIPE_PRIM_TRIANGLE_STRIP
 	};
 
 	gallium->draw_vbo(gallium, &info);
