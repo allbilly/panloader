@@ -833,9 +833,18 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if ((ctx->dirty & PAN_DIRTY_SAMPLERS) && ctx->sampler_count /* XXX */) {
-		assert(ctx->sampler_count == 1);
+		mali_ptr samplers_base = 0;
 
-		ctx->payload_tiler.sampler_descriptor = panfrost_upload(&ctx->cmdstream, &ctx->samplers[PIPE_SHADER_FRAGMENT][0]->hw, sizeof(struct mali_sampler_descriptor), false);
+		/* Upload samplers back to back, no padding */
+
+		for (int i = 0; i < ctx->sampler_count; ++i) {
+			mali_ptr ptr = panfrost_upload(&ctx->cmdstream, &ctx->samplers[PIPE_SHADER_FRAGMENT][i]->hw, sizeof(struct mali_sampler_descriptor), true);
+			
+			if (!samplers_base)
+				samplers_base = ptr;
+		}
+
+		ctx->payload_tiler.sampler_descriptor = samplers_base;
 	}
 
 	if ((ctx->dirty & PAN_DIRTY_TEXTURES) && ctx->sampler_view_count /* XXX */) {
@@ -1312,7 +1321,6 @@ panfrost_bind_sampler_states(
 	/* TODO: Investigate textures in other shader types */
 	assert(shader == PIPE_SHADER_FRAGMENT);
 	assert(start_slot == 0);
-	assert(num_sampler == 1);
 
 	struct panfrost_context *ctx = panfrost_context(pctx);
 	
