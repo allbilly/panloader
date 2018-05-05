@@ -335,6 +335,15 @@ translate_tex_wrap(enum pipe_tex_wrap w) {
 	}
 }
 
+static unsigned
+translate_tex_filter(enum pipe_tex_filter f) {
+	switch (f) {
+		case PIPE_TEX_FILTER_NEAREST: return MALI_GL_NEAREST;
+		case PIPE_TEX_FILTER_LINEAR: return MALI_GL_LINEAR;
+		default: assert(0);
+	}
+}
+
 void
 trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
@@ -370,7 +379,7 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 	uint64_t texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_descriptor, sizeof(texture_descriptor), false);
 
 	struct mali_sampler_descriptor sampler_descriptor = {
-		.filter_mode = MALI_GL_TEX_MIN(MALI_GL_LINEAR) | MALI_GL_TEX_MAG(MALI_GL_LINEAR) | 0x20,
+		.filter_mode = MALI_GL_TEX_MIN(translate_tex_filter(PIPE_TEX_FILTER_LINEAR)) | MALI_GL_TEX_MAG(translate_tex_filter(PIPE_TEX_FILTER_LINEAR)) | 0x20,
 		.unknown1 = 0x10000,
 		.wrap_s = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
 		.wrap_t = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
