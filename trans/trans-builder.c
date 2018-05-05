@@ -323,6 +323,41 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 
 	/* See above */
 	ctx->dirty |= PAN_DIRTY_FS;
+
+	/* Hardcode in a texture */
+
+	struct mali_texture_descriptor texture_descriptor = {
+		.width = MALI_POSITIVE(1),
+		.height = MALI_POSITIVE(3),
+		.unknown1 = 0x0,
+		.format1 = 0x118bb688,
+		.swizzle_r = MALI_CHANNEL_RED,
+		.swizzle_g = MALI_CHANNEL_GREEN,
+		.swizzle_b = MALI_CHANNEL_BLUE,
+		.swizzle_a = MALI_CHANNEL_ALPHA,
+		.unknown3 = 0x10000,
+		.unknown5 = 0x0,
+		.unknown6 = 0x0,
+		.unknown7 = 0x0,
+		.swizzled_bitmap_0 = 0,
+		.swizzled_bitmap_1 = 0,
+	};
+
+	uint64_t texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_descriptor, sizeof(texture_descriptor), false);
+
+	struct mali_sampler_descriptor sampler_descriptor = {
+		.filter_mode = MALI_GL_TEX_MIN(MALI_GL_LINEAR) | MALI_GL_TEX_MAG(MALI_GL_LINEAR) | 0x20,
+		.unknown1 = 0x10000,
+		.wrap_s = MALI_WRAP_CLAMP_TO_EDGE,
+		.wrap_t = MALI_WRAP_CLAMP_TO_EDGE,
+		.wrap_r = MALI_WRAP_CLAMP_TO_EDGE,
+		.compare_func = MALI_ALT_FUNC_LEQUAL,
+		.unknown2 = 1,
+		.border_color = { 0.000000, 0.000000, 0.000000, 0.000000 },
+	};
+
+	ctx->payload_tiler.texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_trampoline, sizeof(uint64_t), false);
+	ctx->payload_tiler.sampler_descriptor = panfrost_upload(&ctx->cmdstream, &sampler_descriptor, sizeof(sampler_descriptor), false);
 }
 
 void
