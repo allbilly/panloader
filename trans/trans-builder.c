@@ -324,6 +324,17 @@ trans_translate_texture_swizzle(enum pipe_swizzle s) {
 	}
 }
 
+static unsigned
+translate_tex_wrap(enum pipe_tex_wrap w) {
+	switch (w) {
+		case PIPE_TEX_WRAP_REPEAT: return MALI_WRAP_REPEAT;
+		case PIPE_TEX_WRAP_CLAMP_TO_EDGE: return MALI_WRAP_CLAMP_TO_EDGE;
+		case PIPE_TEX_WRAP_CLAMP_TO_BORDER: return MALI_WRAP_CLAMP_TO_BORDER;
+		case PIPE_TEX_WRAP_MIRROR_REPEAT: return MALI_WRAP_MIRRORED_REPEAT;
+		default: assert(0);
+	}
+}
+
 void
 trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
@@ -361,9 +372,9 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 	struct mali_sampler_descriptor sampler_descriptor = {
 		.filter_mode = MALI_GL_TEX_MIN(MALI_GL_LINEAR) | MALI_GL_TEX_MAG(MALI_GL_LINEAR) | 0x20,
 		.unknown1 = 0x10000,
-		.wrap_s = MALI_WRAP_CLAMP_TO_EDGE,
-		.wrap_t = MALI_WRAP_CLAMP_TO_EDGE,
-		.wrap_r = MALI_WRAP_CLAMP_TO_EDGE,
+		.wrap_s = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
+		.wrap_t = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
+		.wrap_r = translate_tex_wrap(PIPE_TEX_WRAP_CLAMP_TO_EDGE),
 		.compare_func = MALI_ALT_FUNC_LEQUAL,
 		.unknown2 = 1,
 		.border_color = { 0.000000, 0.000000, 0.000000, 0.000000 },
