@@ -118,12 +118,35 @@ int main(int argc, const char **argv)
 		.border_color = { .f = { 0.0, 0.0, 0.0, 0.0 } },
 	};
 
+	struct pipe_sampler_view _sampler_view = {
+		.target = PIPE_TEXTURE_2D,
+		.swizzle_r = PIPE_SWIZZLE_X,
+		.swizzle_g = PIPE_SWIZZLE_Y,
+		.swizzle_b = PIPE_SWIZZLE_Z,
+		.swizzle_a = PIPE_SWIZZLE_W,
+	};
+
+	uint32_t bitmap_data[32 * 32] = { 0xff0000ff };
+	templ.width0 = 32;
+	templ.height0 = 32;
+	templ.depth0 = 1;
+
+	struct pipe_transfer *transfer4;
+	struct pipe_resource *tbuf = screen->resource_create(screen, &templ);
+	memcpy(gallium->transfer_map(gallium, tbuf, 0, 0, &box, &transfer4), bitmap_data, sizeof(bitmap_data));
+
+	void *tex = gallium->create_sampler_view(gallium, tbuf, &_sampler_view);
 	void *samp = gallium->create_sampler_state(gallium, &sampler_state);
 
 	gallium->bind_sampler_states(gallium,
 			PIPE_SHADER_FRAGMENT,
 			0, 1,
 			&samp);
+
+	gallium->set_sampler_views(gallium,
+			PIPE_SHADER_FRAGMENT,
+			0, 1,
+			&tex);
 
     for (int i = 0; i < 600; ++i) {
 	const struct pipe_rasterizer_state stat = {

@@ -38,6 +38,7 @@
 #define PAN_DIRTY_VERT_BUF   (1 << 6)
 #define PAN_DIRTY_VIEWPORT   (1 << 7)
 #define PAN_DIRTY_SAMPLERS   (1 << 8)
+#define PAN_DIRTY_TEXTURES   (1 << 9)
 
 struct panfrost_constant_buffer {
 	bool dirty;
@@ -130,6 +131,9 @@ struct panfrost_context {
 
 	struct panfrost_sampler_state **samplers[PIPE_SHADER_TYPES];
 	int sampler_count;
+
+	struct panfrost_sampler_view **sampler_views[PIPE_SHADER_TYPES];
+	int sampler_view_count;
 };
 
 /* Corresponds to the CSO */
@@ -161,6 +165,13 @@ struct panfrost_sampler_state {
 	struct mali_sampler_descriptor hw;
 };
 
+/* Misnomer: Sampler view corresponds to textures, not samplers */
+
+struct panfrost_sampler_view {
+	struct pipe_sampler_view base;
+	struct mali_texture_descriptor hw;
+};
+
 /* Corresponds to pipe_resource for our hacky pre-DRM interface */
 
 struct panfrost_resource {
@@ -168,6 +179,7 @@ struct panfrost_resource {
 
 	/* Address to the resource in question */
 	void *cpu;
+	size_t len;
 };
 
 static inline struct panfrost_context *

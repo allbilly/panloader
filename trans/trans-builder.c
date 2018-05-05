@@ -243,7 +243,7 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 	trans_new_frag_framebuffer(ctx);
 
 	/* XXX */
-	ctx->dirty |= PAN_DIRTY_SAMPLERS;
+	ctx->dirty |= PAN_DIRTY_SAMPLERS | PAN_DIRTY_TEXTURES;
 }
 
 void
@@ -393,54 +393,6 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 
 	/* See above */
 	ctx->dirty |= PAN_DIRTY_FS;
-
-	/* Hardcode in a texture */
-
-	uint32_t swizzled_bitmap[63*63] = { 0x0000ffff };
-	mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled_bitmap, sizeof(swizzled_bitmap), false);
-
-	struct pipe_resource rsrc = {
-		.width0 = 63,
-		.height0 = 63,
-		.depth0 = 1,
-	};
-
-	struct pipe_sampler_view _sampler_view = {
-		.target = PIPE_TEXTURE_2D,
-		.swizzle_r = PIPE_SWIZZLE_X,
-		.swizzle_g = PIPE_SWIZZLE_Y,
-		.swizzle_b = PIPE_SWIZZLE_Z,
-		.swizzle_a = PIPE_SWIZZLE_W,
-		.texture = &rsrc
-	};
-
-	struct pipe_sampler_view *sampler_view = &_sampler_view;
-
-	/* TODO: Other types of textures */
-	assert(sampler_view->target == PIPE_TEXTURE_2D);
-
-	struct mali_texture_descriptor texture_descriptor = {
-		.width = MALI_POSITIVE(sampler_view->texture->width0),
-		.height = MALI_POSITIVE(sampler_view->texture->height0),
-		.depth = MALI_POSITIVE(sampler_view->texture->depth0),
-
-		/* TODO: Decode */
-		.format1 = 0x118bb688,
-
-		.swizzle_r = trans_translate_texture_swizzle(sampler_view->swizzle_r),
-		.swizzle_g = trans_translate_texture_swizzle(sampler_view->swizzle_g),
-		.swizzle_b = trans_translate_texture_swizzle(sampler_view->swizzle_b),
-		.swizzle_a = trans_translate_texture_swizzle(sampler_view->swizzle_a),
-
-		.swizzled_bitmap_0 = bitmap,
-		.swizzled_bitmap_1 = bitmap,
-
-		.unknown3 = 0x10000,
-	};
-
-	uint64_t texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_descriptor, sizeof(texture_descriptor), false);
-
-	ctx->payload_tiler.texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_trampoline, sizeof(uint64_t), false);
 }
 
 void
@@ -878,6 +830,23 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		assert(ctx->sampler_count == 1);
 
 		ctx->payload_tiler.sampler_descriptor = panfrost_upload(&ctx->cmdstream, &ctx->samplers[PIPE_SHADER_FRAGMENT][0]->hw, sizeof(struct mali_sampler_descriptor), false);
+	}
+
+	if ((ctx->dirty & PAN_DIRTY_TEXTURES) && ctx->sampler_view_count /* XXX */) {
+		assert(ctx->sampler_view_count == 1);
+
+		/* Upload the bitmap itself. TODO: Should be swizzled */
+
+		struct pipe_resource *tex_rsrc = ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->base.texture;
+		struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
+		mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu, rsrc->len, false);
+
+		/* Inject the address in. XXX: Should be its own dirty flag or something... */
+		ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->hw.swizzled_bitmap_0 = bitmap;
+		ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->hw.swizzled_bitmap_1 = bitmap;
+
+		uint64_t texture_trampoline = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->hw, sizeof(struct mali_texture_descriptor), false);
+		ctx->payload_tiler.texture_trampoline = panfrost_upload(&ctx->cmdstream, &texture_trampoline, sizeof(uint64_t) * 1, false);
 	}
 
 	for (int i = 0; i < PIPE_SHADER_TYPES; ++i) {
@@ -1456,6 +1425,71 @@ panfrost_set_stencil_ref(
 	ctx->fragment_shader_core.stencil_back.ref = ref->ref_value[1];
 }
 
+
+static struct pipe_sampler_view *
+panfrost_create_sampler_view(
+		struct pipe_context *pctx,
+		struct pipe_resource *texture,
+		const struct pipe_sampler_view *template)
+{
+	struct panfrost_sampler_view *so = CALLOC_STRUCT(panfrost_sampler_view);
+
+#ifdef HAVE_DRI3
+	pipe_reference(NULL, &texture->reference);
+#endif
+
+	so->base = *template;
+	so->base.texture = texture;
+
+	/* sampler_views correspond to texture descriptors, minus the texture
+	 * (data) itself. So, we serialise the descriptor here and cache it for
+	 * later. */
+
+	/* TODO: Other types of textures */
+	assert(template->target == PIPE_TEXTURE_2D);
+
+	struct mali_texture_descriptor texture_descriptor = {
+		.width = MALI_POSITIVE(texture->width0),
+		.height = MALI_POSITIVE(texture->height0),
+		.depth = MALI_POSITIVE(texture->depth0),
+
+		/* TODO: Decode */
+		.format1 = 0x118bb688,
+
+		.swizzle_r = trans_translate_texture_swizzle(template->swizzle_r),
+		.swizzle_g = trans_translate_texture_swizzle(template->swizzle_g),
+		.swizzle_b = trans_translate_texture_swizzle(template->swizzle_b),
+		.swizzle_a = trans_translate_texture_swizzle(template->swizzle_a),
+
+		.unknown3 = 0x10000,
+	};
+
+	so->hw = texture_descriptor;
+
+	return (struct pipe_sampler_view *) so;
+}
+
+static void
+panfrost_set_sampler_views(
+		struct pipe_context *pctx,
+		enum pipe_shader_type shader,
+		unsigned start_slot, unsigned num_views,
+		struct pipe_sampler_view **views)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	assert(shader == PIPE_SHADER_FRAGMENT);
+	assert(start_slot == 0);
+	assert(num_views == 1);
+
+	ctx->sampler_views[shader] = calloc(num_views, sizeof (void *)); /* XXX: leak */
+	memcpy(ctx->sampler_views[shader], views, num_views * sizeof (void *));
+
+	ctx->sampler_view_count = num_views;
+
+	ctx->dirty |= PAN_DIRTY_TEXTURES;
+}
+
 /* TODO: Proper resource tracking depends on, well, proper resources. This
  * section will be woefully incomplete until we can sort out a proper DRM
  * driver. */
@@ -1478,8 +1512,17 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	pipe_reference_init(&so->base.reference, 1);
 #endif
 	/* TODO: Textures n stuff */
+	int width = 4; /* RGBA XXX */
+	size_t sz = template->width0;
+	
+	if (template->height0) sz *= template->height0;
+	if (template->depth0) sz *= template->depth0;
+
+	sz *= width;
+
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
-	so->cpu = malloc(template->width0);
+	so->cpu = malloc(sz);
+	so->len = sz;
 
 	return (struct pipe_resource *)so;
 }
@@ -1637,6 +1680,9 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->set_constant_buffer = panfrost_set_constant_buffer;
 
 	gallium->set_stencil_ref = panfrost_set_stencil_ref;
+
+	gallium->create_sampler_view = panfrost_create_sampler_view;
+	gallium->set_sampler_views = panfrost_set_sampler_views;
 
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
