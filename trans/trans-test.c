@@ -126,7 +126,14 @@ int main(int argc, const char **argv)
 		.swizzle_a = PIPE_SWIZZLE_W,
 	};
 
-	uint32_t bitmap_data[32 * 32] = { 0xff0000ff };
+	uint32_t bitmap_data[32 * 32] = { 0 };
+
+	for (int i = 0; i < 32; ++i) {
+		for (int j = 0; j < 32; ++j) {
+			bitmap_data[i*32 + j] = (i * 8) + ((j * 8) << 8);
+		}
+	}
+
 	templ.width0 = 32;
 	templ.height0 = 32;
 	templ.depth0 = 1;
