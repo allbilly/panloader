@@ -311,6 +311,19 @@ trans_emit_vertex_payload(struct panfrost_context *ctx)
 	ctx->dirty |= PAN_DIRTY_VS | PAN_DIRTY_VERTEX | PAN_DIRTY_VERT_BUF;
 }
 
+static unsigned
+trans_translate_texture_swizzle(enum pipe_swizzle s) {
+	switch (s) {
+		case PIPE_SWIZZLE_X: return MALI_CHANNEL_RED;
+		case PIPE_SWIZZLE_Y: return MALI_CHANNEL_GREEN;
+		case PIPE_SWIZZLE_Z: return MALI_CHANNEL_BLUE;
+		case PIPE_SWIZZLE_W: return MALI_CHANNEL_ALPHA;
+		case PIPE_SWIZZLE_0: return MALI_CHANNEL_ZERO;
+		case PIPE_SWIZZLE_1: return MALI_CHANNEL_ONE;
+		default: assert(0);
+	}
+}
+
 void
 trans_emit_tiler_payload(struct panfrost_context *ctx)
 {
@@ -332,16 +345,13 @@ trans_emit_tiler_payload(struct panfrost_context *ctx)
 	struct mali_texture_descriptor texture_descriptor = {
 		.width = MALI_POSITIVE(1),
 		.height = MALI_POSITIVE(3),
-		.unknown1 = 0x0,
+		.depth = MALI_POSITIVE(1),
 		.format1 = 0x118bb688,
-		.swizzle_r = MALI_CHANNEL_RED,
-		.swizzle_g = MALI_CHANNEL_GREEN,
-		.swizzle_b = MALI_CHANNEL_BLUE,
-		.swizzle_a = MALI_CHANNEL_ALPHA,
+		.swizzle_r = trans_translate_texture_swizzle(PIPE_SWIZZLE_X),
+		.swizzle_g = trans_translate_texture_swizzle(PIPE_SWIZZLE_Y),
+		.swizzle_b = trans_translate_texture_swizzle(PIPE_SWIZZLE_Z),
+		.swizzle_a = trans_translate_texture_swizzle(PIPE_SWIZZLE_W),
 		.unknown3 = 0x10000,
-		.unknown5 = 0x0,
-		.unknown6 = 0x0,
-		.unknown7 = 0x0,
 		.swizzled_bitmap_0 = bitmap,
 		.swizzled_bitmap_1 = bitmap
 	};
