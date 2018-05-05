@@ -1544,6 +1544,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	transfer->level = level;
 	transfer->usage = usage;
 	transfer->box = *box;
+	*out_transfer = transfer;
 
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
 
