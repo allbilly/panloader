@@ -832,39 +832,58 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_tiler.viewport = panfrost_upload(&ctx->cmdstream, &ctx->viewport, sizeof(struct mali_viewport), false);
 	}
 
-	if ((ctx->dirty & PAN_DIRTY_SAMPLERS) && ctx->sampler_count /* XXX */) {
+	if (ctx->dirty & PAN_DIRTY_SAMPLERS) {
 		mali_ptr samplers_base = 0;
 
 		/* Upload samplers back to back, no padding */
 
-		for (int i = 0; i < ctx->sampler_count; ++i) {
-			mali_ptr ptr = panfrost_upload(&ctx->cmdstream, &ctx->samplers[PIPE_SHADER_FRAGMENT][i]->hw, sizeof(struct mali_sampler_descriptor), true);
-			
-			if (!samplers_base)
-				samplers_base = ptr;
-		}
+		for (int t = 0; t <= PIPE_SHADER_FRAGMENT; ++t) {
+			for (int i = 0; i < ctx->sampler_count[t]; ++i) {
+				mali_ptr ptr = panfrost_upload(&ctx->cmdstream, &ctx->samplers[PIPE_SHADER_FRAGMENT][i]->hw, sizeof(struct mali_sampler_descriptor), true);
+				
+				if (!samplers_base)
+					samplers_base = ptr;
+			}
 
-		ctx->payload_tiler.sampler_descriptor = samplers_base;
+			if (t == PIPE_SHADER_FRAGMENT)
+				ctx->payload_tiler.sampler_descriptor = samplers_base;
+			else if (t == PIPE_SHADER_VERTEX)
+				ctx->payload_vertex.sampler_descriptor = samplers_base;
+			else
+				assert(0);
+		}
 	}
 
-	if ((ctx->dirty & PAN_DIRTY_TEXTURES) && ctx->sampler_view_count /* XXX */) {
-		uint64_t *trampolines = malloc(ctx->sampler_view_count * sizeof(uint64_t));
+	if (ctx->dirty & PAN_DIRTY_TEXTURES) {
+		for (int t = 0; t <= PIPE_SHADER_FRAGMENT; ++t) {
+			/* Shortcircuit */
+			if (!ctx->sampler_view_count[t]) continue;
 
-		for (int i = 0; i < ctx->sampler_view_count; ++i) {
-			/* Upload the bitmap itself. TODO: Should be swizzled */
+			uint64_t *trampolines = malloc(ctx->sampler_view_count[t] * sizeof(uint64_t));
 
-			struct pipe_resource *tex_rsrc = ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->base.texture;
-			struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
-			mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu, rsrc->len, false);
+			for (int i = 0; i < ctx->sampler_view_count[t]; ++i) {
+				/* Upload the bitmap itself. TODO: Should be swizzled */
 
-			/* Inject the address in. XXX: Should be its own dirty flag or something... */
-			ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->hw.swizzled_bitmap_0 = bitmap;
-			ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->hw.swizzled_bitmap_1 = bitmap;
+				struct pipe_resource *tex_rsrc = ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->base.texture;
+				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
+				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu, rsrc->len, false);
 
-			trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->hw, sizeof(struct mali_texture_descriptor), false);
+				/* Inject the address in. XXX: Should be its own dirty flag or something... */
+				ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->hw.swizzled_bitmap_0 = bitmap;
+				ctx->sampler_views[PIPE_SHADER_FRAGMENT][i]->hw.swizzled_bitmap_1 = bitmap;
+
+				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[PIPE_SHADER_FRAGMENT][0]->hw, sizeof(struct mali_texture_descriptor), false);
+			}
+
+			mali_ptr trampoline = panfrost_upload(&ctx->cmdstream, trampolines, sizeof(uint64_t) * ctx->sampler_view_count[t], false);
+
+			if (t == PIPE_SHADER_FRAGMENT)
+				ctx->payload_tiler.texture_trampoline = trampoline;
+			else if (t == PIPE_SHADER_VERTEX)
+				ctx->payload_vertex.texture_trampoline = trampoline;
+			else
+				assert(0);
 		}
-
-		ctx->payload_tiler.texture_trampoline = panfrost_upload(&ctx->cmdstream, trampolines, sizeof(uint64_t) * ctx->sampler_view_count, false);
 	}
 
 	for (int i = 0; i < PIPE_SHADER_TYPES; ++i) {
@@ -1319,13 +1338,12 @@ panfrost_bind_sampler_states(
 		void **sampler)
 {
 	/* TODO: Investigate textures in other shader types */
-	assert(shader == PIPE_SHADER_FRAGMENT);
 	assert(start_slot == 0);
 
 	struct panfrost_context *ctx = panfrost_context(pctx);
 	
 	/* XXX: Should upload, not just copy? */
-	ctx->sampler_count = num_sampler;
+	ctx->sampler_count[shader] = num_sampler;
 	ctx->samplers[shader] = calloc(num_sampler, sizeof (void *)); /* XXX: leak */
 	memcpy(ctx->samplers[shader], sampler, num_sampler * sizeof (void *));
 
@@ -1491,13 +1509,12 @@ panfrost_set_sampler_views(
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
-	assert(shader == PIPE_SHADER_FRAGMENT);
 	assert(start_slot == 0);
 
 	ctx->sampler_views[shader] = calloc(num_views, sizeof (void *)); /* XXX: leak */
 	memcpy(ctx->sampler_views[shader], views, num_views * sizeof (void *));
 
-	ctx->sampler_view_count = num_views;
+	ctx->sampler_view_count[shader] = num_views;
 
 	ctx->dirty |= PAN_DIRTY_TEXTURES;
 }

@@ -130,10 +130,10 @@ struct panfrost_context {
 	int vertex_buffer_count;
 
 	struct panfrost_sampler_state **samplers[PIPE_SHADER_TYPES];
-	int sampler_count;
+	int sampler_count[PIPE_SHADER_TYPES];
 
 	struct panfrost_sampler_view **sampler_views[PIPE_SHADER_TYPES];
-	int sampler_view_count;
+	int sampler_view_count[PIPE_SHADER_TYPES];
 };
 
 /* Corresponds to the CSO */
