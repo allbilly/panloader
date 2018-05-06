@@ -1402,11 +1402,16 @@ panfrost_set_vertex_buffers(
 	assert(num_buffers <= PIPE_MAX_ATTRIBS);
 
 	/* XXX: Dirty tracking? etc */
-
-	size_t sz = sizeof(buffers[0]) * num_buffers;
-	ctx->vertex_buffers = malloc(sz);
-	ctx->vertex_buffer_count = num_buffers;
-	memcpy(ctx->vertex_buffers, buffers, sz);
+	if (buffers) {
+		size_t sz = sizeof(buffers[0]) * num_buffers;
+		ctx->vertex_buffers = malloc(sz);
+		ctx->vertex_buffer_count = num_buffers;
+		memcpy(ctx->vertex_buffers, buffers, sz);
+	} else {
+		/* XXX leak */
+		ctx->vertex_buffers = NULL;
+		ctx->vertex_buffer_count = 0;
+	}
 
 	ctx->dirty |= PAN_DIRTY_VERT_BUF;
 }
@@ -1418,7 +1423,22 @@ panfrost_set_constant_buffer(
 		const struct pipe_constant_buffer *buf)
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
-	size_t sz = buf->buffer_size;
+	struct panfrost_constant_buffer *pbuf = &ctx->constant_buffer[shader];
+
+	size_t sz = buf ? buf->buffer_size : 0;
+
+	/* Free previous buffer */
+
+	pbuf->dirty = true;
+	pbuf->size = sz;
+
+	if (pbuf->buffer)
+		free(pbuf->buffer);
+
+	/* If unbinding, we're done */
+
+	if (!buf)
+		return;
 
 	/* Multiple constant buffers not yet supported */
 	assert(index == 0);
@@ -1436,16 +1456,7 @@ panfrost_set_constant_buffer(
 		return;
 	}
 
-	/* Copy the constant buffer into the driver context and adjust dirty
-	 * flags as necessary */
-
-	struct panfrost_constant_buffer *pbuf = &ctx->constant_buffer[shader];
-
-	pbuf->dirty = true;
-	pbuf->size = sz;
-
-	if (pbuf->buffer)
-		free(pbuf->buffer);
+	/* Copy the constant buffer into the driver context for later upload */
 
 	pbuf->buffer = malloc(sz);
 	memcpy(pbuf->buffer, cpu, sz);
