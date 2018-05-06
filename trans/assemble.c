@@ -111,8 +111,8 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 	    meta->attribute_count = 0;
 	    meta->varying_count = 2;
 	    meta->uniform_count = 1;
-	    meta->texture_count = 1;
-	    meta->sampler_count = 1;
+	    meta->texture_count = 2;
+	    meta->sampler_count = 2;
 	    meta->unknown1 = MALI_NO_ALPHA_TO_COVERAGE | 0x200; /* XXX: WTF is this?! */
     }
 

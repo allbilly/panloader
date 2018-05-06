@@ -145,15 +145,18 @@ int main(int argc, const char **argv)
 	void *tex = gallium->create_sampler_view(gallium, tbuf, &_sampler_view);
 	void *samp = gallium->create_sampler_state(gallium, &sampler_state);
 
+	void *texs[] = { tex, tex };
+	void *samps[] = { samp, samp };
+
 	gallium->bind_sampler_states(gallium,
 			PIPE_SHADER_FRAGMENT,
-			0, 1,
-			&samp);
+			0, 2,
+			samps);
 
 	gallium->set_sampler_views(gallium,
 			PIPE_SHADER_FRAGMENT,
-			0, 1,
-			&tex);
+			0, 2,
+			texs);
 
     for (int i = 0; i < 600; ++i) {
 	const struct pipe_rasterizer_state stat = {
