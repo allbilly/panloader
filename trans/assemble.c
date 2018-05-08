@@ -70,8 +70,13 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 
 /* TODO: Is there a sane way of approaching this? */
 #include "trans-builder.h"
+
+#ifdef HAVE_DRI3
 #include "compiler/nir/nir.h"
 #include "nir/tgsi_to_nir.h"
+#include "midgard/midgard_compile.h"
+#include "util/u_dynarray.h"
+#endif
 
 void
 panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type, struct panfrost_shader_state *state)
@@ -91,32 +96,29 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 		printf("TGSI in\n");
 		assert (cso->type == PIPE_SHADER_IR_TGSI);
 
-		/* XXX: COMMON CODE XXX */
-static const nir_shader_compiler_options nir_options = {
-	.lower_sub = true,
-	.lower_fpow = true,
-	.lower_scmp = true,
-	.lower_flrp32 = true,
-	.lower_flrp64 = true,
-	.lower_ffract = true,
-	.lower_fmod32 = true,
-	.lower_fmod64 = true,
-	.lower_fdiv = true,
-	.lower_idiv = true,
-	.lower_b2f = true,
-
-	.vertex_id_zero_based = true,
-	.lower_extract_byte = true,
-	.lower_extract_word = true,
-
-	.native_integers = true
-};
-		s = tgsi_to_nir(cso->tokens, &nir_options);
+		s = tgsi_to_nir(cso->tokens, &midgard_nir_options);
 	}
 
+	s->info.stage = type == JOB_TYPE_VERTEX ? MESA_SHADER_VERTEX : MESA_SHADER_FRAGMENT;
+
+	/* Dump NIR for debugging */
+
 	nir_print_shader(s, stderr);
-#endif
-//#else
+
+	/* Call out to Midgard compiler given the above NIR */
+
+	struct util_dynarray compiled;
+	midgard_compile_shader_nir(s, &compiled);
+
+	/* Prepare the compiled binary for upload */
+	last_shader_size = compiled.size;
+	dst = compiled.data;
+	printf("Size: %d\n", last_shader_size);
+	printf("dst: %p\n", dst);
+	FILE *fp = fopen("/dev/shm/s.bin", "wb");
+	fwrite(dst, 1, last_shader_size, fp);
+	fclose(fp);
+#else
 	/* When running standalone, use precompiled or runtime assembly of shaders */
 	if (src) {
 		last_shader_size = 1024;
@@ -125,10 +127,15 @@ static const nir_shader_compiler_options nir_options = {
 	} else {
 		dst = pandev_shader_compile(NULL, NULL, type);
 	}
-//#endif
+#endif
 
 	meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
+
+#ifdef HAVE_DRI3
+	util_dynarray_fini(&compiled);
+#else
 	free(dst);
+#endif
 
     /* TODO: From compiler */
 
