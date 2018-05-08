@@ -43,25 +43,12 @@ pandev_shader_assemble(uint32_t *dst, const char *src, int type)
 	fclose(fp1);
 }
 
-/* Eventually, takes the GLSL source code in *src, calls out to the shader
- * compiler, and sticks it in dst */
-
-/* TODO: Actually interface with Mesa here */
-
 /* XXX: This is a hack to avoid breaking prototypes in a bunch of places */
 int last_shader_size = 0;
 
 void *
 pandev_shader_compile(uint32_t *dst, const char *src, int type)
 {
-	if (src) {
-		FILE *fp0 = fopen("/dev/shm/shader.glsl", "w");
-		fwrite(src, 1, strlen(src), fp0);
-		fclose(fp0);
-	}
-
-	/* TODO interface with compiler */
-
 	FILE *fp1 = fopen(type == JOB_TYPE_TILER ? "/dev/shm/fragment.bin" : "/dev/shm/vertex.bin", "rb");
 
 	fseek(fp1, 0, SEEK_END);
@@ -83,12 +70,54 @@ pandev_shader_compile(uint32_t *dst, const char *src, int type)
 
 /* TODO: Is there a sane way of approaching this? */
 #include "trans-builder.h"
+#include "compiler/nir/nir.h"
+#include "nir/tgsi_to_nir.h"
 
 void
-panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type)
+panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta, const char *src, int type, struct panfrost_shader_state *state)
 {
 	uint8_t* dst;
 
+#ifdef HAVE_DRI3
+	/* When running inside Mesa, invoke the compiler do the whole compile shebang */
+	nir_shader *s;
+
+	struct pipe_shader_state* cso = &state->base;
+	
+	if (cso->type == PIPE_SHADER_IR_NIR) {
+		printf("NIR in\n");
+		s = cso->ir.nir;
+	} else {
+		printf("TGSI in\n");
+		assert (cso->type == PIPE_SHADER_IR_TGSI);
+
+		/* XXX: COMMON CODE XXX */
+static const nir_shader_compiler_options nir_options = {
+	.lower_sub = true,
+	.lower_fpow = true,
+	.lower_scmp = true,
+	.lower_flrp32 = true,
+	.lower_flrp64 = true,
+	.lower_ffract = true,
+	.lower_fmod32 = true,
+	.lower_fmod64 = true,
+	.lower_fdiv = true,
+	.lower_idiv = true,
+	.lower_b2f = true,
+
+	.vertex_id_zero_based = true,
+	.lower_extract_byte = true,
+	.lower_extract_word = true,
+
+	.native_integers = true
+};
+		s = tgsi_to_nir(cso->tokens, &nir_options);
+	}
+
+	nir_print_shader(s, stderr);
+#endif
+//#else
+	/* When running standalone, use precompiled or runtime assembly of shaders */
 	if (src) {
 		last_shader_size = 1024;
 		dst = malloc(last_shader_size);
@@ -96,6 +125,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
 	} else {
 		dst = pandev_shader_compile(NULL, NULL, type);
 	}
+//#endif
 
 	meta->shader = panfrost_upload(&ctx->shaders, dst, last_shader_size, true) | 5;
 	free(dst);

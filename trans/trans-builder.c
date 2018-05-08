@@ -1364,7 +1364,7 @@ panfrost_bind_fs_state(
 	/* XXX TODO: Actual compilation pipeline */
 	if (hwcso) {
 		if (!ctx->fs->compiled) {
-			panfrost_shader_compile(ctx, &ctx->fs->tripipe, NULL, JOB_TYPE_TILER);
+			panfrost_shader_compile(ctx, &ctx->fs->tripipe, NULL, JOB_TYPE_TILER, hwcso);
 			ctx->fs->compiled = true;
 		}
 	}
@@ -1383,7 +1383,7 @@ panfrost_bind_vs_state(
 
 	if (hwcso) {
 		if (!ctx->vs->compiled) {
-			panfrost_shader_compile(ctx, &ctx->vs->tripipe, NULL, JOB_TYPE_VERTEX);
+			panfrost_shader_compile(ctx, &ctx->vs->tripipe, NULL, JOB_TYPE_VERTEX, hwcso);
 			ctx->vs->compiled = true;
 		}
 	} 
