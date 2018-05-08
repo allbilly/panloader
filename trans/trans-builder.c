@@ -1599,7 +1599,7 @@ static void
 panfrost_transfer_unmap(struct pipe_context *pctx,
                        struct pipe_transfer *transfer)
 {
-	printf("Unmap trans\n");
+	/* XXX */
 	//free(transfer);
 }
 
