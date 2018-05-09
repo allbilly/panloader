@@ -1488,6 +1488,7 @@ panfrost_create_sampler_view(
 
 	so->base = *template;
 	so->base.texture = texture;
+	so->base.reference.count = 1;
 
 	/* sampler_views correspond to texture descriptors, minus the texture
 	 * (data) itself. So, we serialise the descriptor here and cache it for

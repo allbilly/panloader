@@ -140,7 +140,7 @@ panfrost_shader_compile(struct panfrost_context *ctx, struct mali_tripipe *meta,
     /* TODO: From compiler */
 
     if (type == JOB_TYPE_VERTEX) {
-	    meta->attribute_count = 2;
+	    meta->attribute_count = 3;
 	    meta->varying_count = 4;
 	    meta->uniform_count = 12;
 	    meta->unknown1 = 1; /* XXX: WTF is this?! */
