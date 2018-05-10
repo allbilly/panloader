@@ -4,7 +4,8 @@ srcs = [
     'allocate.c',
     'assemble.c',
     'slow-framebuffer.c',
-    'trans-builder.c'
+    'trans-builder.c',
+    'limare-swizzle.c'
 ]
 
 if is_android

@@ -13,7 +13,7 @@
  */
 
 #include "trans-builder.h"
-#include "/home/guest/swizzle-fun/limare-swizzle.c"
+#include "texture-swizzle.h"
 
 #ifdef HAVE_DRI3
 #define UNUSED
@@ -873,7 +873,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				int bpp = 4; /* XXX: Not just RGBA32 */
 				int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
 				uint8_t *swizzled = malloc(rsrc->len);
-				texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
+				trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
 
 				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled, rsrc->len, false);
 
@@ -1759,8 +1759,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	trans_setup_hardware(ctx);
 	trans_invalidate_frame(ctx);
 	trans_default_shader_backend(ctx);
-
-	generate_space_filler_indices();
+	trans_generate_space_filler_indices();
 
 	return gallium;
 }
