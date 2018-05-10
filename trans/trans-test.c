@@ -21,15 +21,15 @@ int main(int argc, const char **argv)
 	gallium->bind_vs_state(gallium, gallium->create_vs_state(gallium, &vs_cso));
 
 	float attributes_data_1_0[] = {
-            -0.50000f, 0.500000f, 0.000000f, 1.0f,
-            0.500000f, 0.500000f, 0.000000f, 1.0f,
-            -0.50000f, -0.500000f, 0.000000f, 1.0f,
-            0.500000f, -0.500000f, 0.000000f, 1.0f,
+            -0.95000f, 0.950000f, 0.000000f, 0.0f,
+            0.950000f, 0.950000f, 0.000000f, 1.0f,
+            -0.95000f, -0.950000f, 1.000000f, 1.0f,
+            0.950000f, -0.950000f, 1.000000f, 0.0f,
 
-            -0.50000f, -0.500000f, 0.000000f, 1.0f,
+            -0.50000f, 0.500000f, 0.000000f, 0.0f,
             0.500000f, 0.500000f, 0.000000f, 1.0f,
-            -0.50000f, -0.500000f, 0.000000f, 1.0f,
-            0.500000f, -0.500000f, 0.000000f, 1.0f,
+            -0.50000f, -0.500000f, 1.000000f, 1.0f,
+            0.500000f, -0.500000f, 1.000000f, 0.0f,
 
         };
 
@@ -109,9 +109,9 @@ int main(int argc, const char **argv)
 			gallium->create_rasterizer_state(gallium, &state));
 
 	struct pipe_sampler_state sampler_state = {
-		.wrap_s = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
-		.wrap_t = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
-		.wrap_r = PIPE_TEX_WRAP_CLAMP_TO_EDGE,
+		.wrap_s = PIPE_TEX_WRAP_REPEAT,
+		.wrap_t = PIPE_TEX_WRAP_REPEAT,
+		.wrap_r = PIPE_TEX_WRAP_REPEAT,
 		.compare_func = PIPE_FUNC_LEQUAL,
 		.min_img_filter = PIPE_TEX_FILTER_LINEAR,
 		.mag_img_filter = PIPE_TEX_FILTER_LINEAR,
@@ -126,16 +126,13 @@ int main(int argc, const char **argv)
 		.swizzle_a = PIPE_SWIZZLE_W,
 	};
 
-	uint32_t bitmap_data[32 * 32] = { 0 };
+	uint8_t bitmap_data[568 * 770 * 4];
 
-	for (int i = 0; i < 32; ++i) {
-		for (int j = 0; j < 32; ++j) {
-			bitmap_data[i*32 + j] = (i * 8) + ((j * 8) << 8);
-		}
-	}
+	FILE *fp = fopen("/home/guest/img.bin", "rb");
+	fread(bitmap_data, 1, sizeof(bitmap_data), fp);
 
-	templ.width0 = 32;
-	templ.height0 = 32;
+	templ.width0 = 568;
+	templ.height0 = 770;
 	templ.depth0 = 1;
 
 	struct pipe_transfer *transfer4;
@@ -168,7 +165,7 @@ int main(int argc, const char **argv)
 	gallium->bind_rasterizer_state(gallium,
 			gallium->create_rasterizer_state(gallium, &stat));
 
-	attributes_data_1_0[0] = 0.01f * ((float) i);
+	attributes_data_1_0[0] = sin(((float) i ) * 0.03f);
 
 	memcpy(attrib_trans,
 		attributes_data_1_0,
@@ -195,6 +192,7 @@ int main(int argc, const char **argv)
 		sizeof(attributes_data_1_0));
 		*/
 
+#if 0
 	const struct pipe_rasterizer_state staate = {
 		.line_width = 1.0f,
 		.front_ccw = false,
@@ -208,6 +206,8 @@ int main(int argc, const char **argv)
 
 
 	gallium->draw_vbo(gallium, &info);
+
+#endif
 
 	gallium->flush(gallium, NULL, PIPE_FLUSH_END_OF_FRAME);
     }

@@ -13,6 +13,7 @@
  */
 
 #include "trans-builder.h"
+#include "/home/guest/swizzle-fun/limare-swizzle.c"
 
 #ifdef HAVE_DRI3
 #define UNUSED
@@ -868,7 +869,13 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 				struct pipe_resource *tex_rsrc = ctx->sampler_views[t][i]->base.texture;
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
-				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu, rsrc->len, false);
+
+				int bpp = 4; /* XXX: Not just RGBA32 */
+				int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
+				uint8_t *swizzled = malloc(rsrc->len);
+				texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
+
+				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled, rsrc->len, false);
 
 				/* Inject the address in. XXX: Should be its own dirty flag or something... */
 				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = bitmap;
@@ -1563,6 +1570,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	sz *= width;
 
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
+	/* TODO: Find optimal time to swizzle */
 	so->cpu = malloc(sz);
 	so->len = sz;
 
@@ -1687,7 +1695,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 {
 	ctx->fd = pandev_open();
 
-	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64*64, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
@@ -1695,7 +1703,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
 #ifndef HAVE_DRI3
 	/* Mesa allocates the framebuffer for us, but when standalone we handle it ourselves */
-	trans_setup_framebuffer(ctx, NULL, 1366, 768);
+	trans_setup_framebuffer(ctx, NULL, 1920, 1080);
 #endif
 }
 
@@ -1751,6 +1759,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	trans_setup_hardware(ctx);
 	trans_invalidate_frame(ctx);
 	trans_default_shader_backend(ctx);
+
+	generate_space_filler_indices();
 
 	return gallium;
 }
