@@ -179,8 +179,15 @@ struct panfrost_resource {
 	struct pipe_resource base;
 
 	/* Address to the resource in question */
+
 	void *cpu;
 	size_t len;
+
+	/* Not necessarily a GPU mapping of cpu! In case of texture tiling, gpu
+	 * points to the GPU-side, tiled texture, while cpu points to the
+	 * CPU-side, untiled texture from mesa */
+
+	mali_ptr gpu;
 };
 
 static inline struct panfrost_context *

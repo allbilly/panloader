@@ -871,31 +871,9 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				struct pipe_resource *tex_rsrc = ctx->sampler_views[t][i]->base.texture;
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
 
-				int bpp = 4; /* XXX: Not just RGBA32 */
-				int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
-
-				/* Pointer filled in by memory allocator */
-				mali_ptr bitmap = NULL;
-
-				/* Estimate swizzled bitmap size. Slight
-				 * overestimates are fine. Underestimates will
-				 * result in memory corruption or worse. */
-
-				int swizzled_sz = trans_swizzled_size(rsrc->base.width0, rsrc->base.height0, bpp);
-
-				/* Allocate the transfer given that known size
-				 * but do not do any copying */
-
-				uint8_t *swizzled = panfrost_allocate_transfer(&ctx->textures, swizzled_sz, &bitmap);
-
-				/* Run actual texture swizzle, writing directly
-				 * to the mapped GPU chunk we allocated */
-
-				trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
-
-				/* Inject the address in. XXX: Should be its own dirty flag or something... */
-				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = bitmap;
-				ctx->sampler_views[t][i]->hw.swizzled_bitmap_1 = bitmap;
+				/* Inject the address in. */
+				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = rsrc->gpu;
+				ctx->sampler_views[t][i]->hw.swizzled_bitmap_1 = rsrc->gpu;
 
 				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
 			}
@@ -1630,9 +1608,38 @@ panfrost_transfer_map(struct pipe_context *pctx,
 }
 
 static void
+panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc)
+{
+	int bpp = 4; /* XXX: Not just RGBA32 */
+	int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
+
+	/* Estimate swizzled bitmap size. Slight overestimates are fine.
+	 * Underestimates will result in memory corruption or worse. */
+
+	int swizzled_sz = trans_swizzled_size(rsrc->base.width0, rsrc->base.height0, bpp);
+
+	/* Allocate the transfer given that known size but do not copy */
+
+	uint8_t *swizzled = panfrost_allocate_transfer(&ctx->textures, swizzled_sz, &rsrc->gpu);
+
+	/* Run actual texture swizzle, writing directly to the mapped GPU chunk
+	 * we allocated */
+
+	trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
+}
+
+static void
 panfrost_transfer_unmap(struct pipe_context *pctx,
                        struct pipe_transfer *transfer)
 {
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	if (transfer->usage & PIPE_TRANSFER_WRITE) {
+		if (transfer->resource->target == PIPE_TEXTURE_2D) {
+			/* Gallium thinks writeback happens here; instead, this is our cue to tile */
+			panfrost_tile_texture(ctx, (struct panfrost_resource *) transfer->resource);
+		}
+	}
 	/* XXX */
 	//free(transfer);
 }

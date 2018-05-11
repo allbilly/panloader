@@ -134,10 +134,12 @@ int main(int argc, const char **argv)
 	templ.width0 = 568;
 	templ.height0 = 770;
 	templ.depth0 = 1;
+	templ.target = PIPE_TEXTURE_2D;
 
 	struct pipe_transfer *transfer4;
 	struct pipe_resource *tbuf = screen->resource_create(screen, &templ);
-	memcpy(gallium->transfer_map(gallium, tbuf, 0, 0, &box, &transfer4), bitmap_data, sizeof(bitmap_data));
+	memcpy(gallium->transfer_map(gallium, tbuf, 0, PIPE_TRANSFER_WRITE, &box, &transfer4), bitmap_data, sizeof(bitmap_data));
+	gallium->transfer_unmap(gallium, transfer4);
 
 	void *tex = gallium->create_sampler_view(gallium, tbuf, &_sampler_view);
 	void *samp = gallium->create_sampler_state(gallium, &sampler_state);
