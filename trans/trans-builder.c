@@ -1617,7 +1617,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
 
-	return ((uint8_t *) rsrc->cpu) + transfer->box.x;
+	return ((uint8_t *) rsrc->cpu) + transfer->box.x + transfer->box.y * transfer->stride;
 }
 
 static void
