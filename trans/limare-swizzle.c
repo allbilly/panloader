@@ -142,7 +142,7 @@ void main() {
 
 	uint8_t *out = malloc(TW*TH*4*2);
 
-	for (int i = 0; i < 100; ++i) {
+	for (int i = 0; i < 300; ++i) {
 		//swizzle_bpp4_align16(TW, TH, TW*4, TW>>4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
 		trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
