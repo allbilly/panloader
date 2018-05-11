@@ -872,10 +872,13 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 				int bpp = 4; /* XXX: Not just RGBA32 */
 				int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
-				uint8_t *swizzled = malloc(rsrc->len);
+
+				int swizzled_sz = trans_swizzled_size(rsrc->base.width0, rsrc->base.height0, bpp);
+				uint8_t *swizzled = malloc(swizzled_sz);
+
 				trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
 
-				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled, rsrc->len, false);
+				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled, swizzled_sz, false);
 
 				/* Inject the address in. XXX: Should be its own dirty flag or something... */
 				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = bitmap;

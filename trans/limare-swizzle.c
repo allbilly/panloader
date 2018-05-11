@@ -87,7 +87,6 @@ trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_str
 {
 	/* Calculate maximum size, overestimating a bit */
 	int block_pitch = ALIGN(width, 16) >> 4; 
-	uint32_t sz = bytes_per_pixel * 256 * ((height >> 4) + 1) * block_pitch;
 
 	/* Use fast path if available */
 	if (bytes_per_pixel == 4 /* && (ALIGN(width, 16) == width) */) {
@@ -115,6 +114,17 @@ trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_str
 				dest[b] = source[b];
 		}
 	}
+}
+
+
+unsigned
+trans_swizzled_size(int width, int height, int bytes_per_pixel)
+{
+	/* Calculate maximum size, overestimating a bit */
+	int block_pitch = ALIGN(width, 16) >> 4; 
+	unsigned sz = bytes_per_pixel * 256 * ((height >> 4) + 1) * block_pitch;
+
+	return sz;
 }
 
 #if 0

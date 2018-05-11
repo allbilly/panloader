@@ -25,4 +25,7 @@ trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_str
 		   const uint8_t *pixels,
 		   uint8_t *ldest);
 
+unsigned
+trans_swizzled_size(int width, int height, int bytes_per_pixel);
+
 #endif 
