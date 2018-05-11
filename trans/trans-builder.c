@@ -1703,7 +1703,7 @@ trans_setup_hardware(struct panfrost_context *ctx)
 
 #ifndef HAVE_DRI3
 	/* Mesa allocates the framebuffer for us, but when standalone we handle it ourselves */
-	trans_setup_framebuffer(ctx, NULL, 1920, 1080);
+	trans_setup_framebuffer(ctx, NULL, 1366, 768);
 #endif
 }
 

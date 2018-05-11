@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 void
-trans_generate_space_filler_indices();
+trans_generate_space_filler_indices(void);
 
 void
 trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_stride, 
