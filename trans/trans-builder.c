@@ -1613,9 +1613,18 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	transfer->level = level;
 	transfer->usage = usage;
 	transfer->box = *box;
+	transfer->stride = resource->width0 * 4 /* XXX: non RGBA */;
 	*out_transfer = transfer;
 
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
+
+	assert(!transfer->box.z);
+
+	/* Direct mapping are not possible with tiled textures. TODO: Allow
+	 * direct access of linear resources */
+
+	if (transfer->usage & PIPE_TRANSFER_MAP_DIRECTLY)
+		return NULL;
 
 	return ((uint8_t *) rsrc->cpu) + transfer->box.x + transfer->box.y * transfer->stride;
 }
