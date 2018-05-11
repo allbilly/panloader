@@ -42,7 +42,7 @@ space_bits_4(int i)
 /* Generate lookup table for the space filler curve. Note this is a 1:1
  * mapping, just with bits twiddled around. */
 
-uint8_t space_filler[16][16];
+uint32_t space_filler[16][16];
 
 void
 trans_generate_space_filler_indices()
@@ -133,14 +133,13 @@ trans_texture_swizzle_bpp4_align16(int width, int height, int source_stride,
 		int source_start = y * source_stride;
 
 		for (int x = 0; x < width; x += 16) {
-			int block_x_s = (x >> 4) * 256;
-
 			for (int j = 0; j < 16; ++j) {
-				int rem_x = j;
+				int block_x_s = ((x + j) >> 4) * 256;
+				int rem_x = (x + j) & 0x0F;
 
 				int index = space_filler[rem_y][rem_x];
 
-				ldest[block_start_s + block_x_s + index] = pixels[source_start + x];
+				ldest[block_start_s + block_x_s + index] = pixels[source_start + x + j];
 			}
 		}
 	}
@@ -150,8 +149,8 @@ trans_texture_swizzle_bpp4_align16(int width, int height, int source_stride,
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
-#define TW 800
-#define TH 600
+#define TW 1920
+#define TH 1080
 void main() {
 	trans_generate_space_filler_indices();
 
@@ -160,7 +159,7 @@ void main() {
 
 	uint8_t *out = malloc(TW*TH*4*2);
 
-	for (int i = 0; i < 64; ++i) {
+	for (int i = 0; i < 60; ++i) {
 		trans_texture_swizzle_bpp4_align16(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
