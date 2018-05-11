@@ -170,29 +170,51 @@ trans_texture_swizzle_bpp4_align16_neon1(int width, int height, int source_strid
 		uint32_t d_start = ((uintptr_t) ldest) + block_start_s;
 
 		uintptr_t psrc = (uintptr_t) (pixels + source_start);
-		uint32x2_t PSrc = vdup_n_u32(psrc);
+		uint32x4_t PSrc = vdupq_n_u32(psrc);
 
 		uintptr_t pdst = (uintptr_t) (ldest + block_start_s);
-		uint32x2_t PDst = vdup_n_u32(pdst);
+		uint32x4_t PDst = vdupq_n_u32(pdst);
 
 		uint32_t *space = &space_filler[rem_y][0];
 
-		for (uint32_t x = 0; x < width; x += 32) {
-			uint32x2_t X = vcreate_u32((uint64_t) x | ((((uint64_t) (x + 16)) << 32)));
+		for (uint32_t x = 0; x < width; x += 64) {
+			uint32x4_t X = vdupq_n_u32(x);
+			X = vsetq_lane_u32(x + 16, X, 1);
+			X = vsetq_lane_u32(x + 32, X, 2);
+			X = vsetq_lane_u32(x + 48, X, 3);
 
-			uint32x2_t Block_x_s = vshl_n_u32(X, 6);
-			uint32x2_t X4 = vshl_n_u32(X, 2);
+			uint32x4_t Block_x_s = vshlq_n_u32(X, 6);
+			uint32x4_t X4 = vshlq_n_u32(X, 2);
 
-			uint32x2_t U_Src = vadd_u32(PSrc, X4);
-			uint32x2_t U_Dst = vadd_u32(PDst, Block_x_s);
+			uint32x4_t U_Src = vaddq_u32(PSrc, X4);
+			uint32x4_t U_Dst = vaddq_u32(PDst, Block_x_s);
 
-			for (int q = 0; q < 2; ++q) {
-				const uint32_t *src = (const uint32_t *) vget_lane_u32(U_Src, q);
-				uint32_t *dst = (uint32_t *) vget_lane_u32(U_Dst, q);
+			const uint32_t *src1 = (const uint32_t *) vgetq_lane_u32(U_Src, 0);
+			uint32_t *dst1 = (uint32_t *) vgetq_lane_u32(U_Dst, 0);
 
-				for (int j = 0; j < 16; ++j) {
-					dst[space[j]] = src[j];
-				}
+			for (int j = 0; j < 16; ++j) {
+				dst1[space[j]] = src1[j];
+			}
+
+			const uint32_t *src2 = (const uint32_t *) vgetq_lane_u32(U_Src, 1);
+			uint32_t *dst2 = (uint32_t *) vgetq_lane_u32(U_Dst, 1);
+
+			for (int j = 0; j < 16; ++j) {
+				dst2[space[j]] = src2[j];
+			}
+
+			const uint32_t *src3 = (const uint32_t *) vgetq_lane_u32(U_Src, 2);
+			uint32_t *dst3 = (uint32_t *) vgetq_lane_u32(U_Dst, 2);
+
+			for (int j = 0; j < 16; ++j) {
+				dst3[space[j]] = src3[j];
+			}
+
+			const uint32_t *src4 = (const uint32_t *) vgetq_lane_u32(U_Src, 3);
+			uint32_t *dst4 = (uint32_t *) vgetq_lane_u32(U_Dst, 3);
+
+			for (int j = 0; j < 16; ++j) {
+				dst4[space[j]] = src4[j];
 			}
 		}
 	}
