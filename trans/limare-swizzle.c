@@ -70,12 +70,13 @@ swizzle_bpp4_align16(int width, int height, int source_stride, int block_pitch,
 		uint32_t *block_start_s = ldest + (block_y * block_pitch * 256);
 		const uint32_t *source_start = pixels + (y * source_stride);
 
-		for (int x = 0; x < width; x += 16) {
-			const uint32_t *src = source_start + x;
+		/* Operate on blocks of 16 pixels to minimise bookkeeping */
+
+		for (int x = 0; x < width; x += 16, source_start += 16) {
 			uint32_t *dst = block_start_s + (x << 4);
 
 			for (int j = 0; j < 16; ++j)
-				dst[space_filler[rem_y][j]] = src[j];
+				dst[space_filler[rem_y][j]] = source_start[j];
 		}
 	}
 }
