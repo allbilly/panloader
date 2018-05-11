@@ -874,12 +874,24 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				int bpp = 4; /* XXX: Not just RGBA32 */
 				int stride = rsrc->base.width0 * bpp; /* TODO: Alignment? */
 
+				/* Pointer filled in by memory allocator */
+				mali_ptr bitmap = NULL;
+
+				/* Estimate swizzled bitmap size. Slight
+				 * overestimates are fine. Underestimates will
+				 * result in memory corruption or worse. */
+
 				int swizzled_sz = trans_swizzled_size(rsrc->base.width0, rsrc->base.height0, bpp);
-				uint8_t *swizzled = malloc(swizzled_sz);
+
+				/* Allocate the transfer given that known size
+				 * but do not do any copying */
+
+				uint8_t *swizzled = panfrost_allocate_transfer(&ctx->textures, swizzled_sz, &bitmap);
+
+				/* Run actual texture swizzle, writing directly
+				 * to the mapped GPU chunk we allocated */
 
 				trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
-
-				mali_ptr bitmap = panfrost_upload(&ctx->textures, swizzled, swizzled_sz, false);
 
 				/* Inject the address in. XXX: Should be its own dirty flag or something... */
 				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = bitmap;

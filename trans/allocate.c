@@ -101,3 +101,16 @@ panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz)
 {
 	return pandev_upload_sequential(mem->gpu, mem->cpu, data, sz);
 }
+
+/* Simplified interface to allocate a chunk without any upload, to allow
+ * zero-copy uploads. This is particularly useful when the copy would happen
+ * anyway, for instance with texture swizzling. */
+
+void *
+panfrost_allocate_transfer(struct panfrost_memory *mem, size_t sz, mali_ptr *gpu)
+{
+	int offset = pandev_allocate_offset(&mem->stack_bottom, sz);
+	
+	*gpu = mem->gpu + offset;
+	return mem->cpu + offset;
+}

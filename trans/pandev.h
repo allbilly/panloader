@@ -58,6 +58,9 @@ mali_ptr pandev_upload_sequential(mali_ptr base, void *base_map, void *data, siz
 mali_ptr panfrost_upload(struct panfrost_memory *mem, void *data, size_t sz, bool no_pad);
 mali_ptr panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz);
 
+void *
+panfrost_allocate_transfer(struct panfrost_memory *mem, size_t sz, mali_ptr *gpu);
+
 static inline void
 panfrost_reserve(struct panfrost_memory *mem, size_t sz)
 {
