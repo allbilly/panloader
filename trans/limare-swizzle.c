@@ -177,7 +177,7 @@ trans_texture_swizzle_bpp4_align16_neon1(int width, int height, int source_strid
 
 		uint32_t *space = &space_filler[rem_y][0];
 
-		for (uint32_t x = 0; x < width; x += 16) {
+		for (uint32_t x = 0; x < width; x += 32) {
 			uint32x2_t X = vcreate_u32((uint64_t) x | ((((uint64_t) (x + 16)) << 32)));
 
 			uint32x2_t Block_x_s = vshl_n_u32(X, 6);
@@ -186,11 +186,13 @@ trans_texture_swizzle_bpp4_align16_neon1(int width, int height, int source_strid
 			uint32x2_t U_Src = vadd_u32(PSrc, X4);
 			uint32x2_t U_Dst = vadd_u32(PDst, Block_x_s);
 
-			for (int j = 0; j < 16; ++j) {
-				const uint32_t *src = (const uint32_t *) vget_lane_u32(U_Src, 0);
-				uint32_t *dst = (uint32_t *) vget_lane_u32(U_Dst, 0);
+			for (int q = 0; q < 2; ++q) {
+				const uint32_t *src = (const uint32_t *) vget_lane_u32(U_Src, q);
+				uint32_t *dst = (uint32_t *) vget_lane_u32(U_Dst, q);
 
-				dst[space[j]] = src[j];
+				for (int j = 0; j < 16; ++j) {
+					dst[space[j]] = src[j];
+				}
 			}
 		}
 	}
