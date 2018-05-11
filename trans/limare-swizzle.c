@@ -127,7 +127,7 @@ trans_swizzled_size(int width, int height, int bytes_per_pixel)
 	return sz;
 }
 
-#if 0
+#if 1
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
@@ -141,10 +141,10 @@ void main() {
 
 	uint8_t *out = malloc(TW*TH*4*2);
 
-	for (int i = 0; i < 60; ++i) {
-		trans_texture_swizzle_bpp4_align16(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
+	for (int i = 0; i < 100; ++i) {
+		//swizzle_bpp4_align16(TW, TH, TW*4, TW>>4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
-		//trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
+		trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
 	}
 
 	uint8_t *reference = malloc(TW*TH*4*2);

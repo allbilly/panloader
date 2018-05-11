@@ -1532,6 +1532,7 @@ panfrost_set_sampler_views(
 
 	ctx->sampler_views[shader] = calloc(num_views, sizeof (void *)); /* XXX: leak */
 	memcpy(ctx->sampler_views[shader], views, num_views * sizeof (void *));
+	printf("Set %d, %p, %p", num_views, views[0], views[1]);
 
 	ctx->sampler_view_count[shader] = num_views;
 
