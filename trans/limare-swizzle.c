@@ -165,40 +165,33 @@ trans_texture_swizzle_bpp4_align16_neon1(int width, int height, int source_strid
 		int rem_y = y & 0x0f;
 		int block_start_s = block_y * block_pitch * 256;
 		int source_start = y * source_stride;
-		bool s = (y & 1);
 
-		for (int x = 0; x < width; x += 16) {
-			int block_x_s = (x >> 4) * 256;
+		uint32_t p_start = ((uintptr_t) pixels) + source_start;
+		uint32x2_t P_Start = vdup_n_u32(p_start);
 
-			const uint32_t *src = pixels + source_start + x;
-			uint32_t *dst = ldest + block_start_s + block_x_s;
-			uint32_t *space = &space_filler[rem_y][0];
+		uint32_t d_start = ((uintptr_t) ldest) + block_start_s;
+		uint32x2_t D_Start = vdup_n_u32(d_start);
 
-			for (int j = 0; j < 16; j += 2) {
-				int sp = space[j];
-				
-				if (s) {
-					//uint32x2_t sr = vld1_u32(src + j);
-#if 0
-					uint32x2_t flip = vset_lane_u32(vget_lane_u32(sr, 0), flip, 1);
-					flip = vset_lane_u32(vget_lane_u32(sr, 1), flip, 0);
+		uintptr_t psrc = (uintptr_t) (pixels + source_start);
+		uintptr_t pdst = (uintptr_t) (ldest + block_start_s);
 
-					vst1_u32(dst + sp - 1, flip);
-#endif
-					//dst[sp - 1] = vget_lane_u32(sr, 1);
-					//dst[sp] = vget_lane_u32(sr, 0);
+		uint32_t *space = &space_filler[rem_y][0];
 
-					dst[sp - 1] = src[j + 1];
-					dst[sp] = src[j];
-				} else {
-					vst1_u32(dst + sp, vld1_u32(src + j));
-				}
+		for (uint32_t x = 0; x < width; x += 16) {
+			int block_x_s = x << 4;
+
+			uintptr_t u_src = psrc + x*4;
+			uintptr_t u_dst = pdst + block_x_s*4;
+
+			for (int j = 0; j < 16; ++j) {
+				const uint32_t *src = (const uint32_t *) u_src;
+				uint32_t *dst = (uint32_t *) u_dst;
+
+				dst[space[j]] = src[j];
 			}
 		}
 	}
 }
-
-
 
 #if 1
 #include <stdio.h>
@@ -224,6 +217,6 @@ void main() {
 	uint8_t *reference = malloc(TW*TH*4*2);
 	trans_texture_swizzle(TW, TH, 4, TW*4, (uint8_t *) in, (uint8_t *) reference);
 
-	if(memcmp(reference, out, 40)) printf("XXX\n");
+	if(memcmp(reference, out, TW*TH*4)) printf("XXX\n");
 }
 #endif
