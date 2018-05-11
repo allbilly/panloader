@@ -133,13 +133,17 @@ trans_texture_swizzle_bpp4_align16(int width, int height, int source_stride,
 		int source_start = y * source_stride;
 
 		for (int x = 0; x < width; x += 16) {
+			int block_x_s = (x >> 4) * 256;
+
+			int source_istart = source_start + x;
+			int dst_istart = block_start_s + block_x_s;
+
 			for (int j = 0; j < 16; ++j) {
-				int block_x_s = ((x + j) >> 4) * 256;
-				int rem_x = (x + j) & 0x0F;
+				int rem_x = j & 0x0F;
 
 				int index = space_filler[rem_y][rem_x];
 
-				ldest[block_start_s + block_x_s + index] = pixels[source_start + x + j];
+				ldest[dst_istart + index] = pixels[source_istart + j];
 			}
 		}
 	}
