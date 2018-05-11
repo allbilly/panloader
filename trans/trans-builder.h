@@ -54,6 +54,7 @@ struct panfrost_context {
 	int fd;
 
 	struct panfrost_memory cmdstream;
+	struct panfrost_memory textures;
 	struct panfrost_memory shaders;
 	struct panfrost_memory scratchpad;
 	struct panfrost_memory tiler_heap;

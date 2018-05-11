@@ -221,6 +221,7 @@ trans_invalidate_frame(struct panfrost_context *ctx)
 
 	/* XXX: Shader binaries should be preserved with dirty tracking!!! */
 	ctx->shaders.stack_bottom = 0;
+	ctx->textures.stack_bottom = 0;
 
 	/* Regenerate payloads */
 	trans_emit_vertex_payload(ctx);
@@ -878,7 +879,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 				trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
 
-				mali_ptr bitmap = panfrost_upload(&ctx->cmdstream, swizzled, swizzled_sz, false);
+				mali_ptr bitmap = panfrost_upload(&ctx->textures, swizzled, swizzled_sz, false);
 
 				/* Inject the address in. XXX: Should be its own dirty flag or something... */
 				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = bitmap;
@@ -1698,7 +1699,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
 {
 	ctx->fd = pandev_open();
 
-	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->textures, 8*64*64, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
