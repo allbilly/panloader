@@ -1072,9 +1072,9 @@ panfrost_flush(
 	read(ctx->fd, kernel_events, 128);
 
 	/* Display the frame in our cute little window */
-#ifndef HAVE_DRI3
+//#ifndef HAVE_DRI3
 	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->stride / 4, ctx->height);
-#endif
+//#endif
 }	
 
 #define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
@@ -1895,6 +1895,8 @@ trans_allocate_slab(struct panfrost_context *ctx,
 void
 trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width, int height)
 {
+	if (ctx->width) return;
+
 	ctx->width = width;
 	ctx->height = height;
 	ctx->bytes_per_pixel = 4; /* RGB32 */
