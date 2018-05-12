@@ -1861,7 +1861,16 @@ panfrost_set_viewport_states(struct pipe_context *pipe,
                              unsigned num_viewports,
                              const struct pipe_viewport_state *viewports)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+	struct panfrost_context *panfrost = panfrost_context(pipe);
+
+	assert(start_slot == 0);
+	assert(num_viewports == 1);
+
+	const struct pipe_viewport_state *vp = &viewports[0];
+	printf("Scale: %f, %f, %f\n", vp->scale[0], vp->scale[1], vp->scale[2]);
+	printf("Translate: %f, %f, %f\n", vp->translate[0], vp->translate[1], vp->translate[2]);
+
+	/* TODO */
 }
 
 
@@ -1871,7 +1880,14 @@ panfrost_set_scissor_states(struct pipe_context *pipe,
                             unsigned num_scissors,
                             const struct pipe_scissor_state *scissors)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+	struct panfrost_context *panfrost = panfrost_context(pipe);
+
+	assert(start_slot == 0);
+	assert(num_scissors == 1);
+
+	const struct pipe_scissor_state *ss = &scissors[0];
+	printf("(%d, %d) -> (%d, %d)\n", ss->minx, ss->miny, ss->maxx, ss->maxy);
+	/* TODO */
 }
 
 
