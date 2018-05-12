@@ -26,6 +26,12 @@
 #include "indices/u_primconvert.h"
 #endif
 
+#define SET_BIT(lval, bit, cond) \
+	if (cond) \
+		lval |= (bit); \
+	else \
+		lval &= ~(bit);
+
 /* The trans builder, as used in the _trans_itory driver (hence the name,
  * obviously!), exposes a thin layer over the hardware. It exposes a low-level
  * API for building up the GPU memory data structures based on state. It
@@ -1703,9 +1709,15 @@ panfrost_bind_blend_state(struct pipe_context *pipe,
 
 	/* TODO: The following features are not yet implemented */
 	assert(!blend->logicop_enable);
-	//assert(!blend->dither);
 	assert(!blend->alpha_to_coverage);
 	assert(!blend->alpha_to_one);
+
+	/* Dither flag is opposite of Gallium's */
+
+	if (blend->dither)
+		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_DITHER;
+	else
+		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_DITHER;
 
 	/* Assume one color buffer atm TODO */
 	/* TODO: Move to CSO create for perf improvement */
@@ -1742,12 +1754,35 @@ panfrost_create_depth_stencil_state(struct pipe_context *pipe,
    return mem_dup(depth_stencil, sizeof(*depth_stencil));
 }
 
-
 static void
 panfrost_bind_depth_stencil_state(struct pipe_context *pipe,
-                                  void *depth_stencil)
+                                  const struct pipe_depth_stencil_alpha_state *depth_stencil)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	/* Alpha does not exist on ES2... */
+	assert(!depth_stencil->alpha.enabled);
+
+	/* Stencil state */
+	SET_BIT(ctx->fragment_shader_core.unknown2_4, MALI_STENCIL_TEST, depth_stencil->stencil[0].enabled); /* XXX: which one? */
+
+	trans_make_stencil_state(&depth_stencil->stencil[0], &ctx->fragment_shader_core.stencil_front);
+	ctx->fragment_shader_core.stencil_mask_front = depth_stencil->stencil[0].writemask;
+
+	trans_make_stencil_state(&depth_stencil->stencil[1], &ctx->fragment_shader_core.stencil_back);
+	ctx->fragment_shader_core.stencil_mask_back = depth_stencil->stencil[1].writemask;
+
+	/* Depth state (TODO: Refactor) */
+#if 0
+	SET_BIT(ctx->fragment_shader_core.unknown2_3, MALI_DEPTH_TEST, depth_stencil->depth.enabled);
+	
+	ctx->fragment_shader_core.unknown2_3 &= ~MALI_DEPTH_FUNC_MASK;
+	ctx->fragment_shader_core.unknown2_3 |= MALI_DEPTH_FUNC(trans_translate_compare_func(depth_stencil->depth.func));
+#endif
+
+	/* Bounds test not implemented */
+	assert(!depth_stencil->depth.bounds_test);
+	//assert(depth_stencil->depth.writemask); /* XXX research */
 }
 
 
