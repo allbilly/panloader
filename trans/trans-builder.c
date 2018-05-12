@@ -1783,6 +1783,41 @@ panfrost_surface_destroy(struct pipe_context *pipe,
 }
 
 static void
+panfrost_set_clip_state(struct pipe_context *pipe,
+                        const struct pipe_clip_state *clip)
+{
+   struct panfrost_context *panfrost = panfrost_context(pipe);
+}
+
+
+static void
+panfrost_set_viewport_states(struct pipe_context *pipe,
+                             unsigned start_slot,
+                             unsigned num_viewports,
+                             const struct pipe_viewport_state *viewports)
+{
+   struct panfrost_context *panfrost = panfrost_context(pipe);
+}
+
+
+static void
+panfrost_set_scissor_states(struct pipe_context *pipe,
+                            unsigned start_slot,
+                            unsigned num_scissors,
+                            const struct pipe_scissor_state *scissors)
+{
+   struct panfrost_context *panfrost = panfrost_context(pipe);
+}
+
+
+static void
+panfrost_set_polygon_stipple(struct pipe_context *pipe,
+                             const struct pipe_poly_stipple *stipple)
+{
+   struct panfrost_context *panfrost = panfrost_context(pipe);
+}
+
+static void
 panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc)
 {
 	int bpp = 4; /* XXX: Not just RGBA32 */
@@ -2005,6 +2040,11 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->delete_depth_stencil_alpha_state = panfrost_delete_depth_stencil_state;
 
 	gallium->set_sample_mask = panfrost_set_sample_mask;
+
+	gallium->set_clip_state = panfrost_set_clip_state;
+	gallium->set_viewport_states = panfrost_set_viewport_states;
+	gallium->set_scissor_states = panfrost_set_scissor_states;
+	gallium->set_polygon_stipple = panfrost_set_polygon_stipple;
 
 #ifdef HAVE_DRI3
 	/* XXX: leaks */
