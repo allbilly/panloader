@@ -19,6 +19,7 @@
 #define UNUSED
 #include "util/u_format.h"
 #include "util/u_inlines.h"
+#include "util/u_surface.h"
 #include "util/u_upload_mgr.h"
 #include "util/u_transfer.h"
 #include "util/u_transfer_helper.h"
@@ -1738,6 +1739,49 @@ panfrost_set_sample_mask(struct pipe_context *pipe,
 {
 }
 
+static struct pipe_surface *
+panfrost_create_surface(struct pipe_context *pipe,
+                        struct pipe_resource *pt,
+                        const struct pipe_surface *surf_tmpl)
+{
+   struct pipe_surface *ps;
+
+   ps = CALLOC_STRUCT(pipe_surface);
+   if (ps) {
+      pipe_reference_init(&ps->reference, 1);
+      pipe_resource_reference(&ps->texture, pt);
+      ps->context = pipe;
+      ps->format = surf_tmpl->format;
+      if (pt->target != PIPE_BUFFER) {
+         assert(surf_tmpl->u.tex.level <= pt->last_level);
+         ps->width = u_minify(pt->width0, surf_tmpl->u.tex.level);
+         ps->height = u_minify(pt->height0, surf_tmpl->u.tex.level);
+         ps->u.tex.level = surf_tmpl->u.tex.level;
+         ps->u.tex.first_layer = surf_tmpl->u.tex.first_layer;
+         ps->u.tex.last_layer = surf_tmpl->u.tex.last_layer;
+      }
+      else {
+         /* setting width as number of elements should get us correct renderbuffer width */
+         ps->width = surf_tmpl->u.buf.last_element - surf_tmpl->u.buf.first_element + 1;
+         ps->height = pt->height0;
+         ps->u.buf.first_element = surf_tmpl->u.buf.first_element;
+         ps->u.buf.last_element = surf_tmpl->u.buf.last_element;
+         assert(ps->u.buf.first_element <= ps->u.buf.last_element);
+         assert(ps->u.buf.last_element < ps->width);
+      }
+   }
+   return ps;
+}
+
+static void 
+panfrost_surface_destroy(struct pipe_context *pipe,
+                         struct pipe_surface *surf)
+{
+   assert(surf->texture);
+   pipe_resource_reference(&surf->texture, NULL);
+   free(surf);
+}
+
 static void
 panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc)
 {
@@ -1907,9 +1951,16 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	gallium->transfer_map = panfrost_transfer_map;
 	gallium->transfer_unmap = panfrost_transfer_unmap;
+
 #ifdef HAVE_DRI3
 	gallium->transfer_flush_region = u_transfer_helper_transfer_flush_region;
+	gallium->buffer_subdata = u_default_buffer_subdata;
+	gallium->texture_subdata = u_default_texture_subdata;
+	gallium->clear_texture = util_clear_texture;
 #endif
+
+	gallium->create_surface = panfrost_create_surface;
+	gallium->surface_destroy = panfrost_surface_destroy;
 
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
