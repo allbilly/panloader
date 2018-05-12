@@ -520,7 +520,7 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 			part.clip_modifier = MALI_BLEND_MOD_SOURCE_ONE;
 
 	} else if (src_factor == dst_factor) {
-		part.dominant = MALI_BLEND_DOM_DESTINATION; /* Arbitrary choice, but align with the blob until we understand more */
+		part.dominant = MALI_BLEND_DOM_SOURCE; /* Arbitrary choice, but align with the blob until we understand more */
 		part.nondominant_mode = MALI_BLEND_NON_MIRROR;
 	} else {
 		printf("Failed to find dominant factor?\n");
@@ -556,9 +556,28 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
  * representating, return false to handle degenerate cases with a blend shader
  */
 
+static const struct pipe_rt_blend_state default_blend = {
+	.blend_enable = 1,
+
+	.rgb_func = PIPE_BLEND_ADD,
+	.rgb_src_factor = PIPE_BLENDFACTOR_ONE,
+	.rgb_dst_factor = PIPE_BLENDFACTOR_ZERO,
+
+	.alpha_func = PIPE_BLEND_ADD,
+	.alpha_src_factor = PIPE_BLENDFACTOR_ONE,
+	.alpha_dst_factor = PIPE_BLENDFACTOR_ZERO,
+
+	.colormask = PIPE_MASK_RGBA
+};
+
 static bool
 trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend_equation *out)
 {
+	/* If no blending is enabled, default back on `replace` mode */
+
+	if (!blend->blend_enable)
+		return trans_make_fixed_blend_mode(&default_blend, out);
+
 	unsigned rgb_mode = 0;
 	unsigned alpha_mode = 0;
 
@@ -573,6 +592,7 @@ trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend
 			return false;
 
 	out->rgb_mode = rgb_mode;
+	printf("RGB mode: %x\n", rgb_mode);
 	out->alpha_mode = alpha_mode;
 
 	/* Gallium and Mali represent colour masks identically. XXX: Static assert for future proof */
@@ -616,7 +636,7 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 {
 	struct mali_fragment_core shader = {
 		.alpha_coverage = ~MALI_ALPHA_COVERAGE(0.000000),
-		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010,
+		.unknown2_3 = MALI_DEPTH_FUNC(MALI_FUNC_ALWAYS) | 0x3010 | MALI_CAN_DISCARD,
 		.unknown2_4 = MALI_NO_MSAA | 0x4f0,
 	};
 
@@ -638,18 +658,6 @@ trans_default_shader_backend(struct panfrost_context *ctx)
 	
 	if (default_stencil.enabled)
 		shader.unknown2_4 |= MALI_STENCIL_TEST;
-
-	struct pipe_rt_blend_state default_blend = {
-		.rgb_func = PIPE_BLEND_ADD,
-		.rgb_src_factor = PIPE_BLENDFACTOR_ONE,
-		.rgb_dst_factor = PIPE_BLENDFACTOR_ZERO,
-
-		.alpha_func = PIPE_BLEND_ADD,
-		.alpha_src_factor = PIPE_BLENDFACTOR_ONE,
-		.alpha_dst_factor = PIPE_BLENDFACTOR_ZERO,
-
-		.colormask = PIPE_MASK_RGBA
-	};
 
 	if (!trans_make_fixed_blend_mode(&default_blend, &shader.blend_equation))
 		printf("ERROR: Default shader backend must not trigger blend shader\n");
@@ -1682,15 +1690,32 @@ static void *
 panfrost_create_blend_state(struct pipe_context *pipe,
                             const struct pipe_blend_state *blend)
 {
-   return mem_dup(blend, sizeof(*blend));
+	return mem_dup(blend, sizeof(*blend));
 }
 
 
 static void
 panfrost_bind_blend_state(struct pipe_context *pipe,
-                          void *blend)
+                          void *cso)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+	struct panfrost_context *ctx = panfrost_context(pipe);
+	struct pipe_blend_state *blend = (struct pipe_blend_state *) cso;
+
+	/* TODO: The following features are not yet implemented */
+	assert(!blend->logicop_enable);
+	//assert(!blend->dither);
+	assert(!blend->alpha_to_coverage);
+	assert(!blend->alpha_to_one);
+
+	/* Assume one color buffer atm TODO */
+	/* TODO: Move to CSO create for perf improvement */
+	if (!trans_make_fixed_blend_mode(&blend->rt[0], &ctx->fragment_shader_core.blend_equation)) {
+		printf("ERROR: Blend shaders not yet implemented\n");
+		assert(0);
+	}
+
+	/* Shader itself is not dirty, but the shader core is */
+	ctx->dirty |= PAN_DIRTY_FS;
 }
 
 
@@ -1698,7 +1723,7 @@ static void
 panfrost_delete_blend_state(struct pipe_context *pipe,
                             void *blend)
 {
-   free( blend );
+	free(blend);
 }
 
 
