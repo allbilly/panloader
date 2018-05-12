@@ -55,6 +55,7 @@ struct panfrost_context {
 
 	/* TODO: DRM driver? */
 	int fd;
+	struct pipe_framebuffer_state pipe_framebuffer;
 
 	struct panfrost_memory cmdstream;
 	struct panfrost_memory textures;
