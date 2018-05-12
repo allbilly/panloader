@@ -1773,12 +1773,12 @@ panfrost_bind_depth_stencil_state(struct pipe_context *pipe,
 	ctx->fragment_shader_core.stencil_mask_back = depth_stencil->stencil[1].writemask;
 
 	/* Depth state (TODO: Refactor) */
-#if 0
 	SET_BIT(ctx->fragment_shader_core.unknown2_3, MALI_DEPTH_TEST, depth_stencil->depth.enabled);
 	
+	int func = depth_stencil->depth.enabled ? depth_stencil->depth.func : PIPE_FUNC_ALWAYS;
+
 	ctx->fragment_shader_core.unknown2_3 &= ~MALI_DEPTH_FUNC_MASK;
-	ctx->fragment_shader_core.unknown2_3 |= MALI_DEPTH_FUNC(trans_translate_compare_func(depth_stencil->depth.func));
-#endif
+	ctx->fragment_shader_core.unknown2_3 |= MALI_DEPTH_FUNC(trans_translate_compare_func(func));
 
 	/* Bounds test not implemented */
 	assert(!depth_stencil->depth.bounds_test);
