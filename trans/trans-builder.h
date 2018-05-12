@@ -22,6 +22,9 @@
 #include "pandev.h"
 #include "pipe/pipe.h"
 
+/* Forward declare to avoid extra header dep */
+struct prim_convert_context;
+
 /* TODO: Handle on newer hardware */
 #define PANFROST_DEFAULT_FBD (MALI_SFBD)
 
@@ -135,6 +138,8 @@ struct panfrost_context {
 
 	struct panfrost_sampler_view **sampler_views[PIPE_SHADER_TYPES];
 	int sampler_view_count[PIPE_SHADER_TYPES];
+
+	struct primconvert_context *primconvert;
 };
 
 /* Corresponds to the CSO */

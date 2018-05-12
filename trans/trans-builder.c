@@ -19,6 +19,10 @@
 #define UNUSED
 #include "util/u_format.h"
 #include "util/u_inlines.h"
+#include "util/u_upload_mgr.h"
+#include "util/u_transfer.h"
+#include "util/u_transfer_helper.h"
+#include "indices/u_primconvert.h"
 #endif
 
 /* The trans builder, as used in the _trans_itory driver (hence the name,
@@ -1117,7 +1121,17 @@ panfrost_draw_vbo(
 	ctx->payload_vertex.draw_start = info->start;
 	ctx->payload_tiler.draw_start = info->start;
 
-	/* Draw mode is specified in the draw itself */
+#ifdef HAVE_DRI3
+	/* Fallback for non-ES draw modes */
+
+	if (info->mode >= PIPE_PRIM_QUADS) {
+		util_primconvert_save_rasterizer_state(ctx->primconvert, &ctx->rasterizer->base);
+		util_primconvert_draw_vbo(ctx->primconvert, info);
+		printf("Fallback\n");
+		return;
+	}
+#endif
+
         ctx->payload_tiler.draw_mode = g2m_draw_mode(info->mode);
 
 	ctx->vertex_count = info->count;
@@ -1579,6 +1593,15 @@ panfrost_resource_create(struct pipe_screen *screen,
 	return panfrost_resource_create_front(screen, templat, NULL);
 }
 
+
+static void
+panfrost_resource_destroy(struct pipe_screen *screen,
+		struct pipe_resource *pt)
+{
+	printf("--resource destroy--\n");
+	/* TODO */
+}
+
 static void *
 panfrost_transfer_map(struct pipe_context *pctx,
                       struct pipe_resource *resource,
@@ -1741,6 +1764,19 @@ trans_setup_hardware(struct panfrost_context *ctx)
 #endif
 }
 
+#ifdef HAVE_DRI3
+static const struct u_transfer_vtbl transfer_vtbl = {
+        .resource_create          = panfrost_resource_create,
+        .resource_destroy         = panfrost_resource_destroy,
+        .transfer_map             = panfrost_transfer_map,
+        .transfer_unmap           = panfrost_transfer_unmap,
+        .transfer_flush_region    = u_default_transfer_flush_region,
+        //.get_internal_format      = panfrost_resource_get_internal_format,
+        //.set_stencil              = panfrost_resource_set_stencil,
+        //.get_stencil              = panfrost_resource_get_stencil,
+};
+#endif
+
 /* New context creation, which also does hardware initialisation since I don't
  * know the better way to structure this :smirk: */
 
@@ -1748,14 +1784,23 @@ struct pipe_context *
 panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 {
 	screen->resource_create = panfrost_resource_create;
+	screen->resource_destroy = panfrost_resource_destroy;
 	screen->resource_create_front = panfrost_resource_create_front;
+#ifdef HAVE_DRI3
+	screen->transfer_helper = u_transfer_helper_create(&transfer_vtbl, true, true, true);
+#endif
 
 	struct panfrost_context *ctx = CALLOC_STRUCT(panfrost_context);
 	memset(ctx, 0, sizeof(*ctx));
 	struct pipe_context *gallium = (struct pipe_context *) ctx;
 
+	gallium->screen = screen;
+
 	gallium->transfer_map = panfrost_transfer_map;
 	gallium->transfer_unmap = panfrost_transfer_unmap;
+#ifdef HAVE_DRI3
+	gallium->transfer_flush_region = u_transfer_helper_transfer_flush_region;
+#endif
 
 	gallium->flush = panfrost_flush;
 	gallium->clear = panfrost_clear;
@@ -1788,6 +1833,17 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 	gallium->create_sampler_state = panfrost_create_sampler_state;
 	gallium->delete_sampler_state = panfrost_generic_cso_delete;
 	gallium->bind_sampler_states = panfrost_bind_sampler_states;
+
+#ifdef HAVE_DRI3
+	/* XXX: leaks */
+	gallium->stream_uploader = u_upload_create_default(gallium);
+	gallium->const_uploader = gallium->stream_uploader;
+	assert(gallium->stream_uploader);
+
+	ctx->primconvert = util_primconvert_create(gallium,
+			(1 << PIPE_PRIM_QUADS) - 1);
+	assert(ctx->primconvert);
+#endif
 
 	/* Prepare for render! */
 	trans_setup_hardware(ctx);
