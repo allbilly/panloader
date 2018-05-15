@@ -20,7 +20,18 @@
 #include <sys/mman.h>
 #include <assert.h>
 #include "pandev.h"
+
+#ifdef HAVE_DRI3
+#include "pipe/p_compiler.h"
+#include "pipe/p_config.h"
+#include "pipe/p_context.h"
+#include "pipe/p_defines.h"
+#include "pipe/p_format.h"
+#include "pipe/p_screen.h"
+#include "pipe/p_state.h"
+#else
 #include "pipe/pipe.h"
+#endif
 
 /* Forward declare to avoid extra header dep */
 struct prim_convert_context;
@@ -181,6 +192,8 @@ struct panfrost_sampler_view {
 
 /* Corresponds to pipe_resource for our hacky pre-DRM interface */
 
+struct sw_displaytarget;
+
 struct panfrost_resource {
 	struct pipe_resource base;
 
@@ -194,6 +207,8 @@ struct panfrost_resource {
 	 * CPU-side, untiled texture from mesa */
 
 	mali_ptr gpu;
+
+	struct sw_displaytarget *dt;
 };
 
 static inline struct panfrost_context *

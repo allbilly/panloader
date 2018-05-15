@@ -24,6 +24,9 @@
 #include "util/u_transfer.h"
 #include "util/u_transfer_helper.h"
 #include "indices/u_primconvert.h"
+#include "state_tracker/sw_winsys.h"
+
+#include "pan_screen.h"
 #endif
 
 #define SET_BIT(lval, bit, cond) \
@@ -1086,9 +1089,9 @@ panfrost_flush(
 	read(ctx->fd, kernel_events, 128);
 
 	/* Display the frame in our cute little window */
-//#ifndef HAVE_DRI3
+#ifndef HAVE_DRI3
 	slowfb_update((uint8_t*) ctx->framebuffer.cpu, ctx->stride / 4, ctx->height);
-//#endif
+#endif
 }	
 
 #define DEFINE_CASE(c) case PIPE_PRIM_##c: return MALI_GL_##c;
@@ -1586,6 +1589,14 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	so->base.screen = screen;
 #ifdef HAVE_DRI3
 	pipe_reference_init(&so->base.reference, 1);
+
+	if (template->bind & PIPE_BIND_DISPLAY_TARGET) {
+		printf("Size trans: %d\n", sizeof(struct panfrost_screen));
+		struct sw_winsys *winsys = panfrost_screen(screen)->winsys;
+		unsigned stride;
+		so->dt = winsys->displaytarget_create(winsys, template->bind, template->format, template->width0, template->height0, 64, map_front_private, &stride);
+		printf("Stride: %d\n", stride);
+	}
 #endif
 	/* TODO: Textures n stuff */
 	int width = 4; /* RGBA XXX */
@@ -1649,19 +1660,21 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	return ((uint8_t *) rsrc->cpu) + transfer->box.x + transfer->box.y * transfer->stride;
 }
 
+#include "pan_screen.h"
 static void
 panfrost_set_framebuffer_state(struct pipe_context *pctx,
                                const struct pipe_framebuffer_state *fb)
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
-#if 0
    int i;
+   printf("SFR!\n");
 
    for (i = 0; i < PIPE_MAX_COLOR_BUFS; i++) {
       struct pipe_surface *cb = i < fb->nr_cbufs ? fb->cbufs[i] : NULL;
 
       /* check if changing cbuf */
       if (ctx->pipe_framebuffer.cbufs[i] != cb) {
+	      printf("K\n");
 	      if (i != 0) {
 		      printf("XXX: Multiple render targets not supported before t7xx!\n");
 		      break;
@@ -1670,17 +1683,18 @@ panfrost_set_framebuffer_state(struct pipe_context *pctx,
          /* assign new */
          pipe_surface_reference(&ctx->pipe_framebuffer.cbufs[i], cb);
 	 
-	 struct softpipe_screen* scr = ctx->base.screen;
+	 struct panfrost_screen* scr = ctx->base.screen;
 	 struct sw_winsys *winsys = scr->winsys;
 	 struct pipe_surface *surf = ctx->pipe_framebuffer.cbufs[i];
 
-	 uint8_t *map = winsys->displaytarget_map(winsys, ((struct softpipe_resource *) surf->texture)->dt, PIPE_TRANSFER_WRITE);
+	 uint8_t *map = winsys->displaytarget_map(winsys, ((struct panfrost_resource *) surf->texture)->dt, PIPE_TRANSFER_WRITE);
+	 printf("Map\n");
 	 trans_setup_framebuffer(ctx, map, fb->width, fb->height);
+	 printf("Setup\n");
       }
    }
-#endif
 
-	trans_setup_framebuffer(ctx, NULL, fb->width, fb->height);
+	//trans_setup_framebuffer(ctx, NULL, fb->width, fb->height);
 
    ctx->pipe_framebuffer.nr_cbufs = fb->nr_cbufs;
 
@@ -1976,8 +1990,6 @@ trans_allocate_slab(struct panfrost_context *ctx,
 void
 trans_setup_framebuffer(struct panfrost_context *ctx, uint32_t *addr, int width, int height)
 {
-	if (ctx->width) return;
-
 	ctx->width = width;
 	ctx->height = height;
 	ctx->bytes_per_pixel = 4; /* RGB32 */
