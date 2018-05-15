@@ -1677,12 +1677,16 @@ panfrost_set_framebuffer_state(struct pipe_context *pctx,
          /* assign new */
          pipe_surface_reference(&ctx->pipe_framebuffer.cbufs[i], cb);
 	 
-	 struct panfrost_screen* scr = ctx->base.screen;
+	 struct panfrost_screen* scr = (struct panfrost_screen *) pctx->screen;
 	 struct sw_winsys *winsys = scr->winsys;
 	 struct pipe_surface *surf = ctx->pipe_framebuffer.cbufs[i];
 
-	 uint8_t *map = winsys->displaytarget_map(winsys, ((struct panfrost_resource *) surf->texture)->dt, PIPE_TRANSFER_WRITE);
-	 trans_setup_framebuffer(ctx, map, fb->width, fb->height);
+	 if (surf) {
+		 uint8_t *map = winsys->displaytarget_map(winsys, ((struct panfrost_resource *) surf->texture)->dt, PIPE_TRANSFER_WRITE);
+		 trans_setup_framebuffer(ctx, map, fb->width, fb->height);
+	 } else {
+		 printf("...unbind surface?\n");
+	 }
       }
    }
 
@@ -1710,6 +1714,9 @@ panfrost_bind_blend_state(struct pipe_context *pipe,
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
 	struct pipe_blend_state *blend = (struct pipe_blend_state *) cso;
+
+	if (!blend)
+		return;
 
 	/* TODO: The following features are not yet implemented */
 	assert(!blend->logicop_enable);
@@ -1763,6 +1770,9 @@ panfrost_bind_depth_stencil_state(struct pipe_context *pipe,
                                   const struct pipe_depth_stencil_alpha_state *depth_stencil)
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
+
+	if (!depth_stencil)
+		return;
 
 	/* Alpha does not exist on ES2... */
 	assert(!depth_stencil->alpha.enabled);

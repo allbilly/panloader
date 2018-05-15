@@ -38,9 +38,10 @@
 #define P_SCREEN_H
 
 
-#include "p_compiler.h"
-#include "p_format.h"
-#include "p_defines.h"
+#include "pipe/p_compiler.h"
+#include "pipe/p_format.h"
+#include "pipe/p_defines.h"
+#include "pipe/p_video_enums.h"
 
 
 
@@ -107,6 +108,15 @@ struct pipe_screen {
                             enum pipe_shader_cap param );
 
    /**
+    * Query an integer-valued capability/parameter/limit for a codec/profile
+    * \param param  one of PIPE_VIDEO_CAP_x
+    */
+   int (*get_video_param)( struct pipe_screen *,
+			   enum pipe_video_profile profile,
+			   enum pipe_video_entrypoint entrypoint,
+			   enum pipe_video_cap param );
+
+   /**
     * Query a compute-specific capability/parameter/limit.
     * \param ir_type shader IR type for which the param applies, or don't care
     *                if the param is not shader related
@@ -148,6 +158,15 @@ struct pipe_screen {
                                    enum pipe_texture_target target,
                                    unsigned sample_count,
                                    unsigned bindings );
+
+   /**
+    * Check if the given pipe_format is supported as output for this codec/profile.
+    * \param profile  profile to check, may also be PIPE_VIDEO_PROFILE_UNKNOWN
+    */
+   boolean (*is_video_format_supported)( struct pipe_screen *,
+                                         enum pipe_format format,
+                                         enum pipe_video_profile profile,
+                                         enum pipe_video_entrypoint entrypoint );
 
    /**
     * Check if we can actually create the given resource (test the dimension,
