@@ -1524,6 +1524,7 @@ panfrost_create_sampler_view(
 	so->base = *template;
 	so->base.texture = texture;
 	so->base.reference.count = 1;
+	so->base.context = pctx;
 
 	/* sampler_views correspond to texture descriptors, minus the texture
 	 * (data) itself. So, we serialise the descriptor here and cache it for
@@ -1570,6 +1571,18 @@ panfrost_set_sampler_views(
 	ctx->sampler_view_count[shader] = num_views;
 
 	ctx->dirty |= PAN_DIRTY_TEXTURES;
+}
+
+static void
+panfrost_sampler_view_destroy(
+		struct pipe_context *pctx,
+		struct pipe_sampler_view *views)
+{
+	struct panfrost_context *ctx = panfrost_context(pctx);
+
+	/* TODO */
+	
+	free(views);
 }
 
 /* TODO: Proper resource tracking depends on, well, proper resources. This
@@ -1665,7 +1678,6 @@ panfrost_set_framebuffer_state(struct pipe_context *pctx,
 
    for (int i = 0; i < PIPE_MAX_COLOR_BUFS; i++) {
       struct pipe_surface *cb = i < fb->nr_cbufs ? fb->cbufs[i] : NULL;
-   int i;
 
       /* check if changing cbuf */
       if (ctx->pipe_framebuffer.cbufs[i] != cb) {
@@ -1913,6 +1925,15 @@ panfrost_set_polygon_stipple(struct pipe_context *pipe,
 }
 
 static void
+panfrost_destroy(struct pipe_context *pipe)
+{
+   struct panfrost_context *panfrost = panfrost_context(pipe);
+   /* TODO */
+}
+
+
+
+static void
 panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc)
 {
 	int bpp = 4; /* XXX: Not just RGBA32 */
@@ -2077,6 +2098,8 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	gallium->screen = screen;
 
+	gallium->destroy = panfrost_destroy;
+
 	gallium->set_framebuffer_state = panfrost_set_framebuffer_state;
 
 	gallium->transfer_map = panfrost_transfer_map;
@@ -2103,6 +2126,7 @@ panfrost_create_context(struct pipe_screen *screen, void *priv, unsigned flags)
 
 	gallium->create_sampler_view = panfrost_create_sampler_view;
 	gallium->set_sampler_views = panfrost_set_sampler_views;
+	gallium->sampler_view_destroy = panfrost_sampler_view_destroy;
 
 	gallium->create_rasterizer_state = panfrost_create_rasterizer_state;
 	gallium->bind_rasterizer_state = panfrost_bind_rasterizer_state;
