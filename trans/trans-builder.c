@@ -1247,11 +1247,9 @@ panfrost_create_vertex_elements_state(
 	so->num_elements = num_elements;
 	memcpy(so->pipe, elements, sizeof(*elements) * num_elements);
 
-	printf("Elements %d\n", num_elements);
 	for (int i = 0; i < num_elements; ++i) {
 		/* XXX: What if they're all packed into the same buffer? */
 		so->hw[i].index = i;
-		printf("Index: %d, %d\n", elements[i].src_offset, elements[i].vertex_buffer_index);
 		
 #ifdef HAVE_DRI3
 		enum pipe_format fmt = elements[i].src_format;
@@ -1276,7 +1274,6 @@ panfrost_create_vertex_elements_state(
 
 			case UTIL_FORMAT_TYPE_FLOAT:
 				type = MALI_ATYPE_FLOAT;
-				printf("Float\n");
 				break;
 
 			default:
@@ -1284,10 +1281,7 @@ panfrost_create_vertex_elements_state(
 		}
 
 		so->hw[i].type = type;
-		printf("nr_components %d\n", desc->nr_channels);
-		int nr_chan = desc->nr_channels;
-		so->nr_components[i] = nr_chan;
-		nr_chan = 4; /* WTF? */
+		so->nr_components[i] = /* desc->nr_channels */ 4; /* XXX */
 		so->hw[i].nr_components = MALI_POSITIVE(nr_chan);
                 so->hw[i].not_normalised = !chan.normalized;
 
