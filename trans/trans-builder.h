@@ -176,6 +176,7 @@ struct panfrost_vertex_state {
 
 	struct pipe_vertex_element pipe[PIPE_MAX_ATTRIBS];
 	struct mali_attr_meta hw[PIPE_MAX_ATTRIBS];
+	int nr_components[PIPE_MAX_ATTRIBS];
 };
 
 struct panfrost_sampler_state {
