@@ -886,7 +886,9 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 			uint64_t *trampolines = malloc(ctx->sampler_view_count[t] * sizeof(uint64_t));
 
 			for (int i = 0; i < ctx->sampler_view_count[t]; ++i) {
-				/* Upload the bitmap itself. TODO: Should be swizzled */
+				/* XXX: Why does this work? */
+				if (!ctx->sampler_views[t][i])
+					continue;
 
 				struct pipe_resource *tex_rsrc = ctx->sampler_views[t][i]->base.texture;
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
@@ -1468,8 +1470,10 @@ panfrost_set_constant_buffer(
 	pbuf->dirty = true;
 	pbuf->size = sz;
 
-	if (pbuf->buffer)
+	if (pbuf->buffer) {
 		free(pbuf->buffer);
+		pbuf->buffer = NULL;
+	}
 
 	/* If unbinding, we're done */
 
