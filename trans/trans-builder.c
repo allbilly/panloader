@@ -492,6 +492,23 @@ is_edge_blendfactor(unsigned factor) {
 	return factor == PIPE_BLENDFACTOR_ONE || factor == PIPE_BLENDFACTOR_ZERO;
 }
 
+static int
+complement_factor(int factor)
+{
+	switch (factor) {
+		case PIPE_BLENDFACTOR_INV_SRC_COLOR: 
+			return PIPE_BLENDFACTOR_SRC_COLOR;
+		case PIPE_BLENDFACTOR_INV_SRC_ALPHA: 
+			return PIPE_BLENDFACTOR_SRC_ALPHA;
+		case PIPE_BLENDFACTOR_INV_DST_ALPHA: 
+			return PIPE_BLENDFACTOR_DST_ALPHA;
+		case PIPE_BLENDFACTOR_INV_DST_COLOR: 
+			return PIPE_BLENDFACTOR_DST_COLOR;
+		default:
+			return -1;
+	}
+}
+
 static bool
 trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_factor, unsigned *out)
 {
@@ -531,6 +548,11 @@ trans_make_fixed_blend_part(unsigned func, unsigned src_factor, unsigned dst_fac
 	} else if (src_factor == dst_factor) {
 		part.dominant = MALI_BLEND_DOM_SOURCE; /* Arbitrary choice, but align with the blob until we understand more */
 		part.nondominant_mode = MALI_BLEND_NON_MIRROR;
+	} else if (src_factor == complement_factor(dst_factor)) {
+		/* TODO: How does this work exactly? Also, implement other way around please */
+		part.dominant = MALI_BLEND_DOM_SOURCE;
+		part.nondominant_mode = MALI_BLEND_NON_MIRROR;
+		part.clip_modifier = MALI_BLEND_MOD_DEST_ONE;
 	} else {
 		printf("Failed to find dominant factor?\n");
 		return false;
