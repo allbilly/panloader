@@ -304,13 +304,27 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_indent--;
 	panwrap_log("};\n");
 
+	panwrap_prop("zero0 = 0x%" PRIx32, s->zero0);
+	panwrap_prop("zero1 = 0x%" PRIx32, s->zero1);
+	panwrap_prop("zero2 = 0x%" PRIx32, s->zero2);
+	panwrap_prop("zero4 = 0x%" PRIx32, s->zero4);
+
 	int zero_sum_pun = 0;
+#if 0
 	zero_sum_pun += s->zero0;
 	zero_sum_pun += s->zero1;
 	zero_sum_pun += s->zero2;
 	zero_sum_pun += s->zero4;
-	for (int i = 0; i < sizeof(s->zero3)/sizeof(s->zero3[0]); ++i) zero_sum_pun += s->zero3[i];
-	for (int i = 0; i < sizeof(s->zero6)/sizeof(s->zero6[0]); ++i) zero_sum_pun += s->zero6[i];
+#endif
+	printf(".zero3 = {");
+	for (int i = 0; i < sizeof(s->zero3)/sizeof(s->zero3[0]); ++i)
+		printf("%X, ", s->zero3[i]);
+	printf("},\n");
+	
+	printf(".zero6 = {");
+	for (int i = 0; i < sizeof(s->zero6)/sizeof(s->zero6[0]); ++i)
+		printf("%X, ", s->zero6[i]);
+	printf("},\n");
 
 	if (zero_sum_pun)
 		panwrap_msg("Zero sum tripped (%d), replay may be wrong\n", zero_sum_pun);
