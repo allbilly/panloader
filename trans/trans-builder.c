@@ -1281,8 +1281,8 @@ panfrost_create_vertex_elements_state(
 		}
 
 		so->hw[i].type = type;
-		so->nr_components[i] = /* desc->nr_channels */ 4; /* XXX */
-		so->hw[i].nr_components = MALI_POSITIVE(nr_chan);
+		so->nr_components[i] = desc->nr_channels;
+		so->hw[i].nr_components = MALI_POSITIVE(4); /* XXX */
                 so->hw[i].not_normalised = !chan.normalized;
 
 		/* Bit used for both signed/unsigned and full/half designation */
