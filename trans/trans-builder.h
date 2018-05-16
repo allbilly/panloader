@@ -30,7 +30,7 @@
 #include "pipe/p_screen.h"
 #include "pipe/p_state.h"
 #else
-#include "pipe/pipe.h"
+#include "extrapipe/pipe.h"
 #endif
 
 /* Forward declare to avoid extra header dep */
