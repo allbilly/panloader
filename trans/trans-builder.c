@@ -1287,8 +1287,7 @@ panfrost_create_vertex_elements_state(
 		printf("nr_components %d\n", desc->nr_channels);
 		int nr_chan = desc->nr_channels;
 		so->nr_components[i] = nr_chan;
-		if (nr_chan == 2)
-			nr_chan = 4; /* WTF? */
+		nr_chan = 4; /* WTF? */
 		so->hw[i].nr_components = MALI_POSITIVE(nr_chan);
                 so->hw[i].not_normalised = !chan.normalized;
 
