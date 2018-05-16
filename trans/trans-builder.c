@@ -16,7 +16,7 @@
 #include "texture-swizzle.h"
 
 #ifdef HAVE_DRI3
-#define UNUSED
+#include "util/macros.h"
 #include "util/u_format.h"
 #include "util/u_inlines.h"
 #include "util/u_surface.h"
@@ -1696,7 +1696,7 @@ panfrost_set_framebuffer_state(struct pipe_context *pctx,
 
 	 if (surf) {
 		 uint8_t *map = winsys->displaytarget_map(winsys, ((struct panfrost_resource *) surf->texture)->dt, PIPE_TRANSFER_WRITE);
-		 trans_setup_framebuffer(ctx, map, fb->width, fb->height);
+		 trans_setup_framebuffer(ctx, (uint32_t *) map, fb->width, fb->height);
 	 } else {
 		 printf("...unbind surface?\n");
 	 }
