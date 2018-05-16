@@ -1671,13 +1671,13 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	return ((uint8_t *) rsrc->cpu) + transfer->box.x + transfer->box.y * transfer->stride;
 }
 
-#include "pan_screen.h"
 static void
 panfrost_set_framebuffer_state(struct pipe_context *pctx,
                                const struct pipe_framebuffer_state *fb)
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
+#ifdef HAVE_DRI3
    for (int i = 0; i < PIPE_MAX_COLOR_BUFS; i++) {
       struct pipe_surface *cb = i < fb->nr_cbufs ? fb->cbufs[i] : NULL;
 
@@ -1710,6 +1710,7 @@ panfrost_set_framebuffer_state(struct pipe_context *pctx,
    ctx->pipe_framebuffer.height = fb->height;
    ctx->pipe_framebuffer.samples = fb->samples;
    ctx->pipe_framebuffer.layers = fb->layers;
+#endif
 }
 
 #define mem_dup(mem, sz) (memcpy(malloc(sz), mem, sz))
