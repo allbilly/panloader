@@ -91,7 +91,7 @@ pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
 /* Simplified APIs for the real driver, rather than replays */
 
 mali_ptr
-panfrost_upload(struct panfrost_memory *mem, void *data, size_t sz, bool no_pad)
+panfrost_upload(struct panfrost_memory *mem, const void *data, size_t sz, bool no_pad)
 {
 	return pandev_upload(-1, &mem->stack_bottom, mem->gpu, mem->cpu, data, sz, no_pad);
 }

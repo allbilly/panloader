@@ -580,7 +580,7 @@ static const struct pipe_rt_blend_state default_blend = {
 };
 
 static bool
-trans_make_fixed_blend_mode(struct pipe_rt_blend_state *blend, struct mali_blend_equation *out)
+trans_make_fixed_blend_mode(const struct pipe_rt_blend_state *blend, struct mali_blend_equation *out)
 {
 	/* If no blending is enabled, default back on `replace` mode */
 
@@ -627,7 +627,7 @@ trans_translate_stencil_op(enum pipe_stencil_op in)
 }
 
 static void
-trans_make_stencil_state(struct pipe_stencil_state *in, struct mali_stencil_test *out)
+trans_make_stencil_state(const struct pipe_stencil_state *in, struct mali_stencil_test *out)
 {
 	/* TODO: enabled check */
 	out->ref = 0; /* Gallium gets it from else where */
@@ -782,7 +782,6 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
 
 		for (int i = 0; i < ctx->vertex->num_elements; ++i) {
-			struct mali_attr_meta *hw = &ctx->vertex->hw[i];
 			struct pipe_vertex_buffer *buf = &ctx->vertex_buffers[ctx->vertex->pipe[i].vertex_buffer_index];
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer.resource);
 
@@ -1168,7 +1167,7 @@ panfrost_draw_vbo(
 
 		ctx->payload_tiler.unknown_draw |= trans_translate_index_size(info->index_size);
 
-		uint32_t *ibuf = NULL;
+		const uint32_t *ibuf = NULL;
 
 		if (info->has_user_indices) {
 			ibuf = info->index.user;
@@ -1186,7 +1185,7 @@ panfrost_draw_vbo(
 
 		/* Reverse index state */
 		ctx->payload_tiler.unknown_draw &= ~MALI_DRAW_INDEXED_UINT32;
-		ctx->payload_tiler.indices = NULL;
+		ctx->payload_tiler.indices = (uintptr_t) NULL;
 	}
 
 	/* Fire off the draw itself */
@@ -1580,7 +1579,7 @@ panfrost_sampler_view_destroy(
 		struct pipe_context *pctx,
 		struct pipe_sampler_view *views)
 {
-	struct panfrost_context *ctx = panfrost_context(pctx);
+	//struct panfrost_context *ctx = panfrost_context(pctx);
 
 	/* TODO */
 	
@@ -1675,9 +1674,9 @@ static void
 panfrost_set_framebuffer_state(struct pipe_context *pctx,
                                const struct pipe_framebuffer_state *fb)
 {
+#ifdef HAVE_DRI3
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
-#ifdef HAVE_DRI3
    for (int i = 0; i < PIPE_MAX_COLOR_BUFS; i++) {
       struct pipe_surface *cb = i < fb->nr_cbufs ? fb->cbufs[i] : NULL;
 
@@ -1769,7 +1768,7 @@ static void
 panfrost_set_blend_color(struct pipe_context *pipe,
                          const struct pipe_blend_color *blend_color)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+   //struct panfrost_context *panfrost = panfrost_context(pipe);
 }
 
 
@@ -1782,9 +1781,10 @@ panfrost_create_depth_stencil_state(struct pipe_context *pipe,
 
 static void
 panfrost_bind_depth_stencil_state(struct pipe_context *pipe,
-                                  const struct pipe_depth_stencil_alpha_state *depth_stencil)
+					void *cso)		
 {
 	struct panfrost_context *ctx = panfrost_context(pipe);
+	const struct pipe_depth_stencil_alpha_state *depth_stencil = cso;
 
 	if (!depth_stencil)
 		return;
@@ -1833,7 +1833,7 @@ panfrost_create_surface(struct pipe_context *pipe,
                         struct pipe_resource *pt,
                         const struct pipe_surface *surf_tmpl)
 {
-   struct pipe_surface *ps;
+   struct pipe_surface *ps = NULL;
 
 #ifdef HAVE_DRI3
    ps = CALLOC_STRUCT(pipe_surface);
@@ -1880,7 +1880,7 @@ static void
 panfrost_set_clip_state(struct pipe_context *pipe,
                         const struct pipe_clip_state *clip)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+	//struct panfrost_context *panfrost = panfrost_context(pipe);
 }
 
 
@@ -1890,7 +1890,7 @@ panfrost_set_viewport_states(struct pipe_context *pipe,
                              unsigned num_viewports,
                              const struct pipe_viewport_state *viewports)
 {
-	struct panfrost_context *panfrost = panfrost_context(pipe);
+	//struct panfrost_context *panfrost = panfrost_context(pipe);
 
 	assert(start_slot == 0);
 	assert(num_viewports == 1);
@@ -1909,7 +1909,7 @@ panfrost_set_scissor_states(struct pipe_context *pipe,
                             unsigned num_scissors,
                             const struct pipe_scissor_state *scissors)
 {
-	struct panfrost_context *panfrost = panfrost_context(pipe);
+	//struct panfrost_context *panfrost = panfrost_context(pipe);
 
 	assert(start_slot == 0);
 	assert(num_scissors == 1);
@@ -1924,13 +1924,13 @@ static void
 panfrost_set_polygon_stipple(struct pipe_context *pipe,
                              const struct pipe_poly_stipple *stipple)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+   //struct panfrost_context *panfrost = panfrost_context(pipe);
 }
 
 static void
 panfrost_destroy(struct pipe_context *pipe)
 {
-   struct panfrost_context *panfrost = panfrost_context(pipe);
+   //struct panfrost_context *panfrost = panfrost_context(pipe);
    /* TODO */
 }
 
