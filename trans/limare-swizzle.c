@@ -141,15 +141,17 @@ void main() {
 
 	uint8_t *out = malloc(TW*TH*4*2);
 
-	for (int i = 0; i < 300; ++i) {
+	for (int i = 0; i < 360; ++i) {
 		//swizzle_bpp4_align16(TW, TH, TW*4, TW>>4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
 		trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
 	}
 
+#if 0
 	uint8_t *reference = malloc(TW*TH*4*2);
 	trans_texture_swizzle(TW, TH, 4, TW*4, (uint8_t *) in, (uint8_t *) reference);
 
 	if(memcmp(reference, out, TW*TH*4)) printf("XXX\n");
+#endif
 }
 #endif

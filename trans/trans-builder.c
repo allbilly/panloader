@@ -655,7 +655,9 @@ trans_make_stencil_state(const struct pipe_stencil_state *in, struct mali_stenci
 	out->ref = 0; /* Gallium gets it from else where */
 
 	out->mask = in->valuemask; 
+	printf("Value mask %X\n", in->valuemask);
 	out->func = trans_translate_compare_func(in->func);
+	printf("stencil alt %d, %d, %D\n", in->func, out->func);
 	out->sfail = trans_translate_stencil_op(in->fail_op);
 	out->dpfail = trans_translate_stencil_op(in->zfail_op);
 	out->dppass = trans_translate_stencil_op(in->zpass_op);
@@ -1531,10 +1533,13 @@ panfrost_set_stencil_ref(
 {
 	struct panfrost_context *ctx = panfrost_context(pctx);
 
+	printf("Ref %d, %d\n", ref->ref_value[0], ref->ref_value[1]);
 	ctx->fragment_shader_core.stencil_front.ref = ref->ref_value[0];
 	ctx->fragment_shader_core.stencil_back.ref = ref->ref_value[1];
-}
 
+	/* Shader core dirty */
+	ctx->dirty |= PAN_DIRTY_FS;
+}
 
 static struct pipe_sampler_view *
 panfrost_create_sampler_view(
@@ -1837,7 +1842,8 @@ panfrost_bind_depth_stencil_state(struct pipe_context *pipe,
 
 	/* Bounds test not implemented */
 	assert(!depth_stencil->depth.bounds_test);
-	//assert(depth_stencil->depth.writemask); /* XXX research */
+
+	ctx->dirty |= PAN_DIRTY_FS;
 }
 
 
