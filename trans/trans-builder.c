@@ -1935,13 +1935,17 @@ panfrost_set_scissor_states(struct pipe_context *pipe,
                             unsigned num_scissors,
                             const struct pipe_scissor_state *scissors)
 {
-	//struct panfrost_context *panfrost = panfrost_context(pipe);
+	struct panfrost_context *ctx = panfrost_context(pipe);
 
 	assert(start_slot == 0);
 	assert(num_scissors == 1);
 
 	const struct pipe_scissor_state *ss = &scissors[0];
 	printf("(%d, %d) -> (%d, %d)\n", ss->minx, ss->miny, ss->maxx, ss->maxy);
+
+	/* TODO */
+        trans_viewport(ctx, 0.0, 1.0, ss->minx, ss->miny, ss->maxx, ss->maxy);
+	ctx->dirty |= PAN_DIRTY_VIEWPORT;
 	/* TODO */
 }
 
