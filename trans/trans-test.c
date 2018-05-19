@@ -157,7 +157,7 @@ int main(int argc, const char **argv)
 			0, 2,
 			texs);
 
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < 300; ++i) {
 	const struct pipe_rasterizer_state stat = {
 		.line_width = 10.0f,
 		.front_ccw = false,

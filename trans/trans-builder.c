@@ -1579,7 +1579,9 @@ panfrost_create_sampler_view(
 		.swizzle_b = trans_translate_texture_swizzle(template->swizzle_b),
 		.swizzle_a = trans_translate_texture_swizzle(template->swizzle_a),
 
-		.unknown3 = 0x10000,
+		/* Non-mipmapped */
+		.unknown3A = 1,
+		.nr_mipmap_levels = 0
 	};
 
 	so->hw = texture_descriptor;

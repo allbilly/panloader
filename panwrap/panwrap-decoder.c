@@ -799,7 +799,9 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", t->height + 1);
 				panwrap_prop("depth = MALI_POSITIVE(%" PRId16 ")", t->depth + 1);
 
-				panwrap_prop("unknown1 = 0x%" PRIx32, t->unknown1);
+				panwrap_prop("unknown3 = %" PRId16, t->unknown3);
+				panwrap_prop("unknown3A = %" PRId8, t->unknown3A);
+				panwrap_prop("nr_mipmap_levels = %" PRId8, t->nr_mipmap_levels);
 				
 				/* TODO: I don't understand how this works at all yet */
 				panwrap_prop("format1 = 0x%" PRIx32, t->format1);
