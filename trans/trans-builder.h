@@ -208,6 +208,9 @@ struct panfrost_resource {
 
 	mali_ptr gpu[MAX_MIP_LEVELS];
 
+	/* Is something other than level 0 ever written? */
+	bool is_mipmap;
+
 	struct sw_displaytarget *dt;
 };
 

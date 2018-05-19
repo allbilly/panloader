@@ -930,8 +930,11 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				}
 
 				/* Workaround maybe-errata (?) with non-mipmaps */
-				if (!tex_rsrc->last_level)
+				if (!rsrc->is_mipmap) {
 					ctx->sampler_views[t][i]->hw.swizzled_bitmaps[1] = rsrc->gpu[0];
+					ctx->sampler_views[t][i]->hw.unknown3A = 1;
+					ctx->sampler_views[t][i]->hw.nr_mipmap_levels = 0;
+				}
 
 				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
 			}
@@ -1601,11 +1604,6 @@ panfrost_create_sampler_view(
 	texture_descriptor.nr_mipmap_levels = template->u.tex.last_level - template->u.tex.first_level;
 	printf("Mip %d\n", texture_descriptor.nr_mipmap_levels);
 	printf("vs %d\n", texture->last_level);
-	
-	/* Flag set in the absense of mipmapping */
-
-	if (!texture_descriptor.nr_mipmap_levels)
-		texture_descriptor.unknown3A = 1;
 
 	so->hw = texture_descriptor;
 
@@ -1720,6 +1718,9 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
 
 	assert(!transfer->box.z);
+
+	/* If non-zero level, it's a mipmapped resource and needs to be treated as such */
+	rsrc->is_mipmap |= transfer->level;
 
 	/* Direct mapping are not possible with tiled textures. TODO: Allow
 	 * direct access of linear resources */
