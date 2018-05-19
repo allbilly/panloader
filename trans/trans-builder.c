@@ -1578,11 +1578,18 @@ panfrost_create_sampler_view(
 		.swizzle_g = trans_translate_texture_swizzle(template->swizzle_g),
 		.swizzle_b = trans_translate_texture_swizzle(template->swizzle_b),
 		.swizzle_a = trans_translate_texture_swizzle(template->swizzle_a),
-
-		/* Non-mipmapped */
-		.unknown3A = 1,
-		.nr_mipmap_levels = 0
 	};
+
+	/* TODO: Other base levels require adjusting dimensions / level numbers / etc */
+	assert (template->u.tex.first_level == 0);
+	
+	texture_descriptor.nr_mipmap_levels = template->u.tex.last_level - template->u.tex.first_level;
+	printf("Mip %d\n", texture_descriptor.nr_mipmap_levels);
+	
+	/* Flag set in the absense of mipmapping */
+
+	if (!texture_descriptor.nr_mipmap_levels)
+		texture_descriptor.unknown3A = 1;
 
 	so->hw = texture_descriptor;
 
@@ -1694,6 +1701,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
 
 	assert(!transfer->box.z);
+	assert(!transfer->level);
 
 	/* Direct mapping are not possible with tiled textures. TODO: Allow
 	 * direct access of linear resources */
