@@ -207,7 +207,7 @@ struct panfrost_resource {
 	 * points to the GPU-side, tiled texture, while cpu points to the
 	 * CPU-side, untiled texture from mesa */
 
-	mali_ptr gpu;
+	mali_ptr gpu[MAX_MIP_LEVELS];
 
 	struct sw_displaytarget *dt;
 };

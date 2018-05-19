@@ -918,8 +918,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
 
 				/* Inject the address in. */
-				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[0] = rsrc->gpu;
-				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[1] = rsrc->gpu;
+				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[0] = rsrc->gpu[0];
+				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[1] = rsrc->gpu[0];
 
 				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
 			}
@@ -1994,7 +1994,7 @@ panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rs
 
 	/* Allocate the transfer given that known size but do not copy */
 
-	uint8_t *swizzled = panfrost_allocate_transfer(&ctx->textures, swizzled_sz, &rsrc->gpu);
+	uint8_t *swizzled = panfrost_allocate_transfer(&ctx->textures, swizzled_sz, &rsrc->gpu[0]);
 
 	/* Run actual texture swizzle, writing directly to the mapped GPU chunk
 	 * we allocated */
