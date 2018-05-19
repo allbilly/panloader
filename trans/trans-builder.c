@@ -811,7 +811,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 			/* Offset vertex count by draw_start to make sure we upload enough */
 			attrs[i] = trans_attr(sizeof(float), ctx->vertex->nr_components[i], ctx->payload_vertex.draw_start + ctx->vertex_count);
-			attrs[i].elements = panfrost_upload(&ctx->cmdstream, (uint8_t *) rsrc->cpu + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
+			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu[0] + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
 		}
 		
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
@@ -1199,7 +1199,7 @@ panfrost_draw_vbo(
 			ibuf = info->index.user;
 		} else {
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (info->index.resource);
-			ibuf = rsrc->cpu;
+			ibuf = rsrc->cpu[0];
 		}
 
 		ctx->payload_tiler.indices = panfrost_upload(&ctx->cmdstream, ibuf, info->count * info->index_size, true);
@@ -1513,7 +1513,7 @@ panfrost_set_constant_buffer(
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) (buf->buffer);
 
 	if (rsrc) {
-		cpu = rsrc->cpu;
+		cpu = rsrc->cpu[0];
 	} else if (buf->user_buffer) {
 		cpu = buf->user_buffer;
 	} else {
@@ -1660,7 +1660,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	/* TODO: Find optimal time to swizzle */
-	so->cpu = malloc(sz);
+	so->cpu[0] = malloc(sz);
 
 	return (struct pipe_resource *)so;
 }
@@ -1708,7 +1708,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	if (transfer->usage & PIPE_TRANSFER_MAP_DIRECTLY)
 		return NULL;
 
-	return ((uint8_t *) rsrc->cpu) + transfer->box.x + transfer->box.y * transfer->stride;
+	return rsrc->cpu[0] + transfer->box.x + transfer->box.y * transfer->stride;
 }
 
 static void
@@ -1998,7 +1998,7 @@ panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rs
 	/* Run actual texture swizzle, writing directly to the mapped GPU chunk
 	 * we allocated */
 
-	trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, (uint8_t *) rsrc->cpu, swizzled);
+	trans_texture_swizzle(rsrc->base.width0, rsrc->base.height0, bpp, stride, rsrc->cpu[0], swizzled);
 }
 
 static void

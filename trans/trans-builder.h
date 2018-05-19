@@ -200,7 +200,7 @@ struct panfrost_resource {
 
 	/* Address to the resource in question */
 
-	void *cpu;
+	uint8_t *cpu[MAX_MIP_LEVELS];
 
 	/* Not necessarily a GPU mapping of cpu! In case of texture tiling, gpu
 	 * points to the GPU-side, tiled texture, while cpu points to the
