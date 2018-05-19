@@ -1661,7 +1661,6 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 	/* TODO: Find optimal time to swizzle */
 	so->cpu = malloc(sz);
-	so->len = sz;
 
 	return (struct pipe_resource *)so;
 }

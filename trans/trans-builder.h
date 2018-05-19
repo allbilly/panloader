@@ -201,7 +201,6 @@ struct panfrost_resource {
 	/* Address to the resource in question */
 
 	void *cpu;
-	size_t len;
 
 	/* Not necessarily a GPU mapping of cpu! In case of texture tiling, gpu
 	 * points to the GPU-side, tiled texture, while cpu points to the
