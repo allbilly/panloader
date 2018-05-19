@@ -1289,7 +1289,7 @@ panfrost_create_vertex_elements_state(
 
 	for (int i = 0; i < num_elements; ++i) {
 		/* XXX: What if they're all packed into the same buffer? */
-		so->hw[i].index = i;
+		so->hw[i].index = elements[i].vertex_buffer_index;
 		
 #ifdef HAVE_DRI3
 		enum pipe_format fmt = elements[i].src_format;
