@@ -918,8 +918,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
 
 				/* Inject the address in. */
-				for (int i = 0; i < (tex_rsrc->last_level + 1); ++i) {
-					ctx->sampler_views[t][i]->hw.swizzled_bitmaps[i] = rsrc->gpu[i];
+				for (int l = 0; l < (tex_rsrc->last_level + 1); ++l) {
+					ctx->sampler_views[t][i]->hw.swizzled_bitmaps[l] = rsrc->gpu[l];
 				}
 
 				/* Workaround maybe-errata (?) with non-mipmaps */
@@ -1590,6 +1590,7 @@ panfrost_create_sampler_view(
 	
 	texture_descriptor.nr_mipmap_levels = template->u.tex.last_level - template->u.tex.first_level;
 	printf("Mip %d\n", texture_descriptor.nr_mipmap_levels);
+	printf("vs %d\n", texture->last_level);
 	
 	/* Flag set in the absense of mipmapping */
 
@@ -1666,8 +1667,9 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	/* TODO: Allocate straight on the cmdstream for zero-copy operation */
 
 	for (int l = 0; l < (template->last_level + 1); ++l) {
+		printf("Allocate %d\n", l);
 		so->cpu[l] = malloc(sz);
-		sz >>= 2;
+		//sz >>= 2;
 	}
 
 	return (struct pipe_resource *)so;
@@ -1715,6 +1717,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	if (transfer->usage & PIPE_TRANSFER_MAP_DIRECTLY)
 		return NULL;
 
+	printf("Level %d\n", level);
 	return rsrc->cpu[level] + transfer->box.x + transfer->box.y * transfer->stride;
 }
 
