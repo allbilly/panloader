@@ -847,7 +847,8 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				       	MALI_FILTER_NAME(s->filter_mode & MALI_GL_TEX_MAG_MASK),
 					s->filter_mode & ~3);
 
-			panwrap_prop("unknown1 = 0x%" PRIx32, s->unknown1);
+			panwrap_prop("min_lod = FIXED_16(%f)", DECODE_FIXED_16(s->min_lod));
+			panwrap_prop("max_lod = FIXED_16(%f)", DECODE_FIXED_16(s->max_lod));
 
 			panwrap_prop("wrap_s = %s", panwrap_wrap_mode_name(s->wrap_s));
 			panwrap_prop("wrap_t = %s", panwrap_wrap_mode_name(s->wrap_t));

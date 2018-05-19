@@ -522,12 +522,30 @@ struct mali_texture_descriptor {
 
 #define MALI_FILTER_NAME(filter) (filter ? "MALI_GL_NEAREST" : "MALI_GL_LINEAR")
 
+/* Used for lod encoding. Thanks @urjaman for pointing out these routines can
+ * be cleaned up a lot. */
+
+#define DECODE_FIXED_16(x) ((float) (x / 256.0))
+
+static inline uint16_t
+FIXED_16(float x) {
+	/* Clamp inputs, accounting for float error */
+	float max_lod = (32.0 - (1.0/512.0));
+
+	x = ((x > max_lod) ? max_lod : ((x < 0.0) ? 0.0 : x));
+
+	return (int) (x * 256.0);
+}
+
 struct mali_sampler_descriptor {
 	uint32_t filter_mode;
 	
-	/* Who knows? ("Someone under NDA" "Um, who else?" "You, in the future,
-	 * I hope?") */
-	uint32_t unknown1;
+	/* Fixed point. Upper 8-bits is before the decimal point, although it
+	 * caps [0-31]. Lower 8-bits is after the decimal point: int(round(x *
+	 * 256)) */
+
+	uint16_t min_lod;
+	uint16_t max_lod;
 
 	/* All one word in reality, but packed a bit */
 

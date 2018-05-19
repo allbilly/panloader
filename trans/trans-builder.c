@@ -1385,8 +1385,9 @@ panfrost_create_sampler_state(
 			cso->border_color.f[2],
 			cso->border_color.f[3]
 		},
+		.min_lod = FIXED_16(0.0),
+		.max_lod = FIXED_16(0.25),
 		.unknown2 = 1,
-		.unknown1 = 0x10000,
 	};
 
 	so->hw = sampler_descriptor;
