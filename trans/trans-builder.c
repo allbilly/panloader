@@ -817,6 +817,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 
 			/* Offset vertex count by draw_start to make sure we upload enough */
 			attrs[i] = trans_attr(sizeof(float), ctx->vertex->nr_components[i], ctx->payload_vertex.draw_start + ctx->vertex_count);
+			attrs[i].stride = buf->stride;
+			attrs[i].size = buf->stride * (ctx->payload_vertex.draw_start + ctx->vertex_count);
 			attrs[i].elements = panfrost_upload(&ctx->cmdstream, rsrc->cpu[0] + buf->buffer_offset + ctx->vertex->pipe[i].src_offset, attrs[i].size, false) | 1;
 		}
 		

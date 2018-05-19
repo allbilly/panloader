@@ -55,10 +55,12 @@ int main(int argc, const char **argv)
 
 	const struct pipe_vertex_buffer buffs[] ={
 	       	{
-			.buffer = { .resource = rsrc }
+			.buffer = { .resource = rsrc },
+			.stride = 4*sizeof(float)
 		},
 	       	{
-			.buffer = { .resource = rsrc }
+			.buffer = { .resource = rsrc },
+			.stride = 4*sizeof(float)
 		},
 	};
 
