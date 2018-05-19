@@ -823,8 +823,24 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_prop("unknown6 = 0x%" PRIx32, t->unknown6);
 				panwrap_prop("unknown7 = 0x%" PRIx32, t->unknown7);
 
-				MEMORY_PROP(t, swizzled_bitmap_0);
-				MEMORY_PROP(t, swizzled_bitmap_1);
+				panwrap_log(".swizzled_bitmaps = {\n");
+				panwrap_indent++;
+
+				int bitmap_count = 1 + t->nr_mipmap_levels + t->unknown3A;
+				int max_count = sizeof(t->swizzled_bitmaps)/sizeof(t->swizzled_bitmaps[0]);
+
+				if (bitmap_count > max_count) {
+					panwrap_msg("XXX: bitmap count tripped");
+					bitmap_count = max_count;
+				}
+
+				for (int i = 0; i < bitmap_count; ++i) {
+					char *a = pointer_as_memory_reference(t->swizzled_bitmaps[i]);
+					panwrap_log("%s, \n", a);
+					free(a);
+				}
+				panwrap_indent--;
+				panwrap_log("},\n");
 
 				panwrap_indent--;
 				panwrap_log("};\n");

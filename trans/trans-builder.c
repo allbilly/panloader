@@ -918,8 +918,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				struct panfrost_resource *rsrc = (struct panfrost_resource *) tex_rsrc;
 
 				/* Inject the address in. */
-				ctx->sampler_views[t][i]->hw.swizzled_bitmap_0 = rsrc->gpu;
-				ctx->sampler_views[t][i]->hw.swizzled_bitmap_1 = rsrc->gpu;
+				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[0] = rsrc->gpu;
+				ctx->sampler_views[t][i]->hw.swizzled_bitmaps[1] = rsrc->gpu;
 
 				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
 			}

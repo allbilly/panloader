@@ -477,6 +477,12 @@ enum mali_wrap_mode {
 	MALI_WRAP_MIRRORED_REPEAT = 0xC
 };
 
+/* 8192x8192 */
+#define MAX_MIP_LEVELS (13)
+
+/* Cubemap bloats everything up */
+#define MAX_FACES (6)
+
 struct mali_texture_descriptor {
 	uint16_t width;
 	uint16_t height;
@@ -509,8 +515,7 @@ struct mali_texture_descriptor {
 	uint32_t unknown6;
 	uint32_t unknown7;
 
-	mali_ptr swizzled_bitmap_0;
-	mali_ptr swizzled_bitmap_1;
+	mali_ptr swizzled_bitmaps[MAX_MIP_LEVELS * MAX_FACES];
 } __attribute__((packed));
 
 /* Used as part of filter_mode */
