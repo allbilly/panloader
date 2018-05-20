@@ -1341,7 +1341,9 @@ panfrost_create_vertex_elements_state(
 
                 so->hw[i].unknown1 = 0x2a22;
                 so->hw[i].unknown2 = 0x1;
-                so->hw[i].unknown3 = 0x0;
+
+		/* The field itself should probably be shifted over */
+                so->hw[i].unknown3 = elements[i].src_offset << 2;
 	}
 
 	return so;
