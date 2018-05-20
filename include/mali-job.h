@@ -528,6 +528,7 @@ struct mali_texture_descriptor {
 
 #define MALI_GL_LINEAR 0
 #define MALI_GL_NEAREST 1
+#define MALI_GL_MIP_LINEAR (0x18)
 
 /* Used to construct low bits of filter_mode */
 

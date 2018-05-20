@@ -372,7 +372,7 @@ translate_tex_filter(enum pipe_tex_filter f) {
 static unsigned
 translate_mip_filter(enum pipe_tex_mipfilter f)
 {
-	return (f == PIPE_TEX_MIPFILTER_LINEAR) ? 0x18 : 0;
+	return (f == PIPE_TEX_MIPFILTER_LINEAR) ? MALI_GL_MIP_LINEAR : 0;
 }	
 
 static unsigned
