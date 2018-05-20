@@ -504,6 +504,7 @@ panwrap_replay_attribute_meta(int job_no, int count, const struct mali_payload_v
 		panwrap_prop("unknown1 = 0x%" PRIx64, (u64) attr_meta->unknown1);
 		panwrap_prop("unknown2 = 0x%" PRIx64, (u64) attr_meta->unknown2);
 		panwrap_prop("unknown3 = 0x%" PRIx64, (u64) attr_meta->unknown3);
+		panwrap_prop("src_offset = 0x%" PRIx64, (u64) attr_meta->src_offset);
 		panwrap_indent--;
 		panwrap_log("},\n");
 

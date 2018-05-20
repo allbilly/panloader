@@ -931,6 +931,8 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				}
 
 				/* Workaround maybe-errata (?) with non-mipmaps */
+				int s = ctx->sampler_views[t][i]->hw.nr_mipmap_levels;
+
 				if (!rsrc->is_mipmap) {
 					ctx->sampler_views[t][i]->hw.swizzled_bitmaps[1] = rsrc->gpu[0];
 					ctx->sampler_views[t][i]->hw.unknown3A = 1;
@@ -938,6 +940,10 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 				}
 
 				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
+
+				/* Restore */
+				ctx->sampler_views[t][i]->hw.nr_mipmap_levels = s;
+				ctx->sampler_views[t][i]->hw.unknown3A = 0;
 			}
 
 			mali_ptr trampoline = panfrost_upload(&ctx->cmdstream, trampolines, sizeof(uint64_t) * ctx->sampler_view_count[t], false);
@@ -1343,7 +1349,7 @@ panfrost_create_vertex_elements_state(
                 so->hw[i].unknown2 = 0x1;
 
 		/* The field itself should probably be shifted over */
-                so->hw[i].unknown3 = elements[i].src_offset << 2;
+                so->hw[i].src_offset = elements[i].src_offset;
 	}
 
 	return so;

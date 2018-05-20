@@ -330,7 +330,9 @@ enum mali_attr_type {
 };
 
 struct mali_attr_meta {
+	/* Vertex buffer index */
 	u8 index;
+
 	u64 unknown1 :14;
 
 	/* Part of the type specifier, anyway:
@@ -358,7 +360,11 @@ struct mali_attr_meta {
 	/* if `normalized` passed to VertexAttribPointer is clear */
 	unsigned not_normalised : 1;
 
-	u64 unknown3 :34;
+	/* Always observed to be zero at the moment */
+	unsigned unknown3 : 2;
+
+	/* When packing multiple attributes in a buffer, offset addresses by this value */
+	uint32_t src_offset;
 } __attribute__((packed));
 ASSERT_SIZEOF_TYPE(struct mali_attr_meta,
 		   sizeof(u64), sizeof(u64));
