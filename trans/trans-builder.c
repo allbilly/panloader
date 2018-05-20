@@ -2126,8 +2126,8 @@ trans_setup_hardware(struct panfrost_context *ctx)
 {
 	ctx->fd = pandev_open();
 
-	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64*64, true, true, 0, 0, 0);
-	trans_allocate_slab(ctx, &ctx->textures, 8*64*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->cmdstream, 8*64, true, true, 0, 0, 0);
+	trans_allocate_slab(ctx, &ctx->textures, 4*64*64, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->scratchpad, 16, true, true, 0, 0, 0);
 	trans_allocate_slab(ctx, &ctx->varying_mem, 32, false, true, MALI_MEM_COHERENT_LOCAL, 0, 0);
 	trans_allocate_slab(ctx, &ctx->shaders, 4096, true, false, MALI_MEM_PROT_GPU_EX, 1, 0);
