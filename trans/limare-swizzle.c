@@ -74,8 +74,17 @@ swizzle_bpp1_align16(int width, int height, int source_stride, int block_pitch,
 		/* Operate on blocks of 16 pixels to minimise bookkeeping */
 
 		for (; source_start < source_end; block_start_s += 16*16, source_start += 16) {
-			for (int j = 0; j < 16; ++j)
-				block_start_s[space_filler[rem_y][j]] = source_start[j];
+			const uint32_t *src_32 = (const uint32_t *) source_start;
+
+			for (int q = 0; q < 4; ++q) {
+				uint32_t src = src_32[q];
+				int base = q * 4;
+
+				block_start_s[space_filler[rem_y][base + 0]] = (src >> 0) & 0xFF;
+				block_start_s[space_filler[rem_y][base + 1]] = (src >> 8) & 0xFF;
+				block_start_s[space_filler[rem_y][base + 2]] = (src >> 16) & 0xFF;
+				block_start_s[space_filler[rem_y][base + 3]] = (src >> 24) & 0xFF;
+			}
 		}
 	}
 }
@@ -165,10 +174,10 @@ void main() {
 
 	uint8_t *out = malloc(TW*TH*4*2);
 
-	for (int i = 0; i < 360; ++i) {
+	for (int i = 0; i < 60; ++i) {
 		//swizzle_bpp4_align16(TW, TH, TW*4, TW>>4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
-		trans_texture_swizzle(TW, TH, 4, TW*4, (uint32_t *) in, (uint32_t *) out);
+		trans_texture_swizzle(TW, TH, 1, TW, (uint32_t *) in, (uint32_t *) out);
 	}
 
 #if 0
