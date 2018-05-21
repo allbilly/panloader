@@ -60,6 +60,27 @@ trans_generate_space_filler_indices()
 }
 
 static void
+swizzle_bpp1_align16(int width, int height, int source_stride, int block_pitch,
+		   const uint8_t *pixels,
+		   uint8_t *ldest)
+{
+	for (int y = 0; y < height; ++y) {
+		int block_y = y & ~(0x0f);
+		int rem_y = y & 0x0f;
+		uint8_t *block_start_s = ldest + (block_y * block_pitch);
+		const uint8_t *source_start = pixels + (y * source_stride);
+		const uint8_t *source_end = source_start + width;
+
+		/* Operate on blocks of 16 pixels to minimise bookkeeping */
+
+		for (; source_start < source_end; block_start_s += 16*16, source_start += 16) {
+			for (int j = 0; j < 16; ++j)
+				block_start_s[space_filler[rem_y][j]] = source_start[j];
+		}
+	}
+}
+
+static void
 swizzle_bpp4_align16(int width, int height, int source_stride, int block_pitch,
 		   const uint32_t *pixels,
 		   uint32_t *ldest)
@@ -91,6 +112,9 @@ trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_str
 	/* Use fast path if available */
 	if (bytes_per_pixel == 4 /* && (ALIGN(width, 16) == width) */) {
 		swizzle_bpp4_align16(width, height, source_stride >> 2, (block_pitch * 256 >> 4), (const uint32_t *) pixels, (uint32_t *) ldest);
+		return;
+	} else if (bytes_per_pixel == 1 /* && (ALIGN(width, 16) == width) */) {
+		swizzle_bpp1_align16(width, height, source_stride, (block_pitch * 256 >> 4), pixels, (uint8_t *) ldest);
 		return;
 	}
 
