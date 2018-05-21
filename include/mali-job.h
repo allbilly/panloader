@@ -496,7 +496,15 @@ struct mali_texture_format {
 	unsigned unk1 : 4;
 	unsigned component_size : 3;
 	unsigned nr_channels : 2;
-	unsigned format : 3;
+
+	/*
+	 * 3: snorm
+	 * 4: unsigned int
+	 * 5: (unsigned) int / full-float
+	 * 6: signed int / half-float
+	 */
+
+	unsigned typeA : 3;
 
 	unsigned usage : 12;
 } __attribute__((packed));

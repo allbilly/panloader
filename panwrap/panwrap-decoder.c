@@ -814,7 +814,9 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_prop("unk1 = 0x%" PRIx32, f.unk1);
 				panwrap_prop("component_size = 0x%" PRIx32, f.component_size);
 				panwrap_prop("nr_channels = MALI_POSITIVE(%" PRId32 ")", f.nr_channels + 1);
-				panwrap_prop("format = 0x%" PRIx32, f.format);
+
+				panwrap_prop("typeA = %" PRId32, f.typeA);
+
 				panwrap_prop("usage = 0x%" PRIx32, f.usage);
 
 				panwrap_indent--;
