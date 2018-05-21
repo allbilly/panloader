@@ -1600,10 +1600,10 @@ panfrost_create_sampler_view(
 
 		/* TODO: Decode */
 		.format = {
-			.bottom = 0x88,
-			.unk1 = 0x6,
+			.bottom = 0x20,
+			.unk1 = 0xb,
 			.component_size = 0x3,
-			.nr_channels = MALI_POSITIVE(4),
+			.nr_channels = MALI_POSITIVE(1),
 			.typeA = 5,
 
 			.usage1 = 0x0,
@@ -1683,7 +1683,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 	}
 #endif
 	/* TODO: Textures n stuff */
-	int width = 4; /* RGBA XXX */
+	int width = 1; /* RGBA XXX */
 	size_t sz = template->width0;
 	
 	if (template->height0) sz *= template->height0;
@@ -1731,7 +1731,7 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	transfer->level = level;
 	transfer->usage = usage;
 	transfer->box = *box;
-	transfer->stride = resource->width0 * 4 /* XXX: non RGBA */;
+	transfer->stride = resource->width0 * 1 /* XXX: non RGBA */;
 	*out_transfer = transfer;
 
 	struct panfrost_resource *rsrc = (struct panfrost_resource *) resource;
@@ -2023,7 +2023,7 @@ panfrost_destroy(struct pipe_context *pipe)
 static void
 panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc, int level)
 {
-	int bpp = 4; /* XXX: Not just RGBA32 */
+	int bpp = 1; /* XXX: Not just RGBA32 */
 	int width = rsrc->base.width0 >> level;
 	int height = rsrc->base.height0 >> level;
 	int stride = width * bpp; /* TODO: Alignment? */
