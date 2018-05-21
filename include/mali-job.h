@@ -489,6 +489,16 @@ enum mali_wrap_mode {
 /* Cubemap bloats everything up */
 #define MAX_FACES (6)
 
+/* Corresponds to the type passed to glTexImage2D and so forth */
+
+struct mali_texture_format {
+	unsigned format : 20;
+	unsigned usage : 12;
+} __attribute__((packed));
+
+ASSERT_SIZEOF_TYPE(struct mali_texture_format,
+		   sizeof(u32), sizeof(u32));
+
 struct mali_texture_descriptor {
 	uint16_t width;
 	uint16_t height;
@@ -496,7 +506,7 @@ struct mali_texture_descriptor {
 
 	uint16_t unknown1;
 
-	uint32_t format1;
+	struct mali_texture_format format; 
 
 	uint16_t unknown3;
 

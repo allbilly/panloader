@@ -1599,7 +1599,7 @@ panfrost_create_sampler_view(
 		.depth = MALI_POSITIVE(texture->depth0),
 
 		/* TODO: Decode */
-		.format1 = 0x118bb688,
+		//.format1 = 0x118bb688,
 
 		.swizzle_r = trans_translate_texture_swizzle(template->swizzle_r),
 		.swizzle_g = trans_translate_texture_swizzle(template->swizzle_g),

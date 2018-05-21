@@ -804,8 +804,17 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 				panwrap_prop("unknown3A = %" PRId8, t->unknown3A);
 				panwrap_prop("nr_mipmap_levels = %" PRId8, t->nr_mipmap_levels);
 				
-				/* TODO: I don't understand how this works at all yet */
-				panwrap_prop("format1 = 0x%" PRIx32, t->format1);
+				/* TODO: Should format printing be refactored */
+				struct mali_texture_format f = t->format;
+
+				panwrap_log(".format = {\n");
+				panwrap_indent++;
+				
+				panwrap_prop("format = 0x%" PRIx32, f.format);
+				panwrap_prop("usage = 0x%" PRIx32, f.usage);
+
+				panwrap_indent--;
+				panwrap_log("},\n");
 
 				panwrap_prop("swizzle_r = %s", panwrap_channel_name(t->swizzle_r));
 				panwrap_prop("swizzle_g = %s", panwrap_channel_name(t->swizzle_g));
