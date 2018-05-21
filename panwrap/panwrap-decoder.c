@@ -817,7 +817,9 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 
 				panwrap_prop("typeA = %" PRId32, f.typeA);
 
-				panwrap_prop("usage = 0x%" PRIx32, f.usage);
+				panwrap_prop("usage1 = 0x%" PRIx32, f.usage1);
+				panwrap_prop("is_not_cubemap = %" PRId32, f.is_not_cubemap);
+				panwrap_prop("usage2 = 0x%" PRIx32, f.usage2);
 
 				panwrap_indent--;
 				panwrap_log("},\n");

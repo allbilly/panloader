@@ -515,7 +515,9 @@ struct mali_texture_format {
 
 	unsigned typeA : 3;
 
-	unsigned usage : 12;
+	unsigned usage1 : 3;
+	unsigned is_not_cubemap : 1;
+	unsigned usage2 : 8;
 } __attribute__((packed));
 
 ASSERT_SIZEOF_TYPE(struct mali_texture_format,
