@@ -496,6 +496,8 @@ struct mali_texture_format {
 	unsigned unk1 : 4;
 
 	/*
+	 * 0: ushort_5_6_5
+	 * 2: ushort_4_4_4_4
 	 * 3: u8
 	 * 4: u16
 	 * 5: u32
@@ -507,6 +509,7 @@ struct mali_texture_format {
 	unsigned nr_channels : 2;
 
 	/*
+	 * 2: ushort_5_5_5_1, ushort_5_6_5
 	 * 3: snorm
 	 * 4: unsigned int
 	 * 5: (unsigned) int / full-float
