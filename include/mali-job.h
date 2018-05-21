@@ -494,7 +494,16 @@ enum mali_wrap_mode {
 struct mali_texture_format {
 	unsigned bottom : 8;
 	unsigned unk1 : 4;
+
+	/*
+	 * 3: u8
+	 * 4: u16
+	 * 5: u32
+	 * 7: float
+	 */
+
 	unsigned component_size : 3;
+
 	unsigned nr_channels : 2;
 
 	/*
