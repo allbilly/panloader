@@ -492,7 +492,12 @@ enum mali_wrap_mode {
 /* Corresponds to the type passed to glTexImage2D and so forth */
 
 struct mali_texture_format {
-	unsigned format : 20;
+	unsigned bottom : 8;
+	unsigned unk1 : 4;
+	unsigned component_size : 3;
+	unsigned nr_channels : 2;
+	unsigned format : 3;
+
 	unsigned usage : 12;
 } __attribute__((packed));
 
