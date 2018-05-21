@@ -514,6 +514,7 @@ struct mali_texture_format {
 	 * 4: unsigned int
 	 * 5: (unsigned) int / full-float
 	 * 6: signed int / half-float
+	 * 7: maybe also snorm related
 	 */
 
 	unsigned typeA : 3;
