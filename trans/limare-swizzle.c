@@ -169,7 +169,7 @@ trans_swizzled_size(int width, int height, int bytes_per_pixel)
 	return sz;
 }
 
-#if 1
+#if 0
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
