@@ -872,41 +872,48 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(v->sampler_descriptor);
 
 		if (smem) {
-			struct mali_sampler_descriptor *PANWRAP_PTR_VAR(s, smem, v->sampler_descriptor);
+			struct mali_sampler_descriptor *s;
 
-			panwrap_log("struct mali_sampler_descriptor sampler_descriptor_%d = {\n", job_no);
-			panwrap_indent++;
+			mali_ptr p = v->sampler_descriptor;
+			int i = 0;
+			
+			for (int i = 0; i < 2; ++i) {
+				s = panwrap_fetch_gpu_mem(smem, p + sizeof(*s)*i, sizeof(*s)); 
 
-			/* Only the lower two bits are understood right now; the rest we display as hex */
-			panwrap_log(".filter_mode = MALI_GL_TEX_MIN(%s) | MALI_GL_TEX_MAG(%s) | 0x%" PRIx32",\n",
-				       	MALI_FILTER_NAME(s->filter_mode & MALI_GL_TEX_MIN_MASK),
-				       	MALI_FILTER_NAME(s->filter_mode & MALI_GL_TEX_MAG_MASK),
-					s->filter_mode & ~3);
+				panwrap_log("struct mali_sampler_descriptor sampler_descriptor_%d_%d = {\n", job_no, i);
+				panwrap_indent++;
 
-			panwrap_prop("min_lod = FIXED_16(%f)", DECODE_FIXED_16(s->min_lod));
-			panwrap_prop("max_lod = FIXED_16(%f)", DECODE_FIXED_16(s->max_lod));
+				/* Only the lower two bits are understood right now; the rest we display as hex */
+				panwrap_log(".filter_mode = MALI_GL_TEX_MIN(%s) | MALI_GL_TEX_MAG(%s) | 0x%" PRIx32",\n",
+						MALI_FILTER_NAME(s->filter_mode & MALI_GL_TEX_MIN_MASK),
+						MALI_FILTER_NAME(s->filter_mode & MALI_GL_TEX_MAG_MASK),
+						s->filter_mode & ~3);
 
-			panwrap_prop("wrap_s = %s", panwrap_wrap_mode_name(s->wrap_s));
-			panwrap_prop("wrap_t = %s", panwrap_wrap_mode_name(s->wrap_t));
-			panwrap_prop("wrap_r = %s", panwrap_wrap_mode_name(s->wrap_r));
+				panwrap_prop("min_lod = FIXED_16(%f)", DECODE_FIXED_16(s->min_lod));
+				panwrap_prop("max_lod = FIXED_16(%f)", DECODE_FIXED_16(s->max_lod));
 
-			panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
+				panwrap_prop("wrap_s = %s", panwrap_wrap_mode_name(s->wrap_s));
+				panwrap_prop("wrap_t = %s", panwrap_wrap_mode_name(s->wrap_t));
+				panwrap_prop("wrap_r = %s", panwrap_wrap_mode_name(s->wrap_r));
 
-			if (s->zero || s->zero2) {
-				panwrap_msg("Zero tripped\n");
-				panwrap_prop("zero = 0x%X, 0x%X\n", s->zero, s->zero2);
+				panwrap_prop("compare_func = %s", panwrap_alt_func_name(s->compare_func));
+
+				if (s->zero || s->zero2) {
+					panwrap_msg("Zero tripped\n");
+					panwrap_prop("zero = 0x%X, 0x%X\n", s->zero, s->zero2);
+				}
+
+				panwrap_prop("unknown2 = %d", s->unknown2);
+
+				panwrap_prop("border_color = { %f, %f, %f, %f }",
+						s->border_color[0],
+						s->border_color[1],
+						s->border_color[2],
+						s->border_color[3]);
+
+				panwrap_indent--;
+				panwrap_log("};\n");
 			}
-
-			panwrap_prop("unknown2 = %d", s->unknown2);
-
-			panwrap_prop("border_color = { %f, %f, %f, %f }",
-					s->border_color[0],
-					s->border_color[1],
-					s->border_color[2],
-					s->border_color[3]);
-
-			panwrap_indent--;
-			panwrap_log("};\n");
 
 			//TOUCH(smem, v->sampler_descriptor, *s, "sampler_descriptor", job_no, false);
 		}
