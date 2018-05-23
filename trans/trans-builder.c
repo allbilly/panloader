@@ -1574,6 +1574,8 @@ panfrost_create_sampler_view(
 	pipe_reference(NULL, &texture->reference);
 #endif
 
+	struct panfrost_resource *prsrc = (struct panfrost_resource *) texture;
+
 	so->base = *template;
 	so->base.texture = texture;
 	so->base.reference.count = 1;
@@ -1586,6 +1588,9 @@ panfrost_create_sampler_view(
 	/* TODO: Other types of textures */
 	assert(template->target == PIPE_TEXTURE_2D);
 
+	/* Make sure it's something with which we're familiar */
+	assert(prsrc->bytes_per_pixel >= 1 && prsrc->bytes_per_pixel <= 4);
+
 	struct mali_texture_descriptor texture_descriptor = {
 		.width = MALI_POSITIVE(texture->width0),
 		.height = MALI_POSITIVE(texture->height0),
@@ -1596,7 +1601,7 @@ panfrost_create_sampler_view(
 			.bottom = 0x20,
 			.unk1 = 0xb,
 			.component_size = 0x3,
-			.nr_channels = MALI_POSITIVE(1),
+			.nr_channels = MALI_POSITIVE(prsrc->bytes_per_pixel),
 			.typeA = 5,
 
 			.usage1 = 0x0,
@@ -1673,7 +1678,7 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 		so->dt = winsys->displaytarget_create(winsys, template->bind, template->format, template->width0, template->height0, 64, map_front_private, &stride);
 	}
 #endif
-	so->bytes_per_pixel = 1;
+	so->bytes_per_pixel = 4;
 
 	size_t sz = so->bytes_per_pixel * template->width0;
 	
