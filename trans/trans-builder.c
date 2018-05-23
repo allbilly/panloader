@@ -935,7 +935,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 					ctx->sampler_views[t][i]->hw.nr_mipmap_levels = 0;
 				}
 
-				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][0]->hw, sizeof(struct mali_texture_descriptor), false);
+				trampolines[i] = panfrost_upload(&ctx->cmdstream, &ctx->sampler_views[t][i]->hw, sizeof(struct mali_texture_descriptor), false);
 
 				/* Restore */
 				ctx->sampler_views[t][i]->hw.nr_mipmap_levels = s;
