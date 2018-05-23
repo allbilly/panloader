@@ -781,9 +781,18 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 		if (mmem) {
 			mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline);
 
-			char *a = pointer_as_memory_reference(*u);
-			panwrap_log("uint64_t texture_trampoline_%d = %s;", job_no, a);
-			free(a);
+			panwrap_log("uint64_t texture_trampoline_%d[] = {\n", job_no);
+			panwrap_indent++;
+
+			for (int tex = 0; tex < 2; ++tex) {
+				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
+				char *a = pointer_as_memory_reference(*u);
+				panwrap_log("%s,\n", a);
+				free(a);
+			}
+
+			panwrap_indent--;
+			panwrap_log("};\n");
 
 			//TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
