@@ -886,16 +886,16 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 	}
 
 	if (ctx->dirty & PAN_DIRTY_SAMPLERS) {
-		mali_ptr samplers_base = 0;
-
 		/* Upload samplers back to back, no padding */
 
 		for (int t = 0; t <= PIPE_SHADER_FRAGMENT; ++t) {
+			mali_ptr samplers_base = 0;
+
 			for (int i = 0; i < ctx->sampler_count[t]; ++i) {
-				mali_ptr ptr = panfrost_upload(&ctx->cmdstream, &ctx->samplers[t][i]->hw, sizeof(struct mali_sampler_descriptor), true);
-				
-				if (!samplers_base)
-					samplers_base = ptr;
+				if (i)
+					panfrost_upload_sequential(&ctx->cmdstream, &ctx->samplers[t][i]->hw, sizeof(struct mali_sampler_descriptor));
+				else
+					samplers_base = panfrost_upload(&ctx->cmdstream, &ctx->samplers[t][i]->hw, sizeof(struct mali_sampler_descriptor), true);
 			}
 
 			if (t == PIPE_SHADER_FRAGMENT)
