@@ -157,7 +157,7 @@ int main(int argc, const char **argv)
 	gallium->set_sampler_views(gallium,
 			PIPE_SHADER_FRAGMENT,
 			0, 2,
-			texs);
+			(struct pipe_sampler_view **) texs);
 
     for (int i = 0; i < 300; ++i) {
 	const struct pipe_rasterizer_state stat = {

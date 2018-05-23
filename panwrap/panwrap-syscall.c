@@ -973,7 +973,7 @@ int ioctl(int fd, int _request, ...)
 	if (ioc_size) {
 		va_list args;
 
-		va_start(args, request);
+		va_start(args, _request);
 		ptr = va_arg(args, void *);
 		va_end(args);
 	} else {

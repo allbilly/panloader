@@ -47,7 +47,7 @@ pandev_allocate_offset(int *stack, size_t sz)
 }
 
 inline mali_ptr
-pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_map, void *data, size_t sz, bool no_pad)
+pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_map, const void *data, size_t sz, bool no_pad)
 {
 	int offset;
 
@@ -84,7 +84,7 @@ pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_
 /* Upload immediately after the last allocation */
 
 mali_ptr
-pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
+pandev_upload_sequential(mali_ptr base, void *base_map, const void *data, size_t sz) {
 	return pandev_upload(last_offset, NULL, base, base_map, data, sz, /* false */ true);
 }
 
@@ -97,7 +97,7 @@ panfrost_upload(struct panfrost_memory *mem, const void *data, size_t sz, bool n
 }
 
 mali_ptr
-panfrost_upload_sequential(struct panfrost_memory *mem, void *data, size_t sz)
+panfrost_upload_sequential(struct panfrost_memory *mem, const void *data, size_t sz)
 {
 	return pandev_upload_sequential(mem->gpu, mem->cpu, data, sz);
 }

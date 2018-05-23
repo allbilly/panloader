@@ -304,8 +304,8 @@ panwrap_replay_sfbd(uint64_t gpu_va, int job_no)
 	panwrap_indent--;
 	panwrap_log("};\n");
 
-	panwrap_prop("zero0 = 0x%" PRIx32, s->zero0);
-	panwrap_prop("zero1 = 0x%" PRIx32, s->zero1);
+	panwrap_prop("zero0 = 0x%" PRIx64, s->zero0);
+	panwrap_prop("zero1 = 0x%" PRIx64, s->zero1);
 	panwrap_prop("zero2 = 0x%" PRIx32, s->zero2);
 	panwrap_prop("zero4 = 0x%" PRIx32, s->zero4);
 
@@ -348,9 +348,6 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 	for (int i = 0; i < count; ++i) {
 		mali_ptr raw_elements = attr[i].elements & ~3;
 
-		size_t vertex_count;
-		size_t component_count;
-
 		/* gl_VertexID and gl_InstanceID do not have elements to
 		 * decode; we would crash if we tried */
 
@@ -360,17 +357,18 @@ void panwrap_replay_attributes(const struct panwrap_mapped_memory *mem,
 
 			panwrap_msg("i: %d\n", i);
 			panwrap_msg("attr: %llx\n", raw_elements);
-			struct panwrap_mapped_memory *l_mem = panwrap_find_mapped_gpu_mem_containing(raw_elements);
-			float *buffer = panwrap_fetch_gpu_mem(l_mem, raw_elements, attr[i].size);
-
-			vertex_count = attr[i].size / attr[i].stride;
-			component_count = attr[i].stride / sizeof(float);
 
 			panwrap_log("float %s_%d[] = {\n", base, i);
 
 #define MIN(a, b) ((a > b) ? b : a)
 
 #if 0
+			struct panwrap_mapped_memory *l_mem = panwrap_find_mapped_gpu_mem_containing(raw_elements);
+
+			size_t vertex_count = attr[i].size / attr[i].stride;
+			size_t component_count = attr[i].stride / sizeof(float);
+
+			float *buffer = panwrap_fetch_gpu_mem(l_mem, raw_elements, attr[i].size);
 			panwrap_indent++;
 			for (int row = 0; row < MIN(vertex_count, 16); row++) {
 				panwrap_log_empty();

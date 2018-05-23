@@ -1217,7 +1217,7 @@ panfrost_draw_vbo(
 			ibuf = info->index.user;
 		} else {
 			struct panfrost_resource *rsrc = (struct panfrost_resource *) (info->index.resource);
-			ibuf = rsrc->cpu[0];
+			ibuf = (const uint32_t *) rsrc->cpu[0];
 		}
 
 		ctx->payload_tiler.indices = panfrost_upload(&ctx->cmdstream, ibuf, info->count * info->index_size, true);
