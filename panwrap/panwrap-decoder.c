@@ -797,82 +797,85 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			//TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
-			struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
+			for (int tex = 0; tex < 2; ++tex) {
+				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
+				struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
 
-			if (tmem) {
-				struct mali_texture_descriptor *PANWRAP_PTR_VAR(t, tmem, *u);
+				if (tmem) {
+					struct mali_texture_descriptor *PANWRAP_PTR_VAR(t, tmem, *u);
 
-				panwrap_log("struct mali_texture_descriptor texture_descriptor_%d = {\n", job_no);
-				panwrap_indent++;
+					panwrap_log("struct mali_texture_descriptor texture_descriptor_%d_%d = {\n", job_no, tex);
+					panwrap_indent++;
 
-				panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", t->width + 1);
-				panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", t->height + 1);
-				panwrap_prop("depth = MALI_POSITIVE(%" PRId16 ")", t->depth + 1);
+					panwrap_prop("width = MALI_POSITIVE(%" PRId16 ")", t->width + 1);
+					panwrap_prop("height = MALI_POSITIVE(%" PRId16 ")", t->height + 1);
+					panwrap_prop("depth = MALI_POSITIVE(%" PRId16 ")", t->depth + 1);
 
-				panwrap_prop("unknown3 = %" PRId16, t->unknown3);
-				panwrap_prop("unknown3A = %" PRId8, t->unknown3A);
-				panwrap_prop("nr_mipmap_levels = %" PRId8, t->nr_mipmap_levels);
-				
-				/* TODO: Should format printing be refactored */
-				struct mali_texture_format f = t->format;
+					panwrap_prop("unknown3 = %" PRId16, t->unknown3);
+					panwrap_prop("unknown3A = %" PRId8, t->unknown3A);
+					panwrap_prop("nr_mipmap_levels = %" PRId8, t->nr_mipmap_levels);
+					
+					/* TODO: Should format printing be refactored */
+					struct mali_texture_format f = t->format;
 
-				panwrap_log(".format = {\n");
-				panwrap_indent++;
-				
-				panwrap_prop("bottom = 0x%" PRIx32, f.bottom);
-				panwrap_prop("unk1 = 0x%" PRIx32, f.unk1);
-				panwrap_prop("component_size = 0x%" PRIx32, f.component_size);
-				panwrap_prop("nr_channels = MALI_POSITIVE(%" PRId32 ")", f.nr_channels + 1);
+					panwrap_log(".format = {\n");
+					panwrap_indent++;
+					
+					panwrap_prop("bottom = 0x%" PRIx32, f.bottom);
+					panwrap_prop("unk1 = 0x%" PRIx32, f.unk1);
+					panwrap_prop("component_size = 0x%" PRIx32, f.component_size);
+					panwrap_prop("nr_channels = MALI_POSITIVE(%" PRId32 ")", f.nr_channels + 1);
 
-				panwrap_prop("typeA = %" PRId32, f.typeA);
+					panwrap_prop("typeA = %" PRId32, f.typeA);
 
-				panwrap_prop("usage1 = 0x%" PRIx32, f.usage1);
-				panwrap_prop("is_not_cubemap = %" PRId32, f.is_not_cubemap);
-				panwrap_prop("usage2 = 0x%" PRIx32, f.usage2);
+					panwrap_prop("usage1 = 0x%" PRIx32, f.usage1);
+					panwrap_prop("is_not_cubemap = %" PRId32, f.is_not_cubemap);
+					panwrap_prop("usage2 = 0x%" PRIx32, f.usage2);
 
-				panwrap_indent--;
-				panwrap_log("},\n");
+					panwrap_indent--;
+					panwrap_log("},\n");
 
-				panwrap_prop("swizzle_r = %s", panwrap_channel_name(t->swizzle_r));
-				panwrap_prop("swizzle_g = %s", panwrap_channel_name(t->swizzle_g));
-				panwrap_prop("swizzle_b = %s", panwrap_channel_name(t->swizzle_b));
-				panwrap_prop("swizzle_a = %s", panwrap_channel_name(t->swizzle_a));
+					panwrap_prop("swizzle_r = %s", panwrap_channel_name(t->swizzle_r));
+					panwrap_prop("swizzle_g = %s", panwrap_channel_name(t->swizzle_g));
+					panwrap_prop("swizzle_b = %s", panwrap_channel_name(t->swizzle_b));
+					panwrap_prop("swizzle_a = %s", panwrap_channel_name(t->swizzle_a));
 
-				if (t->swizzle_zero) {
-					/* Shouldn't happen */
-					panwrap_msg("Swizzle zero tripped but replay will be fine anyway");
-					panwrap_prop("swizzle_zero = %d", t->swizzle_zero);
+					if (t->swizzle_zero) {
+						/* Shouldn't happen */
+						panwrap_msg("Swizzle zero tripped but replay will be fine anyway");
+						panwrap_prop("swizzle_zero = %d", t->swizzle_zero);
+					}
+
+					panwrap_prop("unknown3 = 0x%" PRIx32, t->unknown3);
+
+					panwrap_prop("unknown5 = 0x%" PRIx32, t->unknown5);
+					panwrap_prop("unknown6 = 0x%" PRIx32, t->unknown6);
+					panwrap_prop("unknown7 = 0x%" PRIx32, t->unknown7);
+
+					panwrap_log(".swizzled_bitmaps = {\n");
+					panwrap_indent++;
+
+					int bitmap_count = 1 + t->nr_mipmap_levels + t->unknown3A;
+					int max_count = sizeof(t->swizzled_bitmaps)/sizeof(t->swizzled_bitmaps[0]);
+
+					if (bitmap_count > max_count) {
+						panwrap_msg("XXX: bitmap count tripped");
+						bitmap_count = max_count;
+					}
+
+					for (int i = 0; i < bitmap_count; ++i) {
+						char *a = pointer_as_memory_reference(t->swizzled_bitmaps[i]);
+						panwrap_log("%s, \n", a);
+						free(a);
+					}
+					panwrap_indent--;
+					panwrap_log("},\n");
+
+					panwrap_indent--;
+					panwrap_log("};\n");
+
+					//TOUCH(tmem, *u, *t, "texture_descriptor", job_no, false);
 				}
-
-				panwrap_prop("unknown3 = 0x%" PRIx32, t->unknown3);
-
-				panwrap_prop("unknown5 = 0x%" PRIx32, t->unknown5);
-				panwrap_prop("unknown6 = 0x%" PRIx32, t->unknown6);
-				panwrap_prop("unknown7 = 0x%" PRIx32, t->unknown7);
-
-				panwrap_log(".swizzled_bitmaps = {\n");
-				panwrap_indent++;
-
-				int bitmap_count = 1 + t->nr_mipmap_levels + t->unknown3A;
-				int max_count = sizeof(t->swizzled_bitmaps)/sizeof(t->swizzled_bitmaps[0]);
-
-				if (bitmap_count > max_count) {
-					panwrap_msg("XXX: bitmap count tripped");
-					bitmap_count = max_count;
-				}
-
-				for (int i = 0; i < bitmap_count; ++i) {
-					char *a = pointer_as_memory_reference(t->swizzled_bitmaps[i]);
-					panwrap_log("%s, \n", a);
-					free(a);
-				}
-				panwrap_indent--;
-				panwrap_log("},\n");
-
-				panwrap_indent--;
-				panwrap_log("};\n");
-
-				//TOUCH(tmem, *u, *t, "texture_descriptor", job_no, false);
 			}
 		}
 	}
@@ -884,7 +887,6 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			struct mali_sampler_descriptor *s;
 
 			mali_ptr p = v->sampler_descriptor;
-			int i = 0;
 			
 			for (int i = 0; i < 2; ++i) {
 				s = panwrap_fetch_gpu_mem(smem, p + sizeof(*s)*i, sizeof(*s)); 
