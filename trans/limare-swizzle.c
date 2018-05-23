@@ -74,29 +74,51 @@ swizzle_bpp1_align16(int width, int height, int source_stride, int block_pitch,
 		   uint8_t *ldest)
 {
 	for (int y = 0; y < height; ++y) {
-		int block_y = y & ~(0x0f);
-		int rem_y = y & 0x0f;
-		uint8_t *block_start_s = ldest + (block_y * block_pitch);
-		const uint8_t *source_start = pixels + (y * source_stride);
-		const uint8_t *source_end = source_start + width;
+		{
+			int block_y = y & ~(0x0f);
+			int rem_y = y & 0x0f;
+			uint8_t *block_start_s = ldest + (block_y * block_pitch);
+			const uint8_t *source_start = pixels + (y * source_stride);
+			const uint8_t *source_end = source_start + width;
 
-		/* Operate on blocks of 16 pixels to minimise bookkeeping */
+			/* Operate on blocks of 16 pixels to minimise bookkeeping */
 
-		for (; source_start < source_end; block_start_s += 16*16, source_start += 16) {
-			const uint32_t *src_32 = (const uint32_t *) source_start;
+			for (; source_start < source_end; block_start_s += 16*16, source_start += 16) {
+				const uint32_t *src_32 = (const uint32_t *) source_start;
 
-			for (int q = 0; q < 4; ++q) {
-				uint32_t src = src_32[q];
-				uint32_t spaced = space_filler_packed4[rem_y][q];
-				uint16_t *bs = (uint16_t *) block_start_s;
+				for (int q = 0; q < 4; ++q) {
+					uint32_t src = src_32[q];
+					uint32_t spaced = space_filler_packed4[rem_y][q];
+					uint16_t *bs = (uint16_t *) block_start_s;
 
-				if (!(y & 1)) {
 					int spacedA = (spaced >> 0) & 0xFF;
 					int spacedB = (spaced >> 16) & 0xFF;
 
 					bs[spacedA >> 1] = (src >> 0) & 0xFFFF;
 					bs[spacedB >> 1] = (src >> 16) & 0xFFFF;
-				} else {
+				}
+			}
+		}
+
+		++y;
+
+		{
+			int block_y = y & ~(0x0f);
+			int rem_y = y & 0x0f;
+			uint8_t *block_start_s = ldest + (block_y * block_pitch);
+			const uint8_t *source_start = pixels + (y * source_stride);
+			const uint8_t *source_end = source_start + width;
+
+			/* Operate on blocks of 16 pixels to minimise bookkeeping */
+
+			for (; source_start < source_end; block_start_s += 16*16, source_start += 16) {
+				const uint32_t *src_32 = (const uint32_t *) source_start;
+
+				for (int q = 0; q < 4; ++q) {
+					uint32_t src = src_32[q];
+					uint32_t spaced = space_filler_packed4[rem_y][q];
+					uint16_t *bs = (uint16_t *) block_start_s;
+
 					block_start_s[(spaced >> 0) & 0xFF] = (src >> 0) & 0xFF;
 					block_start_s[(spaced >> 8) & 0xFF] = (src >> 8) & 0xFF;
 
@@ -105,6 +127,7 @@ swizzle_bpp1_align16(int width, int height, int source_stride, int block_pitch,
 				}
 			}
 		}
+
 	}
 }
 
