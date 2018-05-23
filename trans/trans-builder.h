@@ -211,6 +211,9 @@ struct panfrost_resource {
 	/* Is something other than level 0 ever written? */
 	bool is_mipmap;
 
+	/* Only valid for textures */
+	int bytes_per_pixel;
+
 	struct sw_displaytarget *dt;
 };
 
