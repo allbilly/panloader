@@ -131,7 +131,7 @@ trans_texture_swizzle(int width, int height, int bytes_per_pixel, int source_str
 	if (bytes_per_pixel == 4 /* && (ALIGN(width, 16) == width) */) {
 		swizzle_bpp4_align16(width, height, source_stride >> 2, (block_pitch * 256 >> 4), (const uint32_t *) pixels, (uint32_t *) ldest);
 		return;
-	} else if (bytes_per_pixel == 1 /* && (ALIGN(width, 16) == width) */) {
+	} else if (bytes_per_pixel == 1 && 0 /* && (ALIGN(width, 16) == width) */) {
 		swizzle_bpp1_align16(width, height, source_stride, (block_pitch * 256 >> 4), pixels, (uint8_t *) ldest);
 		return;
 	}
@@ -169,7 +169,7 @@ trans_swizzled_size(int width, int height, int bytes_per_pixel)
 	return sz;
 }
 
-#if 0
+#if 1
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
@@ -186,14 +186,15 @@ void main() {
 	for (int i = 0; i < 60; ++i) {
 		//swizzle_bpp4_align16(TW, TH, TW*4, TW>>4, (uint32_t *) in, (uint32_t *) out);
 		//trans_texture_swizzle_bpp4(TW, TH, TW*4, (uint32_t *) in, (uint32_t *) out);
-		trans_texture_swizzle(TW, TH, 1, TW, (uint32_t *) in, (uint32_t *) out);
+		//trans_texture_swizzle(TW, TH, 1, TW, (uint32_t *) in, (uint32_t *) out);
+
+		int block_pitch = ALIGN(TW, 16) >> 4; 
+		swizzle_bpp1_align16(TW, TH, TW, (block_pitch * 256 >> 4), in, (uint8_t *) out);
 	}
 
-#if 0
 	uint8_t *reference = malloc(TW*TH*4*2);
-	trans_texture_swizzle(TW, TH, 4, TW*4, (uint8_t *) in, (uint8_t *) reference);
+	trans_texture_swizzle(TW, TH, 1, TW, (uint8_t *) in, (uint8_t *) reference);
 
 	if(memcmp(reference, out, TW*TH*4)) printf("XXX\n");
-#endif
 }
 #endif
