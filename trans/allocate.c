@@ -85,7 +85,7 @@ pandev_upload(int cheating_offset, int *stack_bottom, mali_ptr base, void *base_
 
 mali_ptr
 pandev_upload_sequential(mali_ptr base, void *base_map, void *data, size_t sz) {
-	return pandev_upload(last_offset, NULL, base, base_map, data, sz, false);
+	return pandev_upload(last_offset, NULL, base, base_map, data, sz, /* false */ true);
 }
 
 /* Simplified APIs for the real driver, rather than replays */

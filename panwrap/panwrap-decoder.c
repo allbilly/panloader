@@ -784,7 +784,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			panwrap_log("uint64_t texture_trampoline_%d[] = {\n", job_no);
 			panwrap_indent++;
 
-			for (int tex = 0; tex < 2; ++tex) {
+			for (int tex = 0; tex < 3; ++tex) {
 				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
 				char *a = pointer_as_memory_reference(*u);
 				panwrap_log("%s,\n", a);
@@ -797,7 +797,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 			//TOUCH(mmem, v->texture_trampoline, *u, "texture_trampoline", job_no, true);
 
 			/* Now, finally, descend down into the texture descriptor */
-			for (int tex = 0; tex < 2; ++tex) {
+			for (int tex = 0; tex < 3; ++tex) {
 				mali_ptr *PANWRAP_PTR_VAR(u, mmem, v->texture_trampoline + tex*sizeof(mali_ptr));
 				struct panwrap_mapped_memory *tmem = panwrap_find_mapped_gpu_mem_containing(*u);
 
@@ -888,7 +888,7 @@ panwrap_replay_vertex_or_tiler_job_mdg(const struct mali_job_descriptor_header *
 
 			mali_ptr p = v->sampler_descriptor;
 			
-			for (int i = 0; i < 2; ++i) {
+			for (int i = 0; i < 3; ++i) {
 				s = panwrap_fetch_gpu_mem(smem, p + sizeof(*s)*i, sizeof(*s)); 
 
 				panwrap_log("struct mali_sampler_descriptor sampler_descriptor_%d_%d = {\n", job_no, i);
