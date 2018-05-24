@@ -792,6 +792,9 @@ trans_fragment_job(struct panfrost_context *ctx)
 static void
 trans_emit_for_draw(struct panfrost_context *ctx)
 {
+	/* XXX: What's the actual condition for this? */
+        ctx->dirty |= PAN_DIRTY_VARYINGS;
+
 	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
