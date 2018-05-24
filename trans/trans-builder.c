@@ -1423,7 +1423,6 @@ panfrost_bind_sampler_states(
 		unsigned start_slot, unsigned num_sampler,
 		void **sampler)
 {
-	/* TODO: Investigate textures in other shader types */
 	assert(start_slot == 0);
 
 	struct panfrost_context *ctx = panfrost_context(pctx);
@@ -1738,11 +1737,16 @@ panfrost_transfer_map(struct pipe_context *pctx,
 	/* If non-zero level, it's a mipmapped resource and needs to be treated as such */
 	rsrc->is_mipmap |= transfer->level;
 
-	/* Direct mapping are not possible with tiled textures. TODO: Allow
-	 * direct access of linear resources */
+	/* Direct mapping are not possible with tiled textures. */
 
-	if (transfer->usage & PIPE_TRANSFER_MAP_DIRECTLY)
-		return NULL;
+	if (transfer->usage & PIPE_TRANSFER_MAP_DIRECTLY) {
+		switch (resource->target) {
+			case PIPE_TEXTURE_2D:
+				return NULL;
+			default:
+				break;
+		}
+	}
 
 	return rsrc->cpu[level] + transfer->box.x + transfer->box.y * transfer->stride;
 }
