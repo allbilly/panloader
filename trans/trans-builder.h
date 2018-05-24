@@ -214,6 +214,9 @@ struct panfrost_resource {
 	/* Valid for textures; 1 otherwise */
 	int bytes_per_pixel;
 
+	/* bytes_per_pixel*width + padding */
+	int stride;
+
 	struct sw_displaytarget *dt;
 };
 
