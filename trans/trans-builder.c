@@ -60,15 +60,9 @@ trans_upload_varyings_descriptor(struct panfrost_context *ctx)
 static void
 trans_set_framebuffer_msaa(struct panfrost_context *ctx, bool enabled)
 {
-	if (enabled) {
-		ctx->fragment_shader_core.unknown2_3 |= MALI_HAS_MSAA;
-		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_MSAA;
-		ctx->fragment_fbd.format |= MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B;
-	} else {
-		ctx->fragment_shader_core.unknown2_3 &= ~MALI_HAS_MSAA;
-		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_MSAA;
-		ctx->fragment_fbd.format &= ~(MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B);
-	}
+	SET_BIT(ctx->fragment_shader_core.unknown2_3, MALI_HAS_MSAA, enabled);
+	SET_BIT(ctx->fragment_shader_core.unknown2_4, MALI_NO_MSAA, !enabled);
+	SET_BIT(ctx->fragment_fbd.format, MALI_FRAMEBUFFER_MSAA_A | MALI_FRAMEBUFFER_MSAA_B, enabled);
 }
 
 /* Framebuffer descriptor */
@@ -213,8 +207,6 @@ panfrost_clear(
 
 	fbd->clear_flags = clear_flags;
 }
-
-
 
 /* Reset per-frame context, called on context initialisation as well as after
  * flushing a frame */
@@ -716,7 +708,7 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 
 	/* XXX: What is this? */
 	if (is_tiler)
-		job.unknown_flags = 1;
+		job.unknown_flags = ctx->draw_count ? 64 : 1;
 
 	/* Only tiler jobs have dependencies which are known at this point */
 
@@ -729,8 +721,7 @@ trans_vertex_tiler_job(struct panfrost_context *ctx, bool is_tiler)
 
 		if (ctx->draw_count)
 			job.job_dependency_index_2 = draw_job_index - 1;
-	} 
-
+	}
 	struct mali_payload_vertex_tiler *payload = is_tiler ? &ctx->payload_tiler : &ctx->payload_vertex;
 
 	mali_ptr job_p = panfrost_upload(&ctx->cmdstream, &job, sizeof(job) - 4, true);
@@ -1825,12 +1816,7 @@ panfrost_bind_blend_state(struct pipe_context *pipe,
 	assert(!blend->alpha_to_coverage);
 	assert(!blend->alpha_to_one);
 
-	/* Dither flag is opposite of Gallium's */
-
-	if (blend->dither)
-		ctx->fragment_shader_core.unknown2_4 &= ~MALI_NO_DITHER;
-	else
-		ctx->fragment_shader_core.unknown2_4 |= MALI_NO_DITHER;
+	SET_BIT(ctx->fragment_shader_core.unknown2_4, MALI_NO_DITHER, !blend->dither);
 
 	/* Assume one color buffer atm TODO */
 	/* TODO: Move to CSO create for perf improvement */
