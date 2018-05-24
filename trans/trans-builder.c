@@ -1677,8 +1677,15 @@ panfrost_resource_create_front(struct pipe_screen *screen,
 		unsigned stride;
 		so->dt = winsys->displaytarget_create(winsys, template->bind, template->format, template->width0, template->height0, 64, map_front_private, &stride);
 	}
-#endif
+
+	/* Fill out fields based on format itself */
+
+	//const struct util_format_description *desc = util_format_description(fmt);
+	//so->bytes_per_pixel = util_format_get_blocksize(template->format);
+	so->bytes_per_pixel = 1;
+#else
 	so->bytes_per_pixel = 4;
+#endif
 
 	size_t sz = so->bytes_per_pixel * template->width0;
 	
@@ -2015,6 +2022,7 @@ panfrost_destroy(struct pipe_context *pipe)
 static void
 panfrost_tile_texture(struct panfrost_context *ctx, struct panfrost_resource *rsrc, int level)
 {
+	printf("bpp %d\n", rsrc->bytes_per_pixel);
 	int width = rsrc->base.width0 >> level;
 	int height = rsrc->base.height0 >> level;
 	int stride = width * rsrc->bytes_per_pixel; /* TODO: Alignment? */
