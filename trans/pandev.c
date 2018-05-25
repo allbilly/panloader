@@ -19,6 +19,7 @@
 #include <errno.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <assert.h>
 
 #include <panloader-util.h>
 #include <mali-ioctl.h>
@@ -26,16 +27,6 @@
 #include <mali-job.h>
 
 #include <sys/user.h>
-
-/* From Linux arch/arm/include/asm/page.h */
-
-#define PAGE_SHIFT	12
-#ifndef PAGE_SIZE
-# define PAGE_SIZE 	(1 << PAGE_SHIFT)
-#endif
-#ifndef PAGE_MASK
-# define PAGE_MASK 	(~(PAGE_SIZE - 1))
-#endif
 
 /* From the kernel module */
 
@@ -61,37 +52,6 @@ pandev_ioctl(int fd, unsigned long request, void *args)
 	case MALI_ERROR_OUT_OF_GPU_MEMORY: return -ENOSPC;
 	default:			   return -EINVAL;
 	}
-}
-
-static int
-pandev_get_driver_version(int fd, unsigned *major, unsigned *minor)
-{
-	int rc;
-
-	struct mali_ioctl_get_version args = {
-		.major = 10,
-		.minor = 4
-	};
-
-	/* So far this seems to be the only ioctl that uses 0x80 for dir */
-	rc = pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &args);
-	if (rc)
-		return rc;
-
-	*major = args.major;
-	*minor = args.minor;
-
-	return 0;
-}
-
-static int
-pandev_set_flags(int fd)
-{
-	struct mali_ioctl_set_flags args = {
-		.create_flags = MALI_CONTEXT_CREATE_FLAG_NONE
-	};
-
-	return pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &args);
 }
 
 int
@@ -130,47 +90,36 @@ pandev_raw_open()
 	return open("/dev/mali0", O_RDWR | O_NONBLOCK | O_CLOEXEC);
 }
 
-/* The Memmap Tracking Handle is necessary to be mapped for the kernel
- * driver to be happy. It is still unclear why this is mapped or what
- * we are supposed to dowith the mapped region. TODO
- */
+/* The Memmap Tracking Handle needs to mapped for vendor kernel; it serves no
+ * real purpose */
 
 u8*
 pandev_map_mtp(int fd)
 {
-	return mmap(NULL, PAGE_SIZE, PROT_NONE, MAP_SHARED, fd, MALI_MEM_MAP_TRACKING_HANDLE);
+	return mmap(NULL, 4096, PROT_NONE, MAP_SHARED, fd, MALI_MEM_MAP_TRACKING_HANDLE);
 }
 
 /**
- * Open the device file for communicating with the mali kernelspace driver,
- * and make sure it's a version of the kernel driver we're familiar with.
- *
- * Returns: fd on success, exits on failure
+ * Open the device file for communicating with the vendor kernelspace driver,
  */
+
 int
 pandev_open()
 {
-	int fd = pandev_raw_open(),
-	    rc;
-	unsigned major, minor;
+	int fd = pandev_raw_open();
 
-	if (fd < 0)
-		goto fail;
+	struct mali_ioctl_get_version version = {
+		.major = 10,
+		.minor = 4
+	};
 
-	rc = pandev_get_driver_version(fd, &major, &minor);
-	if (rc)
-		goto fail;
+	struct mali_ioctl_set_flags args = {
+		.create_flags = MALI_CONTEXT_CREATE_FLAG_NONE
+	};
 
-	if (pandev_map_mtp(fd) == MAP_FAILED)
-		goto fail;
-
-	rc = pandev_set_flags(fd);
-	if (rc)
-		goto fail;
+	assert(pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &version) == 0);
+	assert(pandev_map_mtp(fd) != MAP_FAILED);
+	assert(pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &args) == 0);
 
 	return fd;
-
-fail:
-	printf("Error opening kernel driver\n");
-	exit(0);
 }
