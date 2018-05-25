@@ -10,6 +10,7 @@ conf_data.set(
     'IS_MMAP64_SEPERATE_SYMBOL',
     cc.links(
         '''
+	#undef _FILE_OFFSET_BITS
         #include <sys/mman.h>
 
         void *mmap64(void *addr, size_t length, int prot, int flags, int fd,
@@ -25,6 +26,7 @@ conf_data.set(
     'IS_OPEN64_SEPERATE_SYMBOL',
     cc.links(
         '''
+	#undef _FILE_OFFSET_BITS
         #include <sys/stat.h>
         #include <fcntl.h>
 
