@@ -230,8 +230,6 @@ trans_invalidate_frame(struct panfrost_context *ctx)
         trans_emit_tiler_payload(ctx);
 	trans_emit_vt_framebuffer(ctx);
 
-        ctx->dirty |= PAN_DIRTY_VARYINGS;
-
 	if (ctx->rasterizer)
 		ctx->dirty |= PAN_DIRTY_RASTERIZER;
 

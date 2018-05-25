@@ -43,7 +43,6 @@ struct prim_convert_context;
 #define MAX_VARYINGS   4096
 
 #define PAN_DIRTY_DUMMY	     (1 << 0) 
-#define PAN_DIRTY_VARYINGS   (1 << 1)
 #define PAN_DIRTY_RASTERIZER (1 << 2)
 #define PAN_DIRTY_FS	     (1 << 3)
 #define PAN_DIRTY_FRAG_CORE  (PAN_DIRTY_FS) /* Dirty writes are tied */
