@@ -75,5 +75,4 @@ endforeach
 inc = include_directories('include')
 
 subdir('include')
-subdir('trans')
 subdir('panwrap')
