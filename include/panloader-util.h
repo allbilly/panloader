@@ -20,7 +20,6 @@
 #define __PANLOADER_UTIL_H__
 
 #include <inttypes.h>
-#include <config.h>
 
 typedef uint8_t  u8;
 typedef uint16_t u16;

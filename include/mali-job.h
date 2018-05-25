@@ -15,7 +15,6 @@
 #ifndef __MALI_JOB_H__
 #define __MALI_JOB_H__
 
-#include <config.h>
 #include <mali-ioctl.h>
 
 #define MALI_SHORT_PTR_BITS (sizeof(uintptr_t)*8)

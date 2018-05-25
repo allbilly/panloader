@@ -21,7 +21,6 @@
 #define __MALI_IOCTL_H__
 
 #include <panloader-util.h>
-#include <config.h>
 
 #define MALI_GPU_NUM_TEXTURE_FEATURES_REGISTERS 3
 #define MALI_GPU_MAX_JOB_SLOTS 16
