@@ -24,8 +24,6 @@
 #include "slow-framebuffer.h"
 
 int pandev_open(void);
-int pandev_query_mem(int fd, mali_ptr addr, enum mali_ioctl_mem_query_type attr,
-		     u64 *out);
 
 /* Calls used while replaying */
 int pandev_raw_open(void);
