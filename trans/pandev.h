@@ -71,5 +71,6 @@ panfrost_reserve(struct panfrost_memory *mem, size_t sz)
 #define inff INFINITY
 
 #define R(...) #__VA_ARGS__
+#define ALIGN(x, y) (((x) + ((y) - 1)) & ~((y) - 1))
 
 #endif /* __PANDEV_H__ */

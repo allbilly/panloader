@@ -25,9 +25,6 @@
 #include <stdio.h>
 #include "texture-swizzle.h"
 
-#define ALIGN(x, y) (((x) + ((y) - 1)) & ~((y) - 1))
-
-
 /* Space a group of 4-bits out. For instance, 0x7 -- that is, 0b111 -- would
  * become 0b10101 */
 
