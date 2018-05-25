@@ -787,15 +787,13 @@ trans_fragment_job(struct panfrost_context *ctx)
 	return job_pointer;
 }
 
-/* Go through dirty flags and actualise them in the cmdstream. */
+/* Emits attributes and varying descriptors, which should be called every draw,
+ * excepting some obscure circumstances */
 
 static void
-trans_emit_for_draw(struct panfrost_context *ctx)
+trans_emit_vertex_data(struct panfrost_context *ctx)
 {
-	/* XXX: What's the actual condition for this? */
-        ctx->dirty |= ~0; /* PAN_DIRTY_VARYINGS; */
-
-	if (ctx->dirty & PAN_DIRTY_VERT_BUF) {
+	{
 		/* TODO: Only update the dirtied buffers */
 		struct mali_attr attrs[PIPE_MAX_ATTRIBS];
 
@@ -812,7 +810,7 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_vertex.attributes = panfrost_upload(&ctx->cmdstream, attrs, ctx->vertex_buffer_count * sizeof(struct mali_attr), false);
 	}
 
-	if (ctx->dirty & (PAN_DIRTY_VARYINGS | PAN_DIRTY_VERT_BUF)) {
+	{
 		struct mali_attr varyings[PIPE_MAX_ATTRIBS];
 
 		/* height of the gl_Position varying, which is always(?) last */
@@ -839,6 +837,15 @@ trans_emit_for_draw(struct panfrost_context *ctx)
 		ctx->payload_tiler.varyings = varyings_p;
 		ctx->payload_tiler.position_varying = ctx->varying_mem.gpu + position_height;
 	}
+
+}
+
+/* Go through dirty flags and actualise them in the cmdstream. */
+
+static void
+trans_emit_for_draw(struct panfrost_context *ctx)
+{
+	trans_emit_vertex_data(ctx);
 
 	if (ctx->dirty & PAN_DIRTY_RASTERIZER) {
 		ctx->payload_tiler.line_width = ctx->rasterizer->base.line_width;
