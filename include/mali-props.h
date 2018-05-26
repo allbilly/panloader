@@ -12,6 +12,11 @@
  *
  */
 
+#ifndef __MALI_PROPS_H__
+#define __MALI_PROPS_H__
+
+#include "mali-ioctl.h"
+
 #define MALI_GPU_NUM_TEXTURE_FEATURES_REGISTERS 3
 #define MALI_GPU_MAX_JOB_SLOTS 16
 #define MALI_MAX_COHERENT_GROUPS 16
@@ -239,3 +244,22 @@ struct mali_gpu_raw_props {
 	 */
 	u32 coherency_mode;
 };
+
+struct mali_ioctl_gpu_props_reg_dump {
+	union mali_ioctl_header header;
+	struct mali_gpu_core_props core;
+	struct mali_gpu_l2_cache_props l2;
+	u64 :64;
+	struct mali_gpu_tiler_props tiler;
+	struct mali_gpu_thread_props thread;
+
+	struct mali_gpu_raw_props raw;
+
+	/** This must be last member of the structure */
+	struct mali_gpu_coherent_group_info coherency_info;
+} __attribute__((packed));
+ASSERT_SIZEOF_TYPE(struct mali_ioctl_gpu_props_reg_dump, 536, 536);
+
+#define MALI_IOCTL_GPU_PROPS_REG_DUMP      (_IOWR(0x82, 14, struct mali_ioctl_gpu_props_reg_dump))
+
+#endif

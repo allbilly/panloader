@@ -30,6 +30,7 @@
 #include <ctype.h>
 
 #include <mali-ioctl.h>
+#include <mali-props.h>
 #include <list.h>
 #include "panwrap.h"
 
