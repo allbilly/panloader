@@ -426,13 +426,50 @@ struct mali_unknown1 {
  */
 
 struct mali_vertex_tiler_prefix {
-	/* Off by one */
-	u32 vertex_count; 
+	/* This is a dynamic bitfield containing the following things in this order:
+	 *
+	 * - gl_WorkGroupSize.x
+	 * - gl_WorkGroupSize.y
+	 * - gl_WorkGroupSize.z
+	 * - gl_NumWorkGroups.x
+	 * - gl_NumWorkGroups.y
+	 * - gl_NumWorkGroups.z
+	 *
+	 * The number of bits allocated for each number is based on the *_shift
+	 * fields below. For example, workgroups_y_shift gives the bit that
+	 * gl_NumWorkGroups.y starts at, and workgroups_z_shift gives the bit
+	 * that gl_NumWorkGroups.z starts at (and therefore one after the bit
+	 * that gl_NumWorkGroups.y ends at). The actual value for each gl_*
+	 * value is one more than the stored value, since if any of the values
+	 * are zero, then there would be no invocations (and hence no job). If
+	 * there were 0 bits allocated to a given field, then it must be zero,
+	 * and hence the real value is one.
+	 *
+	 * Vertex jobs reuse the same job dispatch mechanism as compute jobs,
+	 * effectively doing glDispatchCompute(1, vertex_count, 1) where vertex
+	 * count is the number of vertices.
+	 */
+	u32 invocation_count; 
 
-	u32 unk1; // 0x28000000
+	u32 size_y_shift : 5;
+	u32 size_z_shift : 5;
+	u32 workgroups_x_shift : 6;
+	u32 workgroups_y_shift : 6;
+	u32 workgroups_z_shift : 6;
+	/* This is max(workgroups_x_shift, 2) in all the cases I've seen. */
+	u32 workgroups_x_shift_2 : 4;
 
-	unsigned draw_mode : 4;
-	unsigned unknown_draw : 28; 
+	u32 draw_mode : 4;
+	u32 unknown_draw : 22; 
+
+	/* This is the the same as workgroups_x_shift_2 in compute shaders, but
+	 * always 5 for vertex jobs and 6 for tiler jobs. I suspect this has
+	 * something to do with how many quads get put in the same execution
+	 * engine, which is a balance (you don't want to starve the engine, but
+	 * you also want to distribute work evenly).
+	 */
+	u32 workgroups_x_shift_3 : 6;
+
 
 	u32 zero0;
 	u32 zero1;
@@ -486,6 +523,7 @@ struct bifrost_tiler_only {
 	/* 0x20 */
 	float line_width;
 	u32 zero0;
+
 	mali_ptr tiler_meta;
 
 	u64 zero1, zero2, zero3, zero4, zero5, zero6;

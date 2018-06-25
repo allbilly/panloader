@@ -379,8 +379,8 @@ void panwrap_replay_mfbd_bfr(uint64_t gpu_va, int job_no)
 
 	/* Assume that unknown1 and tiler_meta were emitted in the last job for
 	 * now */
-	panwrap_prop("unknown1 = unknown1_%d", job_no - 1);
-	panwrap_prop("tiler_meta = tiler_meta_%d", job_no - 1);
+	panwrap_prop("unknown1 = unknown1_%d_p", job_no - 1);
+	panwrap_prop("tiler_meta = tiler_meta_%d_p", job_no - 1);
 
 	panwrap_prop("width1 = MALI_POSITIVE(%d)", fb->width1 + 1);
 	panwrap_prop("height1 = MALI_POSITIVE(%d)", fb->height1 + 1);
@@ -762,16 +762,47 @@ panwrap_replay_indices(uintptr_t pindices, uint32_t index_count, int job_no)
 	}
 }
 
+/* return bits [lo, hi) of word */
+static u32 bits(u32 word, u32 lo, u32 hi)
+{
+	if (hi - lo >= 32)
+		return word; // avoid undefined behavior with the shift
+
+	return (word >> lo) & ((1 << (hi - lo)) - 1);
+}
+
 static void
 panwrap_replay_vertex_tiler_prefix(struct mali_vertex_tiler_prefix *p, int job_no)
 {
 	panwrap_log_cont("{\n");
 	panwrap_indent++;
 
-	panwrap_prop("vertex_count = MALI_POSITIVE(%" PRId32 ")", p->vertex_count + 1);
-	panwrap_prop("unk1 = 0x%" PRIx32, p->unk1);
+	panwrap_prop("invocation_count = %" PRIx32, p->invocation_count);
+	panwrap_prop("size_y_shift = %d", p->size_y_shift);
+	panwrap_prop("size_z_shift = %d", p->size_z_shift);
+	panwrap_prop("workgroups_x_shift = %d", p->workgroups_x_shift);
+	panwrap_prop("workgroups_y_shift = %d", p->workgroups_y_shift);
+	panwrap_prop("workgroups_z_shift = %d", p->workgroups_z_shift);
+	panwrap_prop("workgroups_x_shift_2 = 0x%" PRIx32, p->workgroups_x_shift_2);
+
+	/* Decode invocation_count. See the comment before the definition of
+	 * invocation_count for an explanation.
+	 */
+	panwrap_msg("size: (%d, %d, %d)\n",
+		bits(p->invocation_count, 0, p->size_y_shift) + 1,
+		bits(p->invocation_count, p->size_y_shift, p->size_z_shift) + 1,
+		bits(p->invocation_count, p->size_z_shift,
+					  p->workgroups_x_shift) + 1);
+	panwrap_msg("workgroups: (%d, %d, %d)\n",
+		bits(p->invocation_count, p->workgroups_x_shift,
+					  p->workgroups_y_shift) + 1,
+		bits(p->invocation_count, p->workgroups_y_shift,
+					  p->workgroups_z_shift) + 1,
+		bits(p->invocation_count, p->workgroups_z_shift,
+					  32) + 1);
 
 	panwrap_prop("unknown_draw = 0x%" PRIx32, p->unknown_draw);
+	panwrap_prop("workgroups_x_shift_3 = 0x%" PRIx32, p->workgroups_x_shift_3);
 
 	panwrap_prop("draw_mode = %s", panwrap_gl_mode_name(p->draw_mode));
 
@@ -930,7 +961,6 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 			panwrap_prop("unk3 = 0x%" PRIx32, s->bifrost2.unk3);
 			panwrap_prop("uniform_count = %" PRId32, s->bifrost2.uniform_count);
 			panwrap_prop("unk4 = 0x%" PRIx32, s->bifrost2.unk4);
-			panwrap_prop("unk3 = 0x%" PRIx32, s->bifrost2.unk3);
 
 			panwrap_indent--;
 			panwrap_log("}\n");
@@ -1708,6 +1738,7 @@ int panwrap_replay_jc(mali_ptr jc_gpu_va, bool bifrost)
 			}
 		case JOB_TYPE_TILER:
 		case JOB_TYPE_VERTEX:
+		case JOB_TYPE_COMPUTE:
 			if (bifrost) {
 				if (h->job_type == JOB_TYPE_TILER)
 					payload_size = panwrap_replay_tiler_job_bfr(h, mem, payload_ptr, job_no);
