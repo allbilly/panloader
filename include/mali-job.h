@@ -233,8 +233,8 @@ struct mali_shader_meta {
 
 	union {
 		struct {
-			u32 uses_uniforms : 1;
-			u32 unk1 : 31; // = 0x4000000 for vertex, 0x4ac0100 for tiler
+			u32 uniform_buffer_count : 4;
+			u32 unk1 : 28; // = 0x800000 for vertex, 0x958020 for tiler
 		} bifrost1;
 		struct {
 			/* 0x200 except MALI_NO_ALPHA_TO_COVERAGE. Mysterious 1
@@ -272,7 +272,40 @@ struct mali_shader_meta {
 
 	union {
 		struct {
-			u32 unk3 : 15; // = 0x6000
+			u32 unk3 : 7;
+			/* On Bifrost, some system values are preloaded in
+			 * registers R55-R62 by the thread dispatcher prior to
+			 * the start of shader execution. This is a bitfield
+			 * with one entry for each register saying which
+			 * registers need to be preloaded. Right now, the known
+			 * values are:
+			 *
+			 * Vertex/compute:
+			 * - R55 : gl_LocalInvocationID.xy
+			 * - R56 : gl_LocalInvocationID.z + unknown in high 16 bits
+			 * - R57 : gl_WorkGroupID.x
+			 * - R58 : gl_WorkGroupID.y
+			 * - R59 : gl_WorkGroupID.z
+			 * - R60 : gl_GlobalInvocationID.x
+			 * - R61 : gl_GlobalInvocationID.y/gl_VertexID (without base)
+			 * - R62 : gl_GlobalInvocationID.z/gl_InstanceID (without base)
+			 *
+			 * Fragment:
+			 * - R55 : unknown, never seen (but the bit for this is
+			 *   always set?)
+			 * - R56 : unknown (bit always unset)
+			 * - R57 : gl_PrimitiveID
+			 * - R58 : gl_FrontFacing in low bit, potentially other stuff
+			 * - R59 : u16 fragment coordinates (used to compute
+			 *   gl_FragCoord.xy, together with sample positions)
+			 * - R60 : gl_SampleMask (used in epilog, so pretty
+			 *   much always used, but the bit is always 0 -- is
+			 *   this just always pushed?)
+			 * - R61 : gl_SampleMaskIn and gl_SampleID, used by
+			 *   varying interpolation.
+			 * - R62 : unknown (bit always unset).
+			 */
+			u32 preload_regs : 8;
 			/* In units of 8 bytes or 64 bits, since the
 			 * uniform/const port loads 64 bits at a time.
 			 */
@@ -409,16 +442,20 @@ enum mali_fbd_type {
 #define FBD_TYPE (1)
 #define FBD_MASK (~0x3f)
 
-struct mali_unknown1 {
-	u8 flags;
-	/* Yes, this really isn't aligned. Go figure. It points to a buffer of
-	 * size 48 for vertex jobs and 32 for tiler jobs which is part of the
-	 * cmdstream, which so far is always 0.
+struct mali_uniform_buffer_meta {
+	/* This is actually the size minus 1 (MALI_POSITIVE), in units of 16
+	 * bytes. This gives a maximum of 2^14 bytes, which just so happens to
+	 * be the GL minimum-maximum for GL_MAX_UNIFORM_BLOCK_SIZE.
 	 */
-	mali_ptr ptr;
-	/* padding? */
-	u64 zero : 64 - 8;
-} __attribute__((packed));
+	u64 size : 10;
+
+	/* This is missing the bottom 2 bits and top 8 bits. The top 8 bits
+	 * should be 0 for userspace pointers, according to
+	 * https://lwn.net/Articles/718895/. By reusing these bits, we can make
+	 * each entry in the table only 64 bits.
+	 */
+	mali_ptr ptr : 64 - 10;
+};
 
 /* On Bifrost, these fields are the same between the vertex and tiler payloads.
  * They also seem to be the same between Bifrost and Midgard. They're shared in
@@ -446,8 +483,8 @@ struct mali_vertex_tiler_prefix {
 	 * and hence the real value is one.
 	 *
 	 * Vertex jobs reuse the same job dispatch mechanism as compute jobs,
-	 * effectively doing glDispatchCompute(1, vertex_count, 1) where vertex
-	 * count is the number of vertices.
+	 * effectively doing glDispatchCompute(1, vertex_count, instance_count)
+	 * where vertex count is the number of vertices.
 	 */
 	u32 invocation_count; 
 
@@ -551,7 +588,10 @@ struct mali_vertex_tiler_postfix {
 
 	uintptr_t position_varying;
 
-	uintptr_t unknown1; /* pointer */
+	/* An array of mali_uniform_buffer_meta's. The size is given by the
+	 * shader_meta.
+	 */
+	uintptr_t uniform_buffers;
 
 	/* For reasons I don't quite understand this is a pointer to a pointer.
 	 * That second pointer points to the actual texture descriptor. */
@@ -579,7 +619,7 @@ struct mali_vertex_tiler_postfix {
 	mali_ptr framebuffer;
 
 #if UINTPTR_MAX == 0xffffffffffffffff /* 64-bit */
-	/* most likely padding to make this a multiple of 16 bytes */
+	/* most likely padding to make this a multiple of 64 bytes */
 	u64 zero7;
 #endif
 } __attribute__((packed));

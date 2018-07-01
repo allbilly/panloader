@@ -824,6 +824,63 @@ panwrap_replay_vertex_tiler_prefix(struct mali_vertex_tiler_prefix *p, int job_n
 }
 
 static void
+panwrap_replay_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
+{
+	struct panwrap_mapped_memory *umem = panwrap_find_mapped_gpu_mem_containing(pubufs);
+
+	struct mali_uniform_buffer_meta *PANWRAP_PTR_VAR(ubufs, umem, pubufs);
+
+	for (int i = 0; i < ubufs_count; i++) {
+		mali_ptr ptr = ubufs[i].ptr << 2;
+		struct panwrap_mapped_memory *umem2 = panwrap_find_mapped_gpu_mem_containing(ptr);
+		uint32_t *PANWRAP_PTR_VAR(ubuf, umem2, ptr);
+		char name[50];
+		snprintf(name, sizeof(name), "ubuf_%d", i);
+		/* The blob uses ubuf 0 to upload internal stuff and
+		 * uniforms that won't fit/are accessed indirectly, so
+		 * it puts it in the batchbuffer.
+		 */
+		panwrap_log("uint32_t %s_%d[] = {\n", name, job_no);
+		panwrap_indent++;
+
+		for (int j = 0; j <= ubufs[i].size; j++) {
+			for (int k = 0; k < 4; k++) {
+				if (k == 0)
+					panwrap_log("0x%"PRIx32", ", ubuf[4*j+k]);
+				else
+					panwrap_log_cont("0x%"PRIx32", ", ubuf[4*j+k]);
+
+			}
+			panwrap_log_cont("\n");
+		}
+
+
+		panwrap_indent--;
+		panwrap_log("};\n");
+
+		TOUCH_LEN(umem2, ptr, 16 * (ubufs[i].size + 1), name, job_no, i == 0);
+	}
+
+	panwrap_log("struct mali_uniform_buffer_meta uniform_buffers_%d[] = {\n",
+			job_no);
+	panwrap_indent++;
+
+	for (int i = 0; i < ubufs_count; i++) {
+		panwrap_log("{\n");
+		panwrap_indent++;
+		panwrap_prop("size = MALI_POSITIVE(%d)", ubufs[i].size + 1);
+		panwrap_prop("ptr = ubuf_%d_%d_p >> 2", i, job_no);
+		panwrap_indent--;
+		panwrap_log("},\n");
+	}
+
+	panwrap_indent--;
+	panwrap_log("};\n");
+
+	TOUCH_LEN(umem, pubufs, sizeof(struct mali_uniform_buffer_meta) * ubufs_count, "uniform_buffers", job_no, true);
+}
+
+static void
 panwrap_replay_scratchpad(uintptr_t pscratchpad, int job_no, char *suffix)
 {
 
@@ -864,7 +921,7 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 	else
 		panwrap_replay_sfbd((u64) (uintptr_t) p->framebuffer, job_no);
 
-	int varying_count = 0, attribute_count = 0, uniform_count = 0;
+	int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
 
 	if (shader_meta_ptr) {
 		struct panwrap_mapped_memory *smem = panwrap_find_mapped_gpu_mem_containing(shader_meta_ptr);
@@ -876,10 +933,14 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 		/* Save for dumps */
 		attribute_count = s->attribute_count;
 		varying_count = s->varying_count;
-		if (is_bifrost)
+		if (is_bifrost) {
 			uniform_count = s->bifrost2.uniform_count;
-		else
+			uniform_buffer_count = s->bifrost1.uniform_buffer_count;
+		} else {
 			uniform_count = s->midgard1.uniform_count;
+			/* TODO figure this out */
+			uniform_buffer_count = 1;
+		}
 
 		mali_ptr shader_ptr = panwrap_replay_shader_address("shader", s->shader);
 
@@ -892,7 +953,7 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 			panwrap_log(".bifrost1 = {\n");
 			panwrap_indent++;
 
-			panwrap_prop("uses_uniforms = %" PRId32, s->bifrost1.uses_uniforms);
+			panwrap_prop("uniform_buffer_count = %" PRId32, s->bifrost1.uniform_buffer_count);
 			panwrap_prop("unk1 = 0x%" PRIx32, s->bifrost1.unk1);
 
 			panwrap_indent--;
@@ -959,6 +1020,7 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 			panwrap_indent++;
 
 			panwrap_prop("unk3 = 0x%" PRIx32, s->bifrost2.unk3);
+			panwrap_prop("preload_regs = 0x%" PRIx32, s->bifrost2.preload_regs);
 			panwrap_prop("uniform_count = %" PRId32, s->bifrost2.uniform_count);
 			panwrap_prop("unk4 = 0x%" PRIx32, s->bifrost2.unk4);
 
@@ -1122,25 +1184,8 @@ panwrap_replay_vertex_tiler_postfix_pre(const struct mali_vertex_tiler_postfix *
 		TOUCH_LEN(uniform_mem, p->uniforms, sz, "uniforms", job_no, true);
 	}
 
-	if (p->unknown1) {
-		struct panwrap_mapped_memory *umem = panwrap_find_mapped_gpu_mem_containing(p->unknown1);
-
-		if (umem) {
-			u64 *PANWRAP_PTR_VAR(u, umem, p->unknown1);
-
-			mali_ptr ptr = *u >> 8;
-			uint8_t flags = *u & 0xFF;
-
-			/* Points to... a buffer of zeroes in the same region?
-			 * *shrug* Deliberate 0 length so we don't memset
-			 * anything out */
-			
-			panwrap_log("u32 inner_unknown1_%d = 0; /* XXX */\n", job_no);
-			TOUCH_LEN(umem, ptr, 0, "inner_unknown1", job_no, true);
-
-			panwrap_log("u64 unknown1_%d = ((inner_unknown1_%d_p) << 8) | %d;\n", job_no, job_no, flags);
-			TOUCH(umem, p->unknown1, u64, "unknown1", job_no, true);
-		}
+	if (p->uniform_buffers) {
+		panwrap_replay_uniform_buffers(p->uniform_buffers, uniform_buffer_count, job_no);
 	}
 	if (p->texture_trampoline) {
 		struct panwrap_mapped_memory *mmem = panwrap_find_mapped_gpu_mem_containing(p->texture_trampoline);
@@ -1306,8 +1351,8 @@ panwrap_replay_vertex_tiler_postfix(const struct mali_vertex_tiler_postfix *p, i
 
 	DYN_MEMORY_PROP(p, job_no, position_varying); 
 	MEMORY_COMMENT(p, position_varying); 
-	DYN_MEMORY_PROP(p, job_no, unknown1); 
-	MEMORY_COMMENT(p, unknown1); 
+	DYN_MEMORY_PROP(p, job_no, uniform_buffers); 
+	MEMORY_COMMENT(p, uniform_buffers); 
 	DYN_MEMORY_PROP(p, job_no, texture_trampoline);
 	MEMORY_COMMENT(p, texture_trampoline); 
 	DYN_MEMORY_PROP(p, job_no, sampler_descriptor);
