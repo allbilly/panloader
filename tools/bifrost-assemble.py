@@ -1908,7 +1908,7 @@ def scan_src_arg(string, stage):
     match = UNIFORM_SRC.match(string)
     if match:
         idx = int(match.group(1))
-        return UniformToken(idx / 2, bool(idx % 2))
+        return UniformToken(idx // 2, bool(idx % 2))
 
     raise ParsingException('Invalid src %s' % string)
 
