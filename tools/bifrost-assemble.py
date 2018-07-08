@@ -906,9 +906,13 @@ class RegisterFile:
                 port_fields[idx] = 0
 
         # When not using port 3 for reading or writing, the compiler always
-        # seems to set it's port index to the same value as port 2's index.
+        # seems to set it's port index to the same value as port 2's index...
         if not self.ports[3]:
             port_fields[3] = port_fields[2]
+
+        # ...and vice versa.
+        if not self.ports[2]:
+            port_fields[2] = port_fields[3]
 
         if self.ports[1]:
             if port_fields[0] > port_fields[1]:
