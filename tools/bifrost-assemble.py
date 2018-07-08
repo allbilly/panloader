@@ -2021,13 +2021,6 @@ if __name__ == '__main__':
                             clauses[-1].next_clause_type = clause.clause_type
 
                         clauses.append(clause)
-
-                        if clause.end_of_shader:
-                            for clause in clauses:
-                                clause.dump()
-
-                            clauses = []
-
                         break
 
                     inst = clause.get_pending_instruction()
@@ -2043,6 +2036,9 @@ if __name__ == '__main__':
                     clause.add_instruction_stage(op, dst, srcs)
 
                 unexpected_eof = False
+
+                for clause in clauses:
+                    clause.dump()
 
         except StopIteration as e:
             if unexpected_eof:
