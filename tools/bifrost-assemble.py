@@ -840,19 +840,12 @@ class RegisterFile:
             self._set_reg_port(2, write_regs[0])
 
         if len(read_regs) == 2:
-            if all(r.idx > 31 for r in read_regs):
-                big_port = 0
-                small_port = 1
-            else:
-                big_port = 1
-                small_port = 0
-
             if read_regs[0].idx < read_regs[1].idx:
-                self._set_reg_port(small_port, read_regs.pop(0))
+                self._set_reg_port(0, read_regs.pop(0))
             else:
-                self._set_reg_port(small_port, read_regs.pop(1))
+                self._set_reg_port(0, read_regs.pop(1))
 
-            self._set_reg_port(big_port, read_regs.pop())
+            self._set_reg_port(1, read_regs.pop())
         elif len(read_regs) == 1:
             self._set_reg_port(0, read_regs.pop())
 
@@ -915,9 +908,15 @@ class RegisterFile:
             port_fields[2] = port_fields[3]
 
         if self.ports[1]:
-            if port_fields[0] > port_fields[1]:
+            if port_fields[0] > 31:
+                # We made sure when assigning ports that port_fields[1] >
+                # port_fields[0]. By subtracting both from 63, we will have
+                # that port_fields[0] > port_fields[1], which will cause the
+                # decoder to make the exact opposite transform and get back the
+                # original register indices. Also, the new port_fields[0] will
+                # be less than 31, so it will fit in 5 bits.
                 for port, idx in enumerate(port_fields[0:1]):
-                    port_fields[idx] = abs(port_fields[idx] - 63)
+                    port_fields[idx] = 63 - port_fields[idx]
 
             return bitstring.pack('uint:4, uint:6, uint:5, uint:6, uint:6, bits:8',
                                   control_field,
