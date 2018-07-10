@@ -1965,7 +1965,7 @@ def scan_op_tokens(string):
         raise ParsingException('Invalid instruction stage %s' % stage_token)
 
     if op not in stage.OP_MAP:
-        raise ParsingException('Unknown %s op %s' % stage.NAME)
+        raise ParsingException('Unknown %s op %s' % (stage.NAME, op))
 
     # Split args
     args = [a.strip() for a in args.split(',')]
