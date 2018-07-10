@@ -2027,11 +2027,16 @@ if __name__ == '__main__':
                 clause_id = scan_clause_start(l)
                 i, l = next(itr)
 
-                header_tokens = scan_clause_header_tokens(l)
+                if l != '{':
+                    header_tokens = scan_clause_header_tokens(l)
+
+                    unexpected_eof = True
+                    i, l = next(itr)
+                else:
+                    header_tokens = {}
+
                 clause = Clause(clause_id, header_tokens)
 
-                unexpected_eof = True
-                i, l = next(itr)
                 if l != '{':
                     raise ParsingException('Unexpected line after clause header: ' + l)
 
