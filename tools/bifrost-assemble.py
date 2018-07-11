@@ -39,7 +39,7 @@ except Exception:
     import sys
     sys.exit(-1)
 
-class ParsingException(Exception):
+class ParsingError(Exception):
     def __init__(self, msg):
         self.msg = msg
         super().__init__(msg)
@@ -64,7 +64,7 @@ class OpParserBase:
         def __repr__(self):
             return '<%s at %x; srcs=%s>' % (self.name, id(self), self.srcs)
 
-    class SrcCountException(ParsingException):
+    class SrcCountException(ParsingError):
         def __init__(self, expected, got):
             super().__init__('Expected %d sources, got %d' % (expected, got))
 
@@ -385,7 +385,7 @@ class add:
         def parse_op(self, clause, reg_file, srcs):
             loc_token = srcs.pop(0)
             if not isinstance(loc_token, tuple) or loc_token[0] != 'location':
-                raise ParsingException("Invalid src '%s' (must be loc_token)" % loc_token)
+                raise ParsingError("Invalid src '%s' (must be loc_token)" % loc_token)
 
             reg_file.disable_port(1)
             clause.clause_type = ClauseType.BLEND
@@ -393,7 +393,7 @@ class add:
             try:
                 reg_file.const_port = self.BlendDescriptor(int(loc_token[1]))
             except ValueError as e:
-                raise ParsingException("Invalid blend descriptor '%s'" % loc_token[1])
+                raise ParsingError("Invalid blend descriptor '%s'" % loc_token[1])
 
             return super().parse_op(clause, reg_file, srcs)
 
@@ -729,11 +729,11 @@ class RegisterFile:
         FIRST_WRITE_ADD_P2   = 13
         WRITE_ADD_P2_FMA_P3  = 15
 
-    class NotEnoughPorts(ParsingException):
+    class NotEnoughPorts(ParsingError):
         def __init__(self, type_, target):
             super().__init__('Not enough %s ports for %s' % (type_, target))
 
-    class ConstPortInUse(ParsingException):
+    class ConstPortInUse(ParsingError):
         def __init__(self, port_current, value):
             super().__init__("Can't use const port for reading %s, already in use by %s" % (
                 value, port_current))
@@ -821,7 +821,7 @@ class RegisterFile:
     def disable_port(self, port):
         assert port < 2
         if self.ports[port] is not None:
-            raise ParsingException("Port %d needs to be disabled for this instruction, but it's being used for reading register %d" % (
+            raise ParsingError("Port %d needs to be disabled for this instruction, but it's being used for reading register %d" % (
                 port, self.ports[port].idx))
 
         self.ports[port] = self.DisabledPort()
@@ -1000,7 +1000,7 @@ class Uniform:
 
     def get_src(self, token):
         if token.idx != self.idx:
-            raise ParsingException("Can't read from uniform %d, const port already being used for uniforms %s" % (
+            raise ParsingError("Can't read from uniform %d, const port already being used for uniforms %s" % (
                 token.canonical_idx, self.canonical_idx_str()))
 
         return ConstantSrc(token.high32)
@@ -1019,7 +1019,7 @@ class Uniform:
 class Instruction:
     BIT_LENGTH = 78
 
-    class ImmediateCountError(ParsingException):
+    class ImmediateCountError(ParsingError):
         def __init__(self, token):
             if token.read_type == ImmediateToken.ReadType.FULL32:
                 mod_str = ""
@@ -1056,7 +1056,7 @@ class Instruction:
                 return
 
             if self.bitlen + token.bitlen > 64:
-                raise ParsingException('Too many constants for one instruction cycle')
+                raise ParsingError('Too many constants for one instruction cycle')
             self.__contents.append(token)
 
     def __init__(self, first):
@@ -1151,7 +1151,7 @@ class Clause:
         old_func = func
         def func(self, value):
             if value is None:
-                raise ParsingException("Missing arguments for flag")
+                raise ParsingError("Missing arguments for flag")
             old_func(self, value)
         return func
 
@@ -1159,11 +1159,11 @@ class Clause:
         old_func = func
         def func(self, unused):
             if unused is not None:
-                raise ParsingException("This flag takes no arguments")
+                raise ParsingError("This flag takes no arguments")
             old_func(self)
         return func
 
-    class ClauseIdError(ParsingException):
+    class ClauseIdError(ParsingError):
         def __init__(self, id_str, msg=None):
             super().__init__("Invalid clause id '%s'%s" % (
                 id_str, ': %s' % msg if msg else ''
@@ -1210,14 +1210,14 @@ class Clause:
 
     def _validate_header_nbb(self):
         if not hasattr(self, 'branch_conditional'):
-            raise ParsingException(
+            raise ParsingError(
                 'Neither branch-cond or branch-uncond specified')
 
     @_bool_header_flag
     def _parse_header_we(self):
         self.elide_writes = True
 
-    class BackToBackError(ParsingException):
+    class BackToBackError(ParsingError):
         def __init__(self):
             super().__init__("Flag isn't applicable without nbb")
 
@@ -1229,7 +1229,7 @@ class Clause:
         if self.back_to_back:
             raise self.BackToBackError()
         if not self.branch_conditional:
-            raise ParsingException("Can't use this flag with branch-uncond")
+            raise ParsingError("Can't use this flag with branch-uncond")
 
     @_bool_header_flag
     def _parse_header_branch_uncond(self):
@@ -1239,7 +1239,7 @@ class Clause:
         if self.back_to_back:
             raise self.BackToBackError()
         if self.branch_conditional:
-            raise ParsingException("Can't use this flag with branch-cond")
+            raise ParsingError("Can't use this flag with branch-cond")
 
     @_bool_header_flag
     def _parse_header_unk0(self):
@@ -1250,9 +1250,9 @@ class Clause:
         try:
             value = int(value)
             if value.bit_length() > 2:
-                raise ParsingException("Invalid value (known bitlength is 2)")
+                raise ParsingError("Invalid value (known bitlength is 2)")
         except ValueError as e:
-            raise ParsingException("Must be a value between 0-3") from e
+            raise ParsingError("Must be a value between 0-3") from e
         self.unk1 = value
 
     @_bool_header_flag
@@ -1272,9 +1272,9 @@ class Clause:
             func_name = '_parse_header_%s' % flag.replace('-', '_')
             getattr(self, func_name)(value)
         except AttributeError as e:
-            raise ParsingException("Unknown flag '%s' in clause header" % flag) from e
-        except ParsingException as e:
-            raise ParsingException("Invalid value for flag '%s': %s" % (flag, e.msg)) from e
+            raise ParsingError("Unknown flag '%s' in clause header" % flag) from e
+        except ParsingError as e:
+            raise ParsingError("Invalid value for flag '%s': %s" % (flag, e.msg)) from e
 
     def _validate_header_flag(self, flag):
         """
@@ -1288,8 +1288,8 @@ class Clause:
             return
         try:
             getattr(self, func_name)()
-        except ParsingException as e:
-            raise ParsingException("Invalid use of flag '%s': %s" % (flag, e.msg)) from e
+        except ParsingError as e:
+            raise ParsingError("Invalid use of flag '%s': %s" % (flag, e.msg)) from e
 
     def _parse_header(self, header):
         flags = set()
@@ -1347,7 +1347,7 @@ class Clause:
     @data_reg.setter
     def data_reg(self, val):
         if self.__data_reg is not None and val != self.__data_reg:
-            raise ParsingException(("Only one data register allowed (already "
+            raise ParsingError(("Only one data register allowed (already "
                                     "had R%d)") % self.__data_reg)
         self.__data_reg = val
 
@@ -1361,7 +1361,7 @@ class Clause:
 
         if (self.__clause_type is not ClauseType.NONE and
             self.__clause_type != value):
-            raise ParsingException(
+            raise ParsingError(
                 ("Would need the clause's instruction type to be %s, but the"
                  " instruction type is already %s") % (
                      self.__clause_type.name, value.name)
@@ -1425,7 +1425,7 @@ class Clause:
         """
 
         if len(self.instructions) > 8:
-            raise ParsingException("Clauses can only contain up to 8 instructions")
+            raise ParsingError("Clauses can only contain up to 8 instructions")
 
         inst = self.__pending_inst
         for i, src in enumerate(srcs):
@@ -1481,7 +1481,7 @@ class Clause:
 
     def end(self):
         if self.__pending_inst:
-            raise ParsingException('Incomplete instruction')
+            raise ParsingError('Incomplete instruction')
         del self.__pending_inst
 
         # Register writes for the last instruction go into the first's register
@@ -1853,7 +1853,7 @@ def scan_clause_start(string):
     try:
         return int(CLAUSE_START.match(string).group(1))
     except Exception as e:
-        raise ParsingException('%s is not a valid start to a clause' % string) from e
+        raise ParsingError('%s is not a valid start to a clause' % string) from e
 
 CLAUSE_HEADER_TOKEN = re.compile(r'([^\s(]+)(?:\(([^(]+)\))?')
 def scan_clause_header_tokens(string):
@@ -1862,13 +1862,13 @@ def scan_clause_header_tokens(string):
     matches = list(CLAUSE_HEADER_TOKEN.finditer(string, 0))
     # Make sure the line didn't have any invalid non-tokens on it
     if (matches[-1].end()) != len(string):
-        raise ParsingException('Invalid clause header: %s' % string)
+        raise ParsingError('Invalid clause header: %s' % string)
 
     ret = dict()
     for m in matches:
         key, val = m.groups()
         if key in ret:
-            raise ParsingException("%s flag specified twice" % key)
+            raise ParsingError("%s flag specified twice" % key)
         ret[key] = val
 
     return ret
@@ -1898,14 +1898,14 @@ def scan_src_arg(string, stage):
         try:
             return ('clause', int(match.group(1)))
         except ValueError as e:
-            raise ParsingException('Invalid clause ID %s' % match.group(1)) from e
+            raise ParsingError('Invalid clause ID %s' % match.group(1)) from e
 
     match = SPECIAL_SRC.match(string)
     if match:
         try:
             return (match.group(1), int(match.group(2)))
         except ValueError as e:
-            raise ParsingException('Invalid argument to %s: %s' % (
+            raise ParsingError('Invalid argument to %s: %s' % (
                 match.group(1), match.group(2))) from e
 
     match = RESULT_SRC.match(string)
@@ -1921,9 +1921,9 @@ def scan_src_arg(string, stage):
         idx = int(match.group(1))
         return UniformToken(idx // 2, bool(idx % 2))
 
-    raise ParsingException('Invalid src %s' % string)
+    raise ParsingError('Invalid src %s' % string)
 
-class InvalidDstError(ParsingException):
+class InvalidDstError(ParsingError):
     def __init__(self, dst):
         super().__init__('Invalid op destination %s (should be a register or None)' % dst)
 
@@ -1946,7 +1946,7 @@ def scan_op_tokens(string):
     try:
         op, dst, args = OP_TOKEN.match(string).groups()
     except Exception as e:
-        raise ParsingException('%s is not in a valid instruction format' % string) from e
+        raise ParsingError('%s is not in a valid instruction format' % string) from e
 
     # Scan dst tokens
     match = DST_WITH_OUT.match(dst)
@@ -1958,17 +1958,17 @@ def scan_op_tokens(string):
             stage_token = match.string
             dst = None
         else:
-            raise ParsingException('%s is not a valid dst argument' % (string, dst))
+            raise ParsingError('%s is not a valid dst argument' % (string, dst))
 
     if stage_token == fma.DST_MNEMONIC:
         stage = fma
     elif stage_token == add.DST_MNEMONIC:
         stage = add
     else:
-        raise ParsingException('Invalid instruction stage %s' % stage_token)
+        raise ParsingError('Invalid instruction stage %s' % stage_token)
 
     if op not in stage.OP_MAP:
-        raise ParsingException('Unknown %s op %s' % (stage.NAME, op))
+        raise ParsingError('Unknown %s op %s' % (stage.NAME, op))
 
     # Split args
     args = [a.strip() for a in args.split(',')]
@@ -1978,7 +1978,7 @@ def scan_op_tokens(string):
         data_reg = args.pop()
         match = DATA_REGISTER.match(data_reg)
         if not match:
-            raise ParsingException("Invalid data register '%s'" % data_reg)
+            raise ParsingError("Invalid data register '%s'" % data_reg)
         data_reg = int(match.group(1))
     else:
         data_reg = None
@@ -2002,7 +2002,7 @@ if __name__ == '__main__':
                         help=("The file to output the assembled blob to."),
                         type=argparse.FileType('wb'))
     parser.add_argument('-d', '--debug',
-                        help="Throw ParsingExceptions as-is, don't silence them",
+                        help="Throw ParsingErrors as-is, don't silence them",
                         action='store_true')
     parser.add_argument('-v', '--verbose',
                         help=("Be more verbose when parsing. May be specified "
@@ -2041,7 +2041,7 @@ if __name__ == '__main__':
                 clause = Clause(clause_id, header_tokens)
 
                 if l != '{':
-                    raise ParsingException('Unexpected line after clause header: ' + l)
+                    raise ParsingError('Unexpected line after clause header: ' + l)
 
                 for i, l in itr:
                     if l == '}':
@@ -2074,9 +2074,9 @@ if __name__ == '__main__':
 
         except StopIteration as e:
             if unexpected_eof:
-                raise ParsingException('Unexpected EOF') from e
+                raise ParsingError('Unexpected EOF') from e
 
-    except ParsingException as e:
+    except ParsingError as e:
         i, l = p.last_line
         print('', file=stderr)
         print('Error on line %d:' % i, file=stderr)
