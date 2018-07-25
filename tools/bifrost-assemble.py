@@ -1668,7 +1668,7 @@ class Clause:
             quadword[0:3] = i5[0:3]
             quadword[3:6] = i6[0:3]
             quadword[15:45] = i5[3:33]
-            quadword[60:120] = i6[3:78]
+            quadword[45:120] = i6[3:78]
             quadword[120:128] = tag
         else:
             # Format 5.3
