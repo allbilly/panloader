@@ -22,6 +22,7 @@
 #define SHADER_VERTEX   JOB_TYPE_VERTEX
 #define SHADER_FRAGMENT JOB_TYPE_TILER
 
-void panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type);
+void panwrap_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
+				bool is_bifrost);
 
 #endif /* !PANWRAP_SHADER_H */
