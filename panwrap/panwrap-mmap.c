@@ -136,6 +136,8 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 		panwrap_track_mmap(addr, (void *) (uintptr_t) addr, length, PROT_READ | PROT_WRITE, MAP_SHARED);
 }
 
+extern FILE * log_output;
+
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			int prot, int flags)
 {
@@ -156,7 +158,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 	mapped_mem = malloc(sizeof(*mapped_mem));
 	list_init(&mapped_mem->node);
-	
+
 	/* Try not to break other systems... there are so many configurations
 	 * of userspaces/kernels/architectures and none of them are compatible,
 	 * ugh. */
@@ -186,6 +188,9 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			"%s_%d",
 			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
 			mapped_mem->allocation_number);
+
+	/* Track it */
+	fprintf(log_output, "MMAP %llx %s.bin\n", mapped_mem->gpu_va, mapped_mem->name);
 }
 
 void panwrap_track_munmap(void *addr)

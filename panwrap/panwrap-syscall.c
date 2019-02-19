@@ -34,8 +34,6 @@
 #include <list.h>
 #include "panwrap.h"
 
-extern FILE * log_output;
-
 static pthread_mutex_t l;
 static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_t mattr;
