@@ -123,36 +123,8 @@ static long context_id = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
-static bool step_mode;
-static long log_delay;
-const char* replace_fragment;
-const char* replace_vertex;
-
-static const char *dump_dir;
-static int dump_dir_fd;
-static int debugfs_fd;
-PANLOADER_CONSTRUCTOR {
-	log_delay = panwrap_parse_env_long("PANWRAP_LOG_DELAY", 0);
-	replace_fragment = panwrap_parse_env_string("PANWRAP_REPLACE_FRAGMENT", "");
-	replace_vertex = panwrap_parse_env_string("PANWRAP_REPLACE_VERTEX", "");
-	dump_dir = panwrap_parse_env_string("PANWRAP_DUMP_DIR", NULL);
-	step_mode = panwrap_parse_env_bool("PANWRAP_STEP", false);
-
-	if (dump_dir != NULL) {
-		mkdir(dump_dir, 0777);
-
-		dump_dir_fd = open(dump_dir, O_DIRECTORY);
-		if (dump_dir_fd < 0) {
-			fprintf(stderr,
-				"Failed to create/open %s: %s\n",
-				dump_dir, strerror(errno));
-			abort();
-		}
-	}
-}
-
 #define LOCK()   pthread_mutex_lock(&l);
-#define UNLOCK() panwrap_log_flush(); pthread_mutex_unlock(&l)
+#define UNLOCK() pthread_mutex_unlock(&l)
 
 #define FLAG_INFO(flag) { MALI_MEM_##flag, "MALI_MEM_" #flag }
 static const struct panwrap_flag_info mem_flag_info[] = {
@@ -250,7 +222,6 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 	}
 
 	LOCK();
-	msleep(log_delay);
 	if (ret != -1 && strcmp(path, "/dev/mali0") == 0)
 		mali_fd = ret;
 	UNLOCK();
@@ -293,9 +264,7 @@ close(int fd)
                 return orig_close(fd);
 
 	LOCK();
-	msleep(log_delay);
 	if (!fd || fd != mali_fd) {
-		panwrap_log("/dev/mali0 closed\n");
 		mali_fd = 0;
 	}
 	UNLOCK();
@@ -332,7 +301,6 @@ int ioctl(int fd, int _request, ...)
 		return orig_ioctl(fd, request, ptr);
 
 	LOCK();
-	msleep(log_delay);
 	name = ioctl_get_info(request)->name ?: "???";
 
 	bool ignore = false;
@@ -374,7 +342,6 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
-	msleep(log_delay);
 	ret = func(addr, length, prot, flags, fd, offset);
 
 	switch (offset) { /* offset == gpu_va */
@@ -426,8 +393,6 @@ int munmap(void *addr, size_t length)
 	mem = panwrap_find_mapped_mem(addr);
 	if (!mem)
 		goto out;
-
-	msleep(log_delay);
 
 	list_del(&mem->node);
 	free(mem);

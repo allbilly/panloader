@@ -95,56 +95,19 @@ char* pointer_as_memory_reference(mali_ptr ptr)
 	return out;
 }
 
-/* On job submission, there will be a -lot- of structures built up in memory.
- * While we could decode them, for triangle #1 it's easier to just dump them
- * all verbatim, as hex arrays, and memcpy them into the allocated memory
- * spaces. The main issue is address fix up, which we also handle here. */
-
 void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int len)
 {
 	/* If we don't have write access, no replay :) */
 	if (!(pos->flags & MALI_MEM_PROT_CPU_WR)) return;
-
-	/* Tracking these types of mappings would require more
-	 * sophistication to avoid faulting when reading pages that
-	 * haven't been committed yet, so don't try and read them.
-	 */
 	if (pos->flags & MALI_MEM_GROW_ON_GPF) return;
 
-	if (pos->flags & MALI_MEM_PROT_GPU_EX) {
-		if (offset)
-			panwrap_msg("Shader sync not supported!\n");
+	/* Dump to file */
 
-		/* Shader memory get dumped but not replayed, as the
-		 * dis/assembler is setup in-tree as it is. */
-
-		char filename[128];
-		snprintf(filename, 128, "%s.bin", pos->name);
-
-		FILE *fp = fopen(filename, "wb");
-		fwrite(pos->addr, 1, len, fp);
-		fclose(fp);
-
-		const char *prefix = "";
-
-		panwrap_log("%s FILE *f_%s = fopen(\"%s\", \"rb\");\n", prefix, pos->name, filename);
-		panwrap_log("%s fread(%s, 1, %d, f_%s);\n", prefix, pos->name, len, pos->name);
-		panwrap_log("%s fclose(f_%s);\n", prefix, pos->name);
-	} else {
-		/* Fill it with dumped memory, skipping zeroes */
-		uint32_t *array = (uint32_t *) pos->addr;
-
-		for (uint32_t i = offset / sizeof(uint32_t); i < (offset + len) / sizeof(uint32_t); ++i) {
-			if (array[i])
-				panwrap_log("%s%s[%d] = 0x%x;\n", pos->touched[i] ? "// " : "", pos->name, i, array[i]);
-		}
-
-		/* Touch what we have written */
-		/* TODO: Implement correctly */
-		// memset(pos->touched + (offset / sizeof(uint32_t)), 1, len / sizeof(uint32_t));
-	}
-
-	panwrap_log("\n");
+	char filename[128];
+	snprintf(filename, 128, "/dev/shm/%s.bin", pos->name);
+	FILE *fp = fopen(filename, "wb");
+	fwrite(pos->addr, 1, len, fp);
+	fclose(fp);
 }
 
 void replay_memory()
@@ -165,8 +128,6 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	mem->flags = flags;
 	mem->allocation_number = number;
 	mem->length = length;
-
-	panwrap_msg("%llx\n", addr);
 
 	list_add(&mem->node, &allocations);
 
@@ -189,15 +150,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 		}
 	}
 	if (!mem) {
-		panwrap_msg("Error: Untracked gpu memory " MALI_PTR_FMT " mapped to %p\n",
-			    gpu_va, addr);
-		panwrap_msg("\tprot = ");
-		panwrap_log_decoded_flags(mmap_prot_flag_info, prot);
-		panwrap_log_cont("\n");
-		panwrap_msg("\tflags = ");
-		panwrap_log_decoded_flags(mmap_flags_flag_info, flags);
-		panwrap_log_cont("\n");
-
+		printf("// Untracked...\n");
 		return;
 	}
 
@@ -228,22 +181,11 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	list_del(&mem->node);
 	free(mem);
 
-	panwrap_msg("va %d mapped to %" PRIx64 "\n", mapped_mem->allocation_number,
-			mapped_mem->gpu_va);
-
 	/* Generate somewhat semantic name for the region */
 	snprintf(mapped_mem->name, sizeof(mapped_mem->name),
 			"%s_%d",
 			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
 			mapped_mem->allocation_number);
-
-	/* Map region itself */
-
-	panwrap_log("uint32_t *%s = mmap64(NULL, %zd, %d, %d, fd, alloc_gpu_va_%d);\n\n",
-		    mapped_mem->name, length, prot, flags, mapped_mem->allocation_number);
-
-	panwrap_log("if (%s == MAP_FAILED) printf(\"Error mapping %s\\n\");\n\n",
-			mapped_mem->name, mapped_mem->name);
 }
 
 void panwrap_track_munmap(void *addr)
@@ -252,7 +194,7 @@ void panwrap_track_munmap(void *addr)
 		panwrap_find_mapped_mem(addr);
 
 	if (!mapped_mem) {
-		panwrap_msg("Unknown mmap %p unmapped\n", addr);
+		printf("// Unknown mmap %p unmapped\n", addr);
 		return;
 	}
 
@@ -307,89 +249,4 @@ struct panwrap_mapped_memory *panwrap_find_mapped_gpu_mem_containing(mali_ptr ad
 	}
 
 	return NULL;
-}
-
-void
-panwrap_assert_gpu_same(const struct panwrap_mapped_memory *mem,
-			mali_ptr gpu_va, size_t size,
-			const unsigned char *data)
-{
-	const char *buffer = panwrap_fetch_gpu_mem(mem, gpu_va, size);
-
-	for (size_t i = 0; i < size; i++) {
-		if (buffer[i] != data[i]) {
-			panwrap_msg("At " MALI_PTR_FMT ", expected:\n",
-				    gpu_va);
-			panwrap_indent++;
-			panwrap_log_hexdump_trimmed(data, size);
-			panwrap_indent--;
-			panwrap_msg("Instead got:\n");
-			panwrap_indent++;
-			panwrap_log_hexdump_trimmed(buffer, size);
-			panwrap_indent--;
-
-			abort();
-		}
-	}
-}
-
-void
-panwrap_assert_gpu_mem_zero(const struct panwrap_mapped_memory *mem,
-			    mali_ptr gpu_va, size_t size)
-{
-	const char *buffer = panwrap_fetch_gpu_mem(mem, gpu_va, size);
-
-	for (size_t i = 0; i < size; i++) {
-		if (buffer[i] != '\0') {
-			panwrap_msg("At " MALI_PTR_FMT ", expected all 0 but got:\n",
-				    gpu_va);
-			panwrap_indent++;
-			panwrap_log_hexdump_trimmed(buffer, size);
-			panwrap_indent--;
-
-			abort();
-		}
-	}
-}
-
-void __attribute__((noreturn))
-__panwrap_fetch_mem_err(const struct panwrap_mapped_memory *mem,
-			mali_ptr gpu_va, size_t size,
-			int line, const char *filename)
-{
-	panwrap_indent = 0;
-	panwrap_msg("\n");
-
-	panwrap_msg("INVALID GPU MEMORY ACCESS @"
-		    MALI_PTR_FMT " - " MALI_PTR_FMT ":\n",
-		    gpu_va, gpu_va + size);
-	panwrap_msg("Occurred at line %d of %s\n", line, filename);
-
-	if (mem) {
-		panwrap_msg("Mapping information:\n");
-		panwrap_indent++;
-		panwrap_msg("CPU VA: %p - %p\n",
-			    mem->addr, mem->addr + mem->length - 1);
-		panwrap_msg("GPU VA: " MALI_PTR_FMT " - " MALI_PTR_FMT "\n",
-			    mem->gpu_va,
-			    (mali_ptr)(mem->gpu_va + mem->length - 1));
-		panwrap_msg("Length: %zu bytes\n", mem->length);
-		panwrap_indent--;
-
-		if (!(mem->prot & MALI_MEM_PROT_CPU_RD))
-			panwrap_msg("Memory is only accessible from GPU\n");
-		else
-			panwrap_msg("Access length was out of bounds\n");
-	} else {
-		panwrap_msg("GPU memory is not contained within known GPU VA mappings\n");
-
-		struct panwrap_mapped_memory *pos;
-
-		list_for_each_entry(pos, &mmaps, node) {
-			panwrap_msg(MALI_PTR_FMT " (%p)\n", pos->gpu_va, pos->addr);
-		}
-	}
-
-	panwrap_log_flush();
-	abort();
 }

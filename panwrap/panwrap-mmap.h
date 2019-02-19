@@ -46,33 +46,6 @@ struct panwrap_mapped_memory {
 	struct list node;
 };
 
-/* Set this if you don't want your life to be hell while debugging */
-#define DISABLE_CPU_CACHING 1
-
-#define TOUCH_MEMSET(mem, addr, sz, offset) \
-	memset((mem)->touched + (((addr) - (mem)->gpu_va) / sizeof(uint32_t)), 1, ((sz) - (offset)) / sizeof(uint32_t)); \
-	panwrap_log("\n");
-
-#define TOUCH_LEN(mem, addr, sz, ename, number, dyn) \
-	TOUCH_MEMSET(mem, addr, sz, 0) \
-	panwrap_log("mali_ptr %s_%d_p = pandev_upload(%d, NULL, alloc_gpu_va_%d, %s, &%s_%d, sizeof(%s_%d), false);\n\n", ename, number, (dyn) ? -1 : (int) (((addr) - (mem)->gpu_va)), (mem)->allocation_number, (mem)->name, ename, number, ename, number);
-
-/* Job payloads are touched somewhat different than other structures, due to the
- * variable lengths and odd packing requirements */
-
-#define TOUCH_JOB_HEADER(mem, addr, sz, offset, number) \
-	TOUCH_MEMSET(mem, addr, sz, offset) \
-	panwrap_log("mali_ptr job_%d_p = pandev_upload(-1, NULL, alloc_gpu_va_%d, %s, &job_%d, sizeof(job_%d) - %d, true);\n\n", number, mem->allocation_number, mem->name, number, number, offset);
-
-#define TOUCH_SEQUENTIAL(mem, addr, sz, ename, number) \
-	TOUCH_MEMSET(mem, addr, sz, 0) \
-	panwrap_log("mali_ptr %s_%d_p = pandev_upload_sequential(alloc_gpu_va_%d, %s, &%s_%d, sizeof(%s_%d));\n\n", ename, number, mem->allocation_number, mem->name, ename, number, ename, number);
-
-/* Syntax sugar for sanely sized objects */
-
-#define TOUCH(mem, addr, obj, ename, number, dyn) \
-	TOUCH_LEN(mem, addr, sizeof(typeof(obj)), ename, number, dyn)
-
 void replay_memory();
 void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int len);
 char *pointer_as_memory_reference(mali_ptr ptr);
