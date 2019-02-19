@@ -29,7 +29,7 @@ static bool enable_timestamps = false,
 	    enable_hexdump_trimming = true;
 
 static struct timespec start_time;
-static FILE *log_output;
+FILE *log_output;
 
 /**
  * Grab the location of a symbol from the system's libc instead of our
