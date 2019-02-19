@@ -571,10 +571,7 @@ static void emit_atoms(void *ptr, bool bifrost) {
 		if (a->jc) {
 			int req = a->core_req | a->compat_core_req;
 
-			if (!(req & MALI_JD_REQ_SOFT_JOB))
-				job_numbers[i] = panwrap_replay_jc(a->jc, bifrost);
-			else if (req & MALI_JD_REQ_SOFT_REPLAY)
-				job_numbers[i] = panwrap_replay_soft_replay(a->jc);
+			/* TODO: Dump */
 		}
 	}
 

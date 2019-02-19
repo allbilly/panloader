@@ -25,7 +25,6 @@
 #include <panloader-util.h>
 #include <time.h>
 #include "panwrap-mmap.h"
-#include "panwrap-decoder.h"
 
 struct panwrap_flag_info {
 	u64 flag;
