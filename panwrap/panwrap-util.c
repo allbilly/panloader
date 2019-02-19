@@ -59,7 +59,7 @@ __rd_dlsym_helper(const char *name)
 	return func;
 }
 
-PANLOADER_CONSTRUCTOR {
+static void __attribute__((constructor)) constructor_util(void) {
 	const char *env;
 
 	env = getenv("PANWRAP_OUTPUT");

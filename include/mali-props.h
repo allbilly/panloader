@@ -258,7 +258,6 @@ struct mali_ioctl_gpu_props_reg_dump {
 	/** This must be last member of the structure */
 	struct mali_gpu_coherent_group_info coherency_info;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_gpu_props_reg_dump, 536, 536);
 
 #define MALI_IOCTL_GPU_PROPS_REG_DUMP      (_IOWR(0x82, 14, struct mali_ioctl_gpu_props_reg_dump))
 

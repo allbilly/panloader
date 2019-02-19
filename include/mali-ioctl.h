@@ -548,7 +548,6 @@ struct mali_jd_atom_v2 {
 	u8 :8;
 	mali_jd_core_req core_req;          /**< core requirements */
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_jd_atom_v2, 48, 48);
 
 /**
  * enum mali_error - Mali error codes shared with userspace
@@ -580,7 +579,6 @@ union mali_ioctl_header {
 
 	u64 :64;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(union mali_ioctl_header, 8, 8);
 
 struct mali_ioctl_get_version {
 	union mali_ioctl_header header;
@@ -588,7 +586,6 @@ struct mali_ioctl_get_version {
 	u16 minor; /* [out] */
 	u32 :32;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_get_version, 16, 16);
 
 struct mali_ioctl_mem_alloc {
 	union mali_ioctl_header header;
@@ -605,7 +602,6 @@ struct mali_ioctl_mem_alloc {
 	u32 :32;
 	u16 :16;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_mem_alloc, 56, 56);
 
 struct mali_mem_import_user_buffer {
 	u64 ptr;
@@ -629,7 +625,6 @@ struct mali_ioctl_mem_import {
 	u64 gpu_va;
 	u64 va_pages;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_mem_import, 48, 48);
 
 struct mali_ioctl_mem_commit {
 	union mali_ioctl_header header;
@@ -640,7 +635,6 @@ struct mali_ioctl_mem_commit {
 	u32 result_subcode;
 	u32 :32;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_mem_commit, 32, 32);
 
 enum mali_ioctl_mem_query_type {
 	MALI_MEM_QUERY_COMMIT_SIZE = 1,
@@ -657,7 +651,6 @@ struct mali_ioctl_mem_query {
 	/* [out] */
 	u64 value;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_mem_query, 32, 32);
 
 struct mali_ioctl_mem_free {
 	union mali_ioctl_header header;
@@ -698,14 +691,12 @@ struct mali_ioctl_sync {
 	} type :8;
 	u64 :56;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_sync, 40, 40);
 
 struct mali_ioctl_set_flags {
 	union mali_ioctl_header header;
 	u32 create_flags; /* [in] */
 	u32 :32;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_set_flags, 16, 16);
 
 struct mali_ioctl_stream_create {
 	union mali_ioctl_header header;
@@ -715,7 +706,6 @@ struct mali_ioctl_stream_create {
 	s32 fd;
 	u32 :32;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_stream_create, 48, 48);
 
 struct mali_ioctl_job_submit {
 	union mali_ioctl_header header;
@@ -724,14 +714,12 @@ struct mali_ioctl_job_submit {
 	u32 nr_atoms;
 	u32 stride;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_job_submit, 24, 24);
 
 struct mali_ioctl_get_context_id {
 	union mali_ioctl_header header;
 	/* [out] */
 	s64 id;
 } __attribute__((packed));
-ASSERT_SIZEOF_TYPE(struct mali_ioctl_get_context_id, 16, 16);
 
 #undef PAD_CPU_PTR
 

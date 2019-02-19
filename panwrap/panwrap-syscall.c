@@ -35,7 +35,7 @@
 #include "panwrap.h"
 
 static pthread_mutex_t l;
-PANLOADER_CONSTRUCTOR {
+static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_t mattr;
 
 	pthread_mutexattr_init(&mattr);
