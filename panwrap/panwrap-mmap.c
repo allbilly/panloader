@@ -150,39 +150,3 @@ struct panwrap_mapped_memory *panwrap_find_mapped_mem(void *addr)
 
 	return NULL;
 }
-
-struct panwrap_mapped_memory *panwrap_find_mapped_mem_containing(void *addr)
-{
-	struct panwrap_mapped_memory *pos;
-
-	list_for_each_entry(pos, &mmaps, node) {
-		if (addr >= pos->addr && addr < pos->addr + pos->length)
-			return pos;
-	}
-
-	return NULL;
-}
-
-struct panwrap_mapped_memory *panwrap_find_mapped_gpu_mem(mali_ptr addr)
-{
-	struct panwrap_mapped_memory *pos;
-
-	list_for_each_entry(pos, &mmaps, node) {
-		if (pos->gpu_va == addr)
-			return pos;
-	}
-
-	return NULL;
-}
-
-struct panwrap_mapped_memory *panwrap_find_mapped_gpu_mem_containing(mali_ptr addr)
-{
-	struct panwrap_mapped_memory *pos;
-
-	list_for_each_entry(pos, &mmaps, node) {
-		if (addr >= pos->gpu_va && addr < pos->gpu_va + pos->length)
-			return pos;
-	}
-
-	return NULL;
-}
