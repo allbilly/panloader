@@ -22,13 +22,6 @@
 #include <ctype.h>
 #include "panwrap.h"
 
-#define HEXDUMP_COL_LEN  4
-#define HEXDUMP_ROW_LEN 16
-
-static bool enable_timestamps = false,
-	    enable_hexdump_trimming = true;
-
-static struct timespec start_time;
 FILE *log_output;
 
 /**

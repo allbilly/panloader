@@ -119,70 +119,11 @@ ioctl_get_info(unsigned long int request)
 }
 
 static int mali_fd = 0;
-static long context_id = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
-
-#define FLAG_INFO(flag) { MALI_MEM_##flag, "MALI_MEM_" #flag }
-static const struct panwrap_flag_info mem_flag_info[] = {
-	FLAG_INFO(PROT_CPU_RD),
-	FLAG_INFO(PROT_CPU_WR),
-	FLAG_INFO(PROT_GPU_RD),
-	FLAG_INFO(PROT_GPU_WR),
-	FLAG_INFO(PROT_GPU_EX),
-	FLAG_INFO(GROW_ON_GPF),
-	FLAG_INFO(COHERENT_SYSTEM),
-	FLAG_INFO(COHERENT_LOCAL),
-	FLAG_INFO(CACHED_CPU),
-	FLAG_INFO(SAME_VA),
-	FLAG_INFO(NEED_MMAP),
-	FLAG_INFO(COHERENT_SYSTEM_REQUIRED),
-	FLAG_INFO(SECURE),
-	FLAG_INFO(DONT_NEED),
-	FLAG_INFO(IMPORT_SHARED),
-	{}
-};
-#undef FLAG_INFO
-
-#define FLAG_INFO(flag) { MALI_JD_REQ_##flag, "MALI_JD_REQ_" #flag }
-static const struct panwrap_flag_info jd_req_flag_info[] = {
-	FLAG_INFO(FS),
-	FLAG_INFO(CS),
-	FLAG_INFO(T),
-	FLAG_INFO(CF),
-	FLAG_INFO(V),
-	FLAG_INFO(FS_AFBC),
-	FLAG_INFO(EVENT_COALESCE),
-	FLAG_INFO(COHERENT_GROUP),
-	FLAG_INFO(PERMON),
-	FLAG_INFO(EXTERNAL_RESOURCES),
-	FLAG_INFO(ONLY_COMPUTE),
-	FLAG_INFO(SPECIFIC_COHERENT_GROUP),
-	FLAG_INFO(EVENT_ONLY_ON_FAILURE),
-	FLAG_INFO(EVENT_NEVER),
-	FLAG_INFO(SKIP_CACHE_START),
-	FLAG_INFO(SKIP_CACHE_END),
-	{}
-};
-#undef FLAG_INFO
-
-#define FLAG_INFO(flag) { JS_FEATURE_##flag, "JS_FEATURE_" #flag }
-static const struct panwrap_flag_info js_feature_info[] = {
-	FLAG_INFO(NULL_JOB),
-	FLAG_INFO(SET_VALUE_JOB),
-	FLAG_INFO(CACHE_FLUSH_JOB),
-	FLAG_INFO(COMPUTE_JOB),
-	FLAG_INFO(VERTEX_JOB),
-	FLAG_INFO(GEOMETRY_JOB),
-	FLAG_INFO(TILER_JOB),
-	FLAG_INFO(FUSED_JOB),
-	FLAG_INFO(FRAGMENT_JOB),
-	{}
-};
-#undef FLAG_INFO
 
 /**
  * Overriden libc functions start here
@@ -259,9 +200,6 @@ extern FILE * log_output;
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
-	const char *name;
-	char *lname;
-	int number;
 	PROLOG(ioctl);
 	unsigned long int request = _request;
 	int ioc_size = _IOC_SIZE(request);
@@ -282,10 +220,6 @@ int ioctl(int fd, int _request, ...)
 		return orig_ioctl(fd, request, ptr);
 
 	LOCK();
-	name = ioctl_get_info(request)->name ?: "???";
-
-	bool ignore = false;
-
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
@@ -293,7 +227,7 @@ int ioctl(int fd, int _request, ...)
 		struct mali_jd_atom_v2 *atoms = js->addr;
 		for (unsigned i = 0; i < js->nr_atoms; ++i) {
 			unsigned core_req = atoms[i].core_req | atoms[i].compat_core_req;
-			fprintf(log_output, "JS %llx %X %d\n", atoms[i].jc, core_req, bifrost);
+			fprintf(log_output, "JS %" PRIx64 " %X %d\n", atoms[i].jc, core_req, bifrost);
 		}
 
 		replay_memory();

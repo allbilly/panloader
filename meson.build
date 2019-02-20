@@ -10,8 +10,6 @@ is_android = cc.get_define('__ANDROID__') == '1'
 
 test_cc_flags = [
     '-O3',
-#    '-pg',
-#    '-g',
     '-Wall',
     '-Wno-unused-parameter',
     '-Wno-sign-compare',

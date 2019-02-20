@@ -31,91 +31,21 @@
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
-#define FLAG_INFO(flag) { flag, #flag }
-static const struct panwrap_flag_info mmap_flags_flag_info[] = {
-	FLAG_INFO(MAP_SHARED),
-	FLAG_INFO(MAP_PRIVATE),
-	FLAG_INFO(MAP_ANONYMOUS),
-	FLAG_INFO(MAP_DENYWRITE),
-	FLAG_INFO(MAP_FIXED),
-	FLAG_INFO(MAP_GROWSDOWN),
-	FLAG_INFO(MAP_HUGETLB),
-	FLAG_INFO(MAP_LOCKED),
-	FLAG_INFO(MAP_NONBLOCK),
-	FLAG_INFO(MAP_NORESERVE),
-	FLAG_INFO(MAP_POPULATE),
-	FLAG_INFO(MAP_STACK),
-#if MAP_UNINITIALIZED != 0
-	FLAG_INFO(MAP_UNINITIALIZED),
-#endif
-	{}
-};
-
-static const struct panwrap_flag_info mmap_prot_flag_info[] = {
-	FLAG_INFO(PROT_EXEC),
-	FLAG_INFO(PROT_READ),
-	FLAG_INFO(PROT_WRITE),
-	{}
-};
-#undef FLAG_INFO
-
-char* pointer_as_memory_reference(mali_ptr ptr)
-{
-	struct panwrap_mapped_memory *mapped;
-	char *out = malloc(128);
-
-	/* First check for SAME_VA mappings, then look for non-SAME_VA
-	 * mappings, then for unmapped regions */
-
-	if ((ptr == (uintptr_t) ptr && (mapped = panwrap_find_mapped_mem_containing((void*) (uintptr_t) ptr))) ||
-		(mapped = panwrap_find_mapped_gpu_mem_containing(ptr))) {
-
-		snprintf(out, 128, "alloc_gpu_va_%d + %d", mapped->allocation_number, (int) (ptr - mapped->gpu_va));
-		return out;
-	} 
-
-	struct panwrap_allocated_memory *pos, *mem = NULL;
-
-	/* Find the pending unmapped allocation for the memory */
-	list_for_each_entry(pos, &allocations, node) {
-		if (ptr >= pos->gpu_va && ptr < (pos->gpu_va + pos->length)) {
-			mem = pos;
-			break;
-		}
-	}
-
-	if (mem) {
-		snprintf(out, 128, "alloc_gpu_va_%d + %d", mem->allocation_number, (int) (ptr - mem->gpu_va));
-		return out;
-	}
-
-	/* Just use the raw address if other options are exhausted */
-
-	snprintf(out, 128, MALI_PTR_FMT, ptr);
-	return out;
-}
-
-void replay_memory_specific(struct panwrap_mapped_memory *pos, int offset, int len)
-{
-	/* If we don't have write access, no replay :) */
-	if (!(pos->flags & MALI_MEM_PROT_CPU_WR)) return;
-	if (pos->flags & MALI_MEM_GROW_ON_GPF) return;
-
-	/* Dump to file */
-
-	char filename[128];
-	snprintf(filename, 128, "/dev/shm/%s.bin", pos->name);
-	FILE *fp = fopen(filename, "wb");
-	fwrite(pos->addr, 1, len, fp);
-	fclose(fp);
-}
-
 void replay_memory()
 {
 	struct panwrap_mapped_memory *pos;
 
 	list_for_each_entry(pos, &mmaps, node) {
-		replay_memory_specific(pos, 0, pos->length); 
+		/* If we don't have write access, no replay */
+		if (!(pos->flags & MALI_MEM_PROT_CPU_WR)) continue;
+		if (pos->flags & MALI_MEM_GROW_ON_GPF) continue;
+
+		/* Dump to file */
+		char filename[128];
+		snprintf(filename, 128, "/dev/shm/%s.bin", pos->name);
+		FILE *fp = fopen(filename, "wb");
+		fwrite(pos->addr, 1, pos->length, fp);
+		fclose(fp);
 	}
 }
 
@@ -176,7 +106,6 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	mapped_mem->prot = prot;
 	mapped_mem->flags = mem->flags;
 	mapped_mem->allocation_number = mem->allocation_number;
-	mapped_mem->touched = calloc(length, sizeof(bool));
 
 	list_add(&mapped_mem->node, &mmaps);
 
@@ -190,7 +119,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			mapped_mem->allocation_number);
 
 	/* Track it */
-	fprintf(log_output, "MMAP %llx %s.bin\n", mapped_mem->gpu_va, mapped_mem->name);
+	fprintf(log_output, "MMAP %" PRIx64"  %s.bin\n", mapped_mem->gpu_va, mapped_mem->name);
 }
 
 void panwrap_track_munmap(void *addr)
