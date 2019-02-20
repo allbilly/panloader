@@ -21,11 +21,6 @@
 #include <time.h>
 #include "panwrap-mmap.h"
 
-struct panwrap_flag_info {
-	u64 flag;
-	const char *name;
-};
-
 #define PROLOG(func) 					\
 	static typeof(func) *orig_##func = NULL;	\
 	if (!orig_##func)				\

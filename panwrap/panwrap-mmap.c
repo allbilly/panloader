@@ -31,6 +31,8 @@
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
+extern char *log_base;
+
 void replay_memory()
 {
 	struct panwrap_mapped_memory *pos;
@@ -42,7 +44,7 @@ void replay_memory()
 
 		/* Dump to file */
 		char filename[128];
-		snprintf(filename, 128, "/dev/shm/%s.bin", pos->name);
+		snprintf(filename, 128, "%s/%s.bin", log_base, pos->name);
 		FILE *fp = fopen(filename, "wb");
 		fwrite(pos->addr, 1, pos->length, fp);
 		fclose(fp);

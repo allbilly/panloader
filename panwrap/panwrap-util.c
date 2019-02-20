@@ -23,6 +23,7 @@
 #include "panwrap.h"
 
 FILE *log_output;
+char *log_base;
 
 /**
  * Grab the location of a symbol from the system's libc instead of our
@@ -55,22 +56,19 @@ __rd_dlsym_helper(const char *name)
 static void __attribute__((constructor)) constructor_util(void) {
 	const char *env;
 
-	env = getenv("PANWRAP_OUTPUT");
-	if (env) {
-		/* Don't try to reopen stderr or stdout, that won't work */
-		if (strcmp(env, "/dev/stderr") == 0) {
-			log_output = stderr;
-		} else if (strcmp(env, "/dev/stdout") == 0) {
-			log_output = stdout;
-		} else {
-			log_output = fopen(env, "w+");
-			if (!log_output) {
-				fprintf(stderr, "Failed to open %s: %s\n",
-					env, strerror(errno));
-				exit(1);
-			}
-		}
-	} else {
-		log_output = stdout;
+	log_base = getenv("PANWRAP_OUTPUT");
+
+	if (!log_base) {
+		log_base = "/dev/shm";
+	}
+
+	char control_name[256];
+	snprintf(control_name, sizeof(control_name), "%s/control.log", log_base);
+	log_output = fopen(control_name, "w+");
+
+	if (!log_output) {
+		fprintf(stderr, "Failed to open %s: %s\n",
+			env, strerror(errno));
+		exit(1);
 	}
 }
