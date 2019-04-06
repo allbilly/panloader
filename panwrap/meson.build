@@ -2,8 +2,6 @@ srcs = [
     'panwrap-syscall.c',
     'panwrap-util.c',
     'panwrap-mmap.c',
-    'panwrap-decoder.c',
-    'panwrap-shader.c'
 ]
 
 shared_library(
@@ -12,7 +10,6 @@ shared_library(
     include_directories: inc,
     dependencies: [
         common_dep,
-        spd_dep
     ],
     install: true,
 )
