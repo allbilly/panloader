@@ -36,7 +36,6 @@ common_exec_largs += ['-pg']
 m_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: false)
 pthread_dep = dependency('threads')
-spd_dep = dependency('ShaderProgramDisassembler', required: true)
 
 common_dep = [
     m_dep,
