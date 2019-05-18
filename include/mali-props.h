@@ -259,6 +259,4 @@ struct mali_ioctl_gpu_props_reg_dump {
 	struct mali_gpu_coherent_group_info coherency_info;
 } __attribute__((packed));
 
-#define MALI_IOCTL_GPU_PROPS_REG_DUMP      (_IOWR(0x82, 14, struct mali_ioctl_gpu_props_reg_dump))
-
 #endif

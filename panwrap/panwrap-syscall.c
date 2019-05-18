@@ -66,8 +66,10 @@ static struct device_info mali_info = {
 	.info = {
 		IOCTL_TYPE(0x80) {
 			IOCTL_INFO(GET_VERSION),
+#ifndef dvalin
 		},
 		IOCTL_TYPE(0x82) {
+#endif
 			IOCTL_INFO(MEM_ALLOC),
 			IOCTL_INFO(MEM_IMPORT),
 			IOCTL_INFO(MEM_COMMIT),
@@ -76,35 +78,11 @@ static struct device_info mali_info = {
 			IOCTL_INFO(MEM_FLAGS_CHANGE),
 			IOCTL_INFO(MEM_ALIAS),
 			IOCTL_INFO(SYNC),
-			IOCTL_INFO(POST_TERM),
-			IOCTL_INFO(HWCNT_SETUP),
-			IOCTL_INFO(HWCNT_DUMP),
-			IOCTL_INFO(HWCNT_CLEAR),
+#ifndef dvalin
 			IOCTL_INFO(GPU_PROPS_REG_DUMP),
-			IOCTL_INFO(FIND_CPU_OFFSET),
 			IOCTL_INFO(GET_VERSION_NEW),
-			IOCTL_INFO(SET_FLAGS),
-			IOCTL_INFO(SET_TEST_DATA),
-			IOCTL_INFO(INJECT_ERROR),
-			IOCTL_INFO(MODEL_CONTROL),
-			IOCTL_INFO(KEEP_GPU_POWERED),
-			IOCTL_INFO(FENCE_VALIDATE),
-			IOCTL_INFO(STREAM_CREATE),
-			IOCTL_INFO(GET_PROFILING_CONTROLS),
-			IOCTL_INFO(SET_PROFILING_CONTROLS),
-			IOCTL_INFO(DEBUGFS_MEM_PROFILE_ADD),
+#endif
 			IOCTL_INFO(JOB_SUBMIT),
-			IOCTL_INFO(DISJOINT_QUERY),
-			IOCTL_INFO(GET_CONTEXT_ID),
-			IOCTL_INFO(TLSTREAM_ACQUIRE_V10_4),
-			IOCTL_INFO(TLSTREAM_TEST),
-			IOCTL_INFO(TLSTREAM_STATS),
-			IOCTL_INFO(TLSTREAM_FLUSH),
-			IOCTL_INFO(HWCNT_READER_SETUP),
-			IOCTL_INFO(SET_PRFCNT_VALUES),
-			IOCTL_INFO(SOFT_EVENT_UPDATE),
-			IOCTL_INFO(MEM_JIT_INIT),
-			IOCTL_INFO(TLSTREAM_ACQUIRE),
 		},
 	},
 };
@@ -206,6 +184,11 @@ int ioctl(int fd, int _request, ...)
 	int ret;
 	void *ptr;
 
+#ifdef dvalin
+	if (request & 0x0F00)
+		ioc_size = 1;
+#endif
+
 	if (ioc_size) {
 		va_list args;
 
@@ -233,15 +216,36 @@ int ioctl(int fd, int _request, ...)
 		replay_memory();
 	}
 
+	mali_ptr alloc_va_pages = 0;
+
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
+		const union mali_ioctl_mem_alloc *args = ptr;
+
+#ifdef dvalin
+		alloc_va_pages = args->in.va_pages;
+#else
+		alloc_va_pages = args->inout.va_pages;
+#endif
+	}
+
 	ret = orig_ioctl(fd, request, ptr);
 
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
-		const struct mali_ioctl_mem_alloc *args = ptr;
+		const union mali_ioctl_mem_alloc *args = ptr;
 
-		panwrap_track_allocation(args->gpu_va, args->flags, allocation_number++, args->va_pages * 4096);
+#ifdef dvalin
+		mali_ptr va = args->out.gpu_va;
+		u64 flags = args->out.flags;
+#else
+		mali_ptr va = args->inout.gpu_va;
+		u64 flags = args->inout.flags;
+#endif
+
+		panwrap_track_allocation(va, flags, allocation_number++, alloc_va_pages * 4096);
 	}
 
+#ifndef dvalin
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GPU_PROPS_REG_DUMP)) {
 		const struct mali_ioctl_gpu_props_reg_dump *dump = ptr;
 		unsigned product_id = dump->core.product_id;
@@ -249,6 +253,9 @@ int ioctl(int fd, int _request, ...)
 		if (product_id >> 12 == 6 && product_id != 0x6956 /* T60x */)
 			bifrost = true;
 	}
+#else
+	bifrost = true;
+#endif
 
 	UNLOCK();
 	return ret;
