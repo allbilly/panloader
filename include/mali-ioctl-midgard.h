@@ -19,8 +19,8 @@
 #define MALI_IOCTL_TYPE_MAX   0x82
 
 union mali_ioctl_mem_alloc {
-	union mali_ioctl_header header;
 	struct {
+		union mali_ioctl_header header;
 		/* [in] */
 		u64 va_pages;
 		u64 commit_pages;
