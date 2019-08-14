@@ -47,10 +47,7 @@ struct panwrap_mapped_memory {
 void panwrap_track_allocation(mali_ptr gpu_va, int flags, int number, size_t length);
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
                         int prot, int flags);
-void panwrap_track_munmap(void *addr);
 
 struct panwrap_mapped_memory *panwrap_find_mapped_mem(void *addr);
-
-void replay_memory(void);
 
 #endif /* __MMAP_TRACE_H__ */

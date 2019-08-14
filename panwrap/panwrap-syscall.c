@@ -33,6 +33,7 @@
 #include <mali-props.h>
 #include <list.h>
 #include "panwrap.h"
+#include "public.h"
 
 static pthread_mutex_t l;
 static void __attribute__((constructor)) panloader_constructor(void) {
@@ -173,7 +174,6 @@ close(int fd)
 /* HW version */
 static bool bifrost = false;
 int allocation_number = 0;
-extern FILE * log_output;
 
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
@@ -206,14 +206,10 @@ int ioctl(int fd, int _request, ...)
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
-
 		struct mali_jd_atom_v2 *atoms = js->addr;
-		for (unsigned i = 0; i < js->nr_atoms; ++i) {
-			unsigned core_req = atoms[i].core_req | atoms[i].compat_core_req;
-			fprintf(log_output, "JS %" PRIx64 " %X %d\n", atoms[i].jc, core_req, bifrost);
-		}
 
-		replay_memory();
+		for (unsigned i = 0; i < js->nr_atoms; ++i)
+                        pandecode_jc(atoms[i].jc, bifrost);
 	}
 
 	mali_ptr alloc_va_pages = 0;
@@ -307,25 +303,3 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 #endif
 }
 //#endif
-
-int munmap(void *addr, size_t length)
-{
-	int ret;
-	struct panwrap_mapped_memory *mem;
-	PROLOG(munmap);
-
-	if (!mali_fd)
-		return orig_munmap(addr, length);
-
-	LOCK();
-	ret = orig_munmap(addr, length);
-	mem = panwrap_find_mapped_mem(addr);
-	if (!mem)
-		goto out;
-
-	list_del(&mem->node);
-	free(mem);
-out:
-	UNLOCK();
-	return ret;
-}

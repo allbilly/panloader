@@ -21,9 +21,7 @@
 #include <time.h>
 #include <ctype.h>
 #include "panwrap.h"
-
-FILE *log_output;
-char *log_base;
+#include "public.h"
 
 /**
  * Grab the location of a symbol from the system's libc instead of our
@@ -54,19 +52,5 @@ __rd_dlsym_helper(const char *name)
 }
 
 static void __attribute__((constructor)) constructor_util(void) {
-	log_base = getenv("PANWRAP_OUTPUT");
-
-	if (!log_base) {
-		log_base = "/dev/shm";
-	}
-
-	char control_name[256];
-	snprintf(control_name, sizeof(control_name), "%s/control.log", log_base);
-	log_output = fopen(control_name, "w+");
-
-	if (!log_output) {
-		fprintf(stderr, "Failed to open %s: %s\n",
-			control_name, strerror(errno));
-		exit(1);
-	}
+        pandecode_initialize();
 }

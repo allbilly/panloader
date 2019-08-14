@@ -37,10 +37,19 @@ m_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: false)
 pthread_dep = dependency('threads')
 
+libpanfrost_decode_dep = cc.find_library('libpanfrost_decode', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/pandecode')
+libpanfrost_midgard_dep = cc.find_library('libpanfrost_midgard', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/midgard')
+libpanfrost_bifrost_dep = cc.find_library('libpanfrost_bifrost', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/bifrost')
+util_dep = cc.find_library('libmesa_util', dirs : meson.current_source_dir() + '/../../../../build/src/util')
+
 common_dep = [
     m_dep,
     dl_dep,
     pthread_dep,
+    libpanfrost_decode_dep,
+    libpanfrost_midgard_dep,
+    libpanfrost_bifrost_dep,
+    util_dep
 ]
 
 if not cc.has_argument('-Werror=attributes')
@@ -69,7 +78,10 @@ foreach t: test_c_srcs
     endif
 endforeach
 
-inc = include_directories('include')
+inc = [
+        include_directories('include'),
+        include_directories('..'),
+]
 
 subdir('include')
 subdir('panwrap')

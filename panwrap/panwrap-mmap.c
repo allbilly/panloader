@@ -28,28 +28,10 @@
 #include <linux/mman.h>
 #endif
 
+#include "public.h"
+
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
-
-extern char *log_base;
-
-void replay_memory()
-{
-	struct panwrap_mapped_memory *pos;
-
-	list_for_each_entry(pos, &mmaps, node) {
-		/* If we don't have write access, no replay */
-		if (!(pos->flags & MALI_MEM_PROT_CPU_WR)) continue;
-		if (pos->flags & MALI_MEM_GROW_ON_GPF) continue;
-
-		/* Dump to file */
-		char filename[128];
-		snprintf(filename, 128, "%s/%s.bin", log_base, pos->name);
-		FILE *fp = fopen(filename, "wb");
-		fwrite(pos->addr, 1, pos->length, fp);
-		fclose(fp);
-	}
-}
 
 void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t length)
 {
@@ -67,8 +49,6 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	if (mem->gpu_va >> 28 == 0xb)
 		panwrap_track_mmap(addr, (void *) (uintptr_t) addr, length, PROT_READ | PROT_WRITE, MAP_SHARED);
 }
-
-extern FILE * log_output;
 
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			int prot, int flags)
@@ -97,56 +77,19 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 #define MEM_COOKIE_VA 0x41000
 
-	if (mem->flags & MALI_MEM_SAME_VA && gpu_va == MEM_COOKIE_VA) {
-		mapped_mem->gpu_va = (mali_ptr) (uintptr_t) addr;
-	} else { 
-		mapped_mem->gpu_va = gpu_va;
-	}
+	if (mem->flags & MALI_MEM_SAME_VA && gpu_va == MEM_COOKIE_VA)
+		gpu_va = (mali_ptr) (uintptr_t) addr;
 
-	mapped_mem->length = length;
-	mapped_mem->addr = addr;
-	mapped_mem->prot = prot;
-	mapped_mem->flags = mem->flags;
-	mapped_mem->allocation_number = mem->allocation_number;
+	/* Generate somewhat semantic name for the region */
+	char name[512];
 
-	list_add(&mapped_mem->node, &mmaps);
+	snprintf(name, sizeof(name) -1,
+			"%s_%d",
+			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
+			mem->allocation_number);
+
+	pandecode_inject_mmap(gpu_va, addr, length, name);
 
 	list_del(&mem->node);
 	free(mem);
-
-	/* Generate somewhat semantic name for the region */
-	snprintf(mapped_mem->name, sizeof(mapped_mem->name),
-			"%s_%d",
-			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
-			mapped_mem->allocation_number);
-
-	/* Track it */
-	fprintf(log_output, "MMAP %" PRIx64"  %s.bin\n", mapped_mem->gpu_va, mapped_mem->name);
-}
-
-void panwrap_track_munmap(void *addr)
-{
-	struct panwrap_mapped_memory *mapped_mem =
-		panwrap_find_mapped_mem(addr);
-
-	if (!mapped_mem) {
-		printf("// Unknown mmap %p unmapped\n", addr);
-		return;
-	}
-
-	list_del(&mapped_mem->node);
-
-	free(mapped_mem);
-}
-
-struct panwrap_mapped_memory *panwrap_find_mapped_mem(void *addr)
-{
-	struct panwrap_mapped_memory *pos;
-
-	list_for_each_entry(pos, &mmaps, node) {
-		if (pos->addr == addr)
-			return pos;
-	}
-
-	return NULL;
 }
