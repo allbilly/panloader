@@ -54,8 +54,6 @@ __rd_dlsym_helper(const char *name)
 }
 
 static void __attribute__((constructor)) constructor_util(void) {
-	const char *env;
-
 	log_base = getenv("PANWRAP_OUTPUT");
 
 	if (!log_base) {
@@ -68,7 +66,7 @@ static void __attribute__((constructor)) constructor_util(void) {
 
 	if (!log_output) {
 		fprintf(stderr, "Failed to open %s: %s\n",
-			env, strerror(errno));
+			control_name, strerror(errno));
 		exit(1);
 	}
 }
