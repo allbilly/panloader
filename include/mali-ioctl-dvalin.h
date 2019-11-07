@@ -30,6 +30,12 @@ union mali_ioctl_mem_alloc {
 	} out;
 } __attribute__((packed));
 
+struct mali_ioctl_get_gpuprops {
+	u64 buffer;
+	u32 size;
+	u32 flags;
+};
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
