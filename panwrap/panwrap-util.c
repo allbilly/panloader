@@ -52,5 +52,5 @@ __rd_dlsym_helper(const char *name)
 }
 
 static void __attribute__((constructor)) constructor_util(void) {
-        pandecode_initialize();
+        pandecode_initialize(true);
 }
