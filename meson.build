@@ -41,6 +41,7 @@ libpanfrost_decode_dep = cc.find_library('libpanfrost_decode', dirs : meson.curr
 libpanfrost_midgard_dep = cc.find_library('libpanfrost_midgard', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/midgard')
 libpanfrost_bifrost_dep = cc.find_library('libpanfrost_bifrost', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/bifrost')
 libpanfrost_encoder_dep = cc.find_library('libpanfrost_encoder', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/encoder')
+libpanfrost_util_dep = cc.find_library('libpanfrost_util', dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/util')
 util_dep = cc.find_library('libmesa_util', dirs : meson.current_source_dir() + '/../../../../build/src/util')
 
 common_dep = [
@@ -51,6 +52,7 @@ common_dep = [
     libpanfrost_midgard_dep,
     libpanfrost_bifrost_dep,
     libpanfrost_encoder_dep,
+    libpanfrost_util_dep,
     util_dep
 ]
 

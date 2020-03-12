@@ -260,6 +260,8 @@ int ioctl(int fd, int _request, ...)
                        /* based on mali_kbase_gpu_id.h and mali_kbase_hw.c */
 		       if (product_id >> 12 == 6 && product_id != 0x6956 /* T60x */)
                                bifrost = true;
+                       if (product_id >> 12 == 7)
+                               bifrost = true;
                 }
        }
 #endif
