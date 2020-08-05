@@ -1,10 +1,10 @@
 Build mesa with panfrost. Clone panwrap into:
 
-        mesa/src/panfrost/pandecode/
+        mesa/src/panfrost/lib/
 
 So you have a path like:
 
-        /home/alyssa/mesa/src/panfrost/pandecode/panloader/panwrap
+        /home/alyssa/mesa/src/panfrost/lib/panloader/panwrap
 
 (Yes, really.)
 
