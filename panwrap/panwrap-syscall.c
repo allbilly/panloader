@@ -33,7 +33,7 @@
 #include <mali-props.h>
 #include <list.h>
 #include "panwrap.h"
-#include "public.h"
+#include "wrap.h"
 
 static pthread_mutex_t l;
 static void __attribute__((constructor)) panloader_constructor(void) {

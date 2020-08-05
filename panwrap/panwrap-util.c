@@ -21,7 +21,7 @@
 #include <time.h>
 #include <ctype.h>
 #include "panwrap.h"
-#include "public.h"
+#include "wrap.h"
 
 /**
  * Grab the location of a symbol from the system's libc instead of our

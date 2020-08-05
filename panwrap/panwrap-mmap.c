@@ -28,7 +28,7 @@
 #include <linux/mman.h>
 #endif
 
-#include "public.h"
+#include "wrap.h"
 
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
