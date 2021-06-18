@@ -122,34 +122,6 @@ pandecode_validate_buffer(mali_ptr addr, size_t sz)
         }
 }
 
-/* Midgard's tiler descriptor is embedded within the
- * larger FBD */
-
-static void
-pandecode_midgard_tiler_descriptor(
-                const struct mali_midgard_tiler_packed *tp,
-                const struct mali_midgard_tiler_weights_packed *wp)
-{
-        pan_unpack(tp, MIDGARD_TILER, t);
-        DUMP_UNPACKED(MIDGARD_TILER, t, "Tiler:\n");
-
-        /* We've never seen weights used in practice, but they exist */
-        pan_unpack(wp, MIDGARD_TILER_WEIGHTS, w);
-        bool nonzero_weights = false;
-
-        nonzero_weights |= w.weight0 != 0x0;
-        nonzero_weights |= w.weight1 != 0x0;
-        nonzero_weights |= w.weight2 != 0x0;
-        nonzero_weights |= w.weight3 != 0x0;
-        nonzero_weights |= w.weight4 != 0x0;
-        nonzero_weights |= w.weight5 != 0x0;
-        nonzero_weights |= w.weight6 != 0x0;
-        nonzero_weights |= w.weight7 != 0x0;
-
-        if (nonzero_weights)
-                DUMP_UNPACKED(MIDGARD_TILER_WEIGHTS, w, "Tiler Weights:\n");
-}
-
 /* Information about the framebuffer passed back for
  * additional analysis */
 
@@ -160,41 +132,6 @@ struct pandecode_fbd {
         bool has_extra;
 };
 
-static struct pandecode_fbd
-pandecode_sfbd(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_id)
-{
-        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
-        const void *PANDECODE_PTR_VAR(s, mem, (mali_ptr) gpu_va);
-
-        struct pandecode_fbd info = {
-                .has_extra = false,
-                .rt_count = 1
-        };
-
-        pandecode_log("Single-Target Framebuffer:\n");
-        pandecode_indent++;
-
-        DUMP_SECTION(SINGLE_TARGET_FRAMEBUFFER, LOCAL_STORAGE, s, "Local Storage:\n");
-        pan_section_unpack(s, SINGLE_TARGET_FRAMEBUFFER, PARAMETERS, p);
-        DUMP_UNPACKED(SINGLE_TARGET_FRAMEBUFFER_PARAMETERS, p, "Parameters:\n");
-
-        const void *t = pan_section_ptr(s, SINGLE_TARGET_FRAMEBUFFER, TILER);
-        const void *w = pan_section_ptr(s, SINGLE_TARGET_FRAMEBUFFER, TILER_WEIGHTS);
-
-        pandecode_midgard_tiler_descriptor(t, w);
-
-        pandecode_indent--;
-
-        /* Dummy unpack of the padding section to make sure all words are 0.
-         * No need to call print here since the section is supposed to be empty.
-         */
-        pan_section_unpack(s, SINGLE_TARGET_FRAMEBUFFER, PADDING_1, padding1);
-        pan_section_unpack(s, SINGLE_TARGET_FRAMEBUFFER, PADDING_2, padding2);
-        pandecode_log("\n");
-
-        return info;
-}
-
 static void
 pandecode_compute_fbd(uint64_t gpu_va, int job_no)
 {
@@ -204,7 +141,7 @@ pandecode_compute_fbd(uint64_t gpu_va, int job_no)
 }
 
 static void
-pandecode_render_target(uint64_t gpu_va, unsigned job_no, bool is_bifrost, unsigned gpu_id,
+pandecode_render_target(uint64_t gpu_va, unsigned job_no, unsigned gpu_id,
                         const struct MALI_MULTI_TARGET_FRAMEBUFFER_PARAMETERS *fb)
 {
         pandecode_log("Color Render Targets:\n");
@@ -249,7 +186,7 @@ pandecode_mfbd_bifrost_deps(const void *fb, int job_no)
 }
 
 static struct pandecode_fbd
-pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_compute, bool is_bifrost, unsigned gpu_id)
+pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_compute, unsigned gpu_id)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
         const void *PANDECODE_PTR_VAR(fb, mem, (mali_ptr) gpu_va);
@@ -257,17 +194,12 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_comput
 
         struct pandecode_fbd info;
 
-        if (is_bifrost)
-                pandecode_mfbd_bifrost_deps(fb, job_no);
+	pandecode_mfbd_bifrost_deps(fb, job_no);
  
         pandecode_log("Multi-Target Framebuffer:\n");
         pandecode_indent++;
 
-        if (is_bifrost) {
-                DUMP_SECTION(MULTI_TARGET_FRAMEBUFFER, BIFROST_PARAMETERS, fb, "Bifrost Params:\n");
-        } else {
-                DUMP_SECTION(MULTI_TARGET_FRAMEBUFFER, LOCAL_STORAGE, fb, "Local Storage:\n");
-        }
+	DUMP_SECTION(MULTI_TARGET_FRAMEBUFFER, BIFROST_PARAMETERS, fb, "Bifrost Params:\n");
 
         info.width = params.width;
         info.height = params.height;
@@ -275,20 +207,12 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_comput
         DUMP_UNPACKED(MULTI_TARGET_FRAMEBUFFER_PARAMETERS, params, "Parameters:\n");
 
         if (!is_compute) {
-                if (is_bifrost) {
-                        DUMP_SECTION(MULTI_TARGET_FRAMEBUFFER, BIFROST_TILER_POINTER, fb, "Tiler Pointer");
-                } else {
-                        const void *t = pan_section_ptr(fb, MULTI_TARGET_FRAMEBUFFER, TILER);
-                        const void *w = pan_section_ptr(fb, MULTI_TARGET_FRAMEBUFFER, TILER_WEIGHTS);
-                        pandecode_midgard_tiler_descriptor(t, w);
-                }
+		DUMP_SECTION(MULTI_TARGET_FRAMEBUFFER, BIFROST_TILER_POINTER, fb, "Tiler Pointer");
 	} else {
                 pandecode_msg("XXX: skipping compute MFBD, fixme\n");
         }
 
-        if (is_bifrost) {
-                pan_section_unpack(fb, MULTI_TARGET_FRAMEBUFFER, BIFROST_PADDING, padding);
-        }
+	pan_section_unpack(fb, MULTI_TARGET_FRAMEBUFFER, BIFROST_PADDING, padding);
 
         pandecode_indent--;
         pandecode_log("\n");
@@ -308,7 +232,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_comput
         }
 
         if (is_fragment)
-                pandecode_render_target(gpu_va, job_no, is_bifrost, gpu_id, &params);
+                pandecode_render_target(gpu_va, job_no, gpu_id, &params);
 
         return info;
 }
@@ -352,14 +276,6 @@ pandecode_bifrost_blend(void *descs, int job_no, int rt_no, mali_ptr frag_shader
                 return 0;
 
         return (frag_shader & 0xFFFFFFFF00000000ULL) | b.bifrost.internal.shader.pc;
-}
-
-static mali_ptr
-pandecode_midgard_blend_mrt(void *descs, int job_no, int rt_no)
-{
-        pan_unpack(descs + (rt_no * MALI_BLEND_LENGTH), BLEND, b);
-        DUMP_UNPACKED(BLEND, b, "Blend RT:\n");
-        return b.midgard.blend_shader ? (b.midgard.shader_pc & ~0xf) : 0;
 }
 
 /* Attributes and varyings have descriptor records, which contain information
@@ -469,7 +385,7 @@ pandecode_uniforms(mali_ptr uniforms, unsigned uniform_count)
 
 static void
 pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
-                             bool is_bifrost, unsigned gpu_id)
+		unsigned gpu_id)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(shader_ptr);
         uint8_t *PANDECODE_PTR_VAR(code, mem, shader_ptr);
@@ -540,26 +456,6 @@ pandecode_texture_payload(mali_ptr payload,
 }
 
 static void
-pandecode_texture(mali_ptr u,
-                struct pandecode_mapped_memory *tmem,
-                unsigned job_no, unsigned tex)
-{
-        struct pandecode_mapped_memory *mapped_mem = pandecode_find_mapped_gpu_mem_containing(u);
-        const uint8_t *cl = pandecode_fetch_gpu_mem(mapped_mem, u, MALI_MIDGARD_TEXTURE_LENGTH);
-
-        pan_unpack(cl, MIDGARD_TEXTURE, temp);
-        DUMP_UNPACKED(MIDGARD_TEXTURE, temp, "Texture:\n")
-
-        pandecode_indent++;
-        unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
-                              1 : temp.sample_count;
-        pandecode_texture_payload(u + MALI_MIDGARD_TEXTURE_LENGTH,
-                        temp.dimension, temp.texel_ordering, temp.manual_stride,
-                        temp.levels, nr_samples, temp.array_size, mapped_mem);
-        pandecode_indent--;
-}
-
-static void
 pandecode_bifrost_texture(
                 const void *cl,
                 unsigned job_no,
@@ -579,58 +475,35 @@ pandecode_bifrost_texture(
 
 static void
 pandecode_blend_shader_disassemble(mali_ptr shader, int job_no, int job_type,
-                                   bool is_bifrost, unsigned gpu_id)
+                                   unsigned gpu_id)
 {
-	pandecode_shader_disassemble(shader, job_no, job_type, is_bifrost, gpu_id);
+	pandecode_shader_disassemble(shader, job_no, job_type, gpu_id);
 }
 
 static void
-pandecode_textures(mali_ptr textures, unsigned texture_count, int job_no, bool is_bifrost)
+pandecode_textures(mali_ptr textures, unsigned texture_count, int job_no)
 {
-        struct pandecode_mapped_memory *mmem = pandecode_find_mapped_gpu_mem_containing(textures);
+	struct pandecode_mapped_memory *mmem = pandecode_find_mapped_gpu_mem_containing(textures);
 
-        if (!mmem)
-                return;
+	if (!mmem)
+		return;
 
-        if (is_bifrost) {
-                const void *cl = pandecode_fetch_gpu_mem(mmem,
-                                textures, MALI_BIFROST_TEXTURE_LENGTH *
-                                texture_count);
+	const void *cl = pandecode_fetch_gpu_mem(mmem,
+			textures, MALI_BIFROST_TEXTURE_LENGTH *
+			texture_count);
 
-                for (unsigned tex = 0; tex < texture_count; ++tex) {
-                        pandecode_bifrost_texture(cl +
-                                        MALI_BIFROST_TEXTURE_LENGTH * tex,
-                                        job_no, tex);
-                }
-        } else {
-                mali_ptr *PANDECODE_PTR_VAR(u, mmem, textures);
-
-                for (int tex = 0; tex < texture_count; ++tex) {
-                        mali_ptr *PANDECODE_PTR_VAR(u, mmem, textures + tex * sizeof(mali_ptr));
-                        char *a = pointer_as_memory_reference(*u);
-                        fprintf(pandecode_dump_stream, "%s,\n", a);
-                        free(a);
-                }
-
-                /* Now, finally, descend down into the texture descriptor */
-                for (unsigned tex = 0; tex < texture_count; ++tex) {
-                        mali_ptr *PANDECODE_PTR_VAR(u, mmem, textures + tex * sizeof(mali_ptr));
-                        struct pandecode_mapped_memory *tmem = pandecode_find_mapped_gpu_mem_containing(*u);
-                        if (tmem)
-                                pandecode_texture(*u, tmem, job_no, tex);
-                }
-        }
+	for (unsigned tex = 0; tex < texture_count; ++tex) {
+		pandecode_bifrost_texture(cl +
+				MALI_BIFROST_TEXTURE_LENGTH * tex,
+				job_no, tex);
+	}
 }
 
 static void
-pandecode_samplers(mali_ptr samplers, unsigned sampler_count, int job_no, bool is_bifrost)
+pandecode_samplers(mali_ptr samplers, unsigned sampler_count, int job_no)
 {
         for (int i = 0; i < sampler_count; ++i) {
-                if (is_bifrost) {
-                        DUMP_ADDR(BIFROST_SAMPLER, samplers + (MALI_BIFROST_SAMPLER_LENGTH * i), "Sampler:\n");
-                } else {
-                        DUMP_ADDR(MIDGARD_SAMPLER, samplers + (MALI_MIDGARD_SAMPLER_LENGTH * i), "Sampler:\n");
-                }
+		DUMP_ADDR(BIFROST_SAMPLER, samplers + (MALI_BIFROST_SAMPLER_LENGTH * i), "Sampler:\n");
         }
 }
 
@@ -638,7 +511,7 @@ static void
 pandecode_vertex_tiler_postfix_pre(
                 const struct MALI_DRAW *p,
                 int job_no, enum mali_job_type job_type,
-                char *suffix, bool is_bifrost, unsigned gpu_id)
+                char *suffix, unsigned gpu_id)
 {
         struct pandecode_mapped_memory *attr_mem;
 
@@ -647,15 +520,7 @@ pandecode_vertex_tiler_postfix_pre(
                 .rt_count = 1
         };
 
-        if (is_bifrost)
-                pandecode_compute_fbd(p->fbd & ~1, job_no);
-        else if (p->fbd & MALI_FBD_TAG_IS_MFBD)
-                fbd_info = pandecode_mfbd_bfr((u64) ((uintptr_t) p->fbd) & ~MALI_FBD_TAG_MASK,
-                                              job_no, false, job_type == MALI_JOB_TYPE_COMPUTE, is_bifrost, gpu_id);
-        else if (job_type == MALI_JOB_TYPE_COMPUTE)
-                pandecode_compute_fbd((u64) (uintptr_t) p->fbd, job_no);
-        else
-                fbd_info = pandecode_sfbd((u64) (uintptr_t) p->fbd, job_no, false, gpu_id);
+	pandecode_compute_fbd(p->fbd & ~1, job_no);
 
         int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
         int texture_count = 0, sampler_count = 0;
@@ -667,7 +532,7 @@ pandecode_vertex_tiler_postfix_pre(
                 pan_unpack(cl, RENDERER_STATE, state);
 
                 if (state.shader.shader & ~0xF)
-                        pandecode_shader_disassemble(state.shader.shader & ~0xF, job_no, job_type, is_bifrost, gpu_id);
+                        pandecode_shader_disassemble(state.shader.shader & ~0xF, job_no, job_type, gpu_id);
 
                 DUMP_UNPACKED(RENDERER_STATE, state, "State:\n");
                 pandecode_indent++;
@@ -678,42 +543,28 @@ pandecode_vertex_tiler_postfix_pre(
                 texture_count = state.shader.texture_count;
                 sampler_count = state.shader.sampler_count;
                 uniform_buffer_count = state.properties.uniform_buffer_count;
+		uniform_count = state.preload.uniform_count;
+		DUMP_UNPACKED(PRELOAD, state.preload, "Preload:\n");
 
-                if (is_bifrost)
-                        uniform_count = state.preload.uniform_count;
-                else
-                        uniform_count = state.properties.midgard.uniform_count;
-
-                if (is_bifrost)
-                        DUMP_UNPACKED(PRELOAD, state.preload, "Preload:\n");
-
-                if (!is_bifrost) {
-                        mali_ptr shader = state.sfbd_blend_shader & ~0xF;
-                        if (state.multisample_misc.sfbd_blend_shader && shader)
-                                pandecode_blend_shader_disassemble(shader, job_no, job_type, false, gpu_id);
-                }
                 pandecode_indent--;
                 pandecode_log("\n");
 
                 /* MRT blend fields are used whenever MFBD is used, with
                  * per-RT descriptors */
 
-                if (job_type == MALI_JOB_TYPE_TILER &&
-                    (is_bifrost || p->fbd & MALI_FBD_TAG_IS_MFBD)) {
+                if (job_type == MALI_JOB_TYPE_TILER) {
                         void* blend_base = ((void *) cl) + MALI_RENDERER_STATE_LENGTH;
 
                         for (unsigned i = 0; i < fbd_info.rt_count; i++) {
-                                mali_ptr shader = 0;
-
-                                if (is_bifrost)
-                                        shader = pandecode_bifrost_blend(blend_base, job_no, i,
-                                                                         state.shader.shader);
-				else
-                                        shader = pandecode_midgard_blend_mrt(blend_base, job_no, i);
+                                mali_ptr shader = 
+					pandecode_bifrost_blend(blend_base,
+							job_no, i,
+							state.shader.shader);
 
                                 if (shader & ~0xF)
-                                        pandecode_blend_shader_disassemble(shader, job_no, job_type,
-                                                                           is_bifrost, gpu_id);
+					pandecode_blend_shader_disassemble(shader,
+							job_no, job_type,
+							gpu_id);
                         }
                 }
         } else
@@ -763,10 +614,10 @@ pandecode_vertex_tiler_postfix_pre(
                 pandecode_msg("XXX: Uniforms referenced but not specified\n");
 
         if (p->textures)
-                pandecode_textures(p->textures, texture_count, job_no, is_bifrost);
+                pandecode_textures(p->textures, texture_count, job_no);
 
         if (p->samplers)
-                pandecode_samplers(p->samplers, sampler_count, job_no, is_bifrost);
+                pandecode_samplers(p->samplers, sampler_count, job_no);
 }
 
 static void
@@ -810,12 +661,12 @@ pandecode_primitive_size(const void *s, bool constant)
 static void
 pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
                                       const struct pandecode_mapped_memory *mem,
-                                      mali_ptr job, int job_no, bool is_bifrost,
-                                      unsigned gpu_id)
+				      mali_ptr job, int job_no, unsigned
+				      gpu_id)
 {
         struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, COMPUTE_JOB, DRAW, draw);
-        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", is_bifrost, gpu_id);
+        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", gpu_id);
 
         pandecode_log("Vertex Job Payload:\n");
         pandecode_indent++;
@@ -834,7 +685,7 @@ pandecode_tiler_job_bfr(const struct MALI_JOB_HEADER *h,
         struct mali_bifrost_tiler_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, BIFROST_TILER_JOB, DRAW, draw);
         pan_section_unpack(p, BIFROST_TILER_JOB, TILER, tiler_ptr);
-        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", true, gpu_id);
+        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", gpu_id);
 
         pandecode_log("Tiler Job Payload:\n");
         pandecode_indent++;
@@ -852,48 +703,21 @@ pandecode_tiler_job_bfr(const struct MALI_JOB_HEADER *h,
 }
 
 static void
-pandecode_tiler_job_mdg(const struct MALI_JOB_HEADER *h,
-                        const struct pandecode_mapped_memory *mem,
-                        mali_ptr job, int job_no, unsigned gpu_id)
-{
-        struct mali_midgard_tiler_job_packed *PANDECODE_PTR_VAR(p, mem, job);
-        pan_section_unpack(p, MIDGARD_TILER_JOB, DRAW, draw);
-        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", false, gpu_id);
-
-        pandecode_log("Tiler Job Payload:\n");
-        pandecode_indent++;
-        pandecode_invocation(pan_section_ptr(p, MIDGARD_TILER_JOB, INVOCATION));
-        pandecode_primitive(pan_section_ptr(p, MIDGARD_TILER_JOB, PRIMITIVE));
-        DUMP_UNPACKED(DRAW, draw, "Draw:\n");
-
-        pan_section_unpack(p, MIDGARD_TILER_JOB, PRIMITIVE, primitive);
-        pandecode_primitive_size(pan_section_ptr(p, MIDGARD_TILER_JOB, PRIMITIVE_SIZE),
-                                 primitive.point_size_array_format == MALI_POINT_SIZE_ARRAY_FORMAT_NONE);
-        pandecode_indent--;
-        pandecode_log("\n");
-}
-
-static void
 pandecode_fragment_job(const struct pandecode_mapped_memory *mem,
-                       mali_ptr job, int job_no,
-                       bool is_bifrost, unsigned gpu_id)
+		       mali_ptr job, int job_no, unsigned gpu_id)
 {
         struct mali_fragment_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, FRAGMENT_JOB, PAYLOAD, s);
 
         bool is_mfbd = s.framebuffer & MALI_FBD_TAG_IS_MFBD;
 
-        if (!is_mfbd && is_bifrost)
+        if (!is_mfbd)
                 pandecode_msg("XXX: Bifrost fragment must use MFBD\n");
 
         struct pandecode_fbd info;
 
-        if (is_mfbd)
-                info = pandecode_mfbd_bfr(s.framebuffer & ~MALI_FBD_TAG_MASK, job_no,
-                                          true, false, is_bifrost, gpu_id);
-        else
-                info = pandecode_sfbd(s.framebuffer & ~MALI_FBD_TAG_MASK, job_no,
-                                      true, gpu_id);
+	info = pandecode_mfbd_bfr(s.framebuffer & ~MALI_FBD_TAG_MASK, job_no,
+			true, false, gpu_id);
 
         /* Compute the tag for the tagged pointer. This contains the type of
          * FBD (MFBD/SFBD), and in the case of an MFBD, information about which
@@ -902,12 +726,10 @@ pandecode_fragment_job(const struct pandecode_mapped_memory *mem,
 
         unsigned expected_tag = is_mfbd ? MALI_FBD_TAG_IS_MFBD : 0;
 
-        if (is_mfbd) {
-                if (info.has_extra)
-                        expected_tag |= MALI_FBD_TAG_HAS_ZS_RT;
+	if (info.has_extra)
+		expected_tag |= MALI_FBD_TAG_HAS_ZS_RT;
 
-                expected_tag |= (MALI_POSITIVE(info.rt_count) << 2);
-        }
+	expected_tag |= (MALI_POSITIVE(info.rt_count) << 2);
 
         DUMP_UNPACKED(FRAGMENT_JOB_PAYLOAD, s, "Fragment Job Payload:\n");
 
@@ -969,20 +791,17 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                         break;
 
                 case MALI_JOB_TYPE_TILER:
-                        if (bifrost)
-                                pandecode_tiler_job_bfr(&h, mem, jc_gpu_va, job_no, gpu_id);
-                        else
-                                pandecode_tiler_job_mdg(&h, mem, jc_gpu_va, job_no, gpu_id);
+			pandecode_tiler_job_bfr(&h, mem, jc_gpu_va, job_no, gpu_id);
                         break;
 
                 case MALI_JOB_TYPE_VERTEX:
                 case MALI_JOB_TYPE_COMPUTE:
                         pandecode_vertex_compute_geometry_job(&h, mem, jc_gpu_va, job_no,
-                                                              bifrost, gpu_id);
+                                                              gpu_id);
                         break;
 
                 case MALI_JOB_TYPE_FRAGMENT:
-                        pandecode_fragment_job(mem, jc_gpu_va, job_no, bifrost, gpu_id);
+                        pandecode_fragment_job(mem, jc_gpu_va, job_no, gpu_id);
                         break;
 
                 default:
