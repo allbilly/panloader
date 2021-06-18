@@ -35,7 +35,7 @@
     <value name="Fused" value="8"/>
     <value name="Fragment" value="9"/>
     <value name="Indexed vertex" value="10"/>
-    <value name="Vertex helper" value="11"/> 
+    <value name="IDVS helper" value="11"/> 
   </enum>
 
   <enum name="Draw Mode">
@@ -1256,5 +1256,24 @@
     <section name="Padding" offset="80" type="Bifrost Tiler Job Padding"/>
     <section name="Draw" offset="128" type="Draw"/>
     <section name="Draw Padding" offset="248" type="Draw Padding"/>
+  </aggregate>
+
+  <struct name="IDVS Helper Payload" size="88">
+  <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
+  Some specific things here ... this should be split out into a pair of valhall
+  draw descriptors once I figure the rest of the structure here -->
+    <field name="Depth/stencil" start="34:0" size="64" type="address"/>
+    <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
+    <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
+    <field name="Fragment shader" start="50:0" size="64" type="address"/>
+    <field name="Varying shader" start="66:0" size="64" type="address"/>
+    <field name="Varying viewport" start="70:0" size="64" type="address"/>
+    <field name="Position shader" start="82:0" size="64" type="address"/>
+    <field name="Position viewport" start="86:0" size="64" type="address"/>
+  </struct>
+
+  <aggregate name="IDVS Helper Job" size="384" align="64">
+    <section name="Header" offset="0" type="Job Header"/>
+    <section name="Payload" offset="32" type="IDVS Helper Payload"/>
   </aggregate>
 </panxml>
