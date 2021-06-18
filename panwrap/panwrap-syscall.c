@@ -177,6 +177,20 @@ static bool bifrost = false;
 static unsigned product_id;
 int allocation_number = 0;
 
+/* Parse proc */
+static void
+guess_mali_fd(int fd)
+{
+	char path[128] = { 0 };
+	snprintf(path, sizeof(path) - 1, "/proc/self/fd/%d", fd);
+	char followed[128] = { 0 };
+	int count = readlink(path, followed, sizeof(followed) - 1);
+	const char *mali0 = "/dev/mali0";
+
+	if ((count == strlen(mali0)) && (strncmp(followed, mali0, count) == 0))
+		mali_fd = fd;
+}
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -201,10 +215,10 @@ int ioctl(int fd, int _request, ...)
 		ptr = NULL;
 	}
 
-#if 0
+	guess_mali_fd(fd);
+
 	if (fd && fd != mali_fd)
 		return orig_ioctl(fd, request, ptr);
-#endif
 
 	LOCK();
 
@@ -279,10 +293,10 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 {
 	void *ret;
 
-#if 1
+//	guess_mali_fd(fd);
+
 	if (!mali_fd || fd != mali_fd)
 		return func(addr, length, prot, flags, fd, offset);
-#endif
 
 	LOCK();
 	ret = func(addr, length, prot, flags, fd, offset);
