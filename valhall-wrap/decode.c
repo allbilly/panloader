@@ -77,11 +77,11 @@ dump_buffer(mali_ptr addr, size_t sz)
 		pandecode_find_mapped_gpu_mem_containing(addr);
         const uint32_t *PANDECODE_PTR_VAR(raw, mem, addr);
 
-	printf("Buffer %" PRIx64 ": \n", addr);
+	fprintf(stderr, "Buffer %" PRIx64 ": \n", addr);
 	for (unsigned i = 0; i < (sz / 4); ++i) {
-		printf("%X ", raw[i]);
+		fprintf(stderr, "%X ", raw[i]);
 	}
-	printf("\n");
+	fprintf(stderr, "\n");
 }
 
 /* To check for memory safety issues, validates that the given pointer in GPU
@@ -943,7 +943,7 @@ pandecode_dump_file_open(void)
         else {
                 char buffer[1024];
                 snprintf(buffer, sizeof(buffer), "%s.%04d", dump_file_base, pandecode_dump_frame_count);
-                printf("pandecode: dump command stream to file %s\n", buffer);
+                fprintf(stderr, "pandecode: dump command stream to file %s\n", buffer);
                 pandecode_dump_stream = fopen(buffer, "w");
                 if (!pandecode_dump_stream)
                         fprintf(stderr,
