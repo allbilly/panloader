@@ -242,9 +242,14 @@ int ioctl(int fd, int _request, ...)
 	mali_ptr alloc_va_pages = 0;
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
-		const union mali_ioctl_mem_alloc *args = ptr;
+		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
+#if 0
+		if (args->in.flags & MALI_MEM_PROT_CPU_WR)
+			args->in.flags |= MALI_MEM_PROT_CPU_RD;
+#endif
+
 		alloc_va_pages = args->in.va_pages;
 #else
 		alloc_va_pages = args->inout.va_pages;

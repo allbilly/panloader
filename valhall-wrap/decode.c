@@ -31,6 +31,7 @@
 #include <stdarg.h>
 #include <ctype.h>
 #include <sys/mman.h>
+#include <mali-ioctl.h>
 
 #include "decode.h"
 #include "panfrost-job.h"
@@ -923,7 +924,7 @@ pandecode_add_name(struct pandecode_mapped_memory *mem, uint64_t gpu_va, const c
 }
 
 void
-pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name)
+pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name, int flags)
 {
         /* First, search if we already mapped this and are just updating an address */
 
@@ -942,7 +943,10 @@ pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name)
                 .addr = cpu,
                 .gpu_va = gpu_va,
                 .length = sz,
+		.flags = flags
         };
+
+	pandecode_add_name(&mmap_array[mmap_count - 1], gpu_va, name);
 }
 
 char *
@@ -1032,8 +1036,15 @@ pandecode_dump_mappings(void)
       if (!mmap_array[i].addr || !mmap_array[i].length)
          continue;
 
-      fprintf(pandecode_dump_stream, "Buffer: gpu %" PRIx64 " flags %X%s\n\n",
-              mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].flags & MALI_MEM_PROT_GPU_EX ? " executable" : "");
+      if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (growable)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
+      }
+
+      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
+              mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
       hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
       fprintf(pandecode_dump_stream, "\n");
