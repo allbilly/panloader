@@ -665,6 +665,7 @@ pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
 				      mali_ptr job, int job_no, unsigned
 				      gpu_id)
 {
+#if 0
         struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, COMPUTE_JOB, DRAW, draw);
         pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", gpu_id);
@@ -676,6 +677,7 @@ pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
         DUMP_UNPACKED(DRAW, draw, "Draw:\n");
         pandecode_indent--;
         pandecode_log("\n");
+#endif
 }
 
 static void
