@@ -797,7 +797,6 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
 			pandecode_tiler_job_bfr(&h, mem, jc_gpu_va, job_no, gpu_id);
                         break;
 
-                case MALI_JOB_TYPE_VERTEX:
                 case MALI_JOB_TYPE_COMPUTE:
                         pandecode_vertex_compute_geometry_job(&h, mem, jc_gpu_va, job_no,
                                                               gpu_id);

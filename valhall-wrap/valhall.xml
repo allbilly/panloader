@@ -37,7 +37,7 @@
     <value name="Write value" value="2"/>
     <value name="Cache flush" value="3"/>
     <value name="Compute" value="4"/>
-    <value name="Vertex" value="5"/>
+    <!--- Vertex jobs removed in Valhall, use compute job -->
     <value name="Geometry" value="6"/>
     <value name="Tiler" value="7"/>
     <value name="Fused" value="8"/>
