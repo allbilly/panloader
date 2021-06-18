@@ -119,13 +119,8 @@ dump_buffer(mali_ptr addr, size_t sz)
 {
 	struct pandecode_mapped_memory *mem =
 		pandecode_find_mapped_gpu_mem_containing(addr);
-        const uint32_t *PANDECODE_PTR_VAR(raw, mem, addr);
-
-	fprintf(stderr, "Buffer %" PRIx64 ": \n", addr);
-	for (unsigned i = 0; i < (sz / 4); ++i) {
-		fprintf(stderr, "%X ", raw[i]);
-	}
-	fprintf(stderr, "\n");
+        const uint8_t *PANDECODE_PTR_VAR(raw, mem, addr);
+	hexdump(pandecode_dump_stream, raw, sz, false);
 }
 
 /* To check for memory safety issues, validates that the given pointer in GPU
@@ -680,6 +675,34 @@ pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
 }
 
 static void
+pandecode_shader(mali_ptr addr, const char *label)
+{
+	MAP_ADDR(SHADER, addr, cl);
+        pan_unpack(cl, SHADER, desc);
+
+	assert(desc.type == 8);
+
+        DUMP_UNPACKED(SHADER, desc, "Shader:\n");
+
+	fprintf(pandecode_dump_stream, "\nBinary (%s):\n", label);
+	dump_buffer(desc.binary, 256);
+}
+
+static void
+pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
+			  mali_ptr job)
+{
+        struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
+        pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
+
+	pandecode_shader(payload.fragment_shader, "Fragment");
+	pandecode_shader(payload.varying_shader, "Varying");
+	pandecode_shader(payload.position_shader, "Position");
+
+        DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
+}
+
+static void
 pandecode_tiler_job_bfr(const struct MALI_JOB_HEADER *h,
                         const struct pandecode_mapped_memory *mem,
                         mali_ptr job, int job_no, unsigned gpu_id)
@@ -801,6 +824,10 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                 case MALI_JOB_TYPE_COMPUTE:
                         pandecode_vertex_compute_geometry_job(&h, mem, jc_gpu_va, job_no,
                                                               gpu_id);
+                        break;
+
+                case MALI_JOB_TYPE_IDVS_HELPER:
+			pandecode_idvs_helper_job(mem, jc_gpu_va);
                         break;
 
                 case MALI_JOB_TYPE_FRAGMENT:

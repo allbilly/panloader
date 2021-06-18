@@ -774,7 +774,7 @@
   register counts.. admittedly there are a bunch of other descriptors for
   shaders -->
   <struct name="Shader">
-    <field name="Type" size="4" start="0:0" type="uint" default="2"/>
+    <field name="Type" size="4" start="0:0" type="uint" default="8"/>
     <!-- Seen 2 for fragment shader, 3 for vertex/coordinate -->
     <field name="Unk 1" size="4" start="0:4" type="uint"/>
     <!-- Seen 0 for coordinate shader, 1 for vertex/fragment -->
