@@ -501,14 +501,6 @@
     <field name="Color Mask" size="4" start="0:28" type="uint"/>
   </struct>
 
-  <struct name="Midgard Blend Overlay" size="4" no-direct-packing="true">
-    <field name="Blend Shader" size="1" start="0:1" type="bool" default="false"/>
-    <field name="Blend Shader Contains Discard" size="1" start="0:2" type="bool" default="false"/>
-    <field name="Shader PC" size="64" start="2:0" type="address"/>
-    <field name="Equation" size="32" start="2:0" type="Blend Equation"/>
-    <field name="Constant" size="32" start="3:0" type="float"/>
-  </struct>
-
   <enum name="Bifrost Register File Format">
     <value name="F16" value="0"/>
     <value name="F32" value="1"/>
@@ -564,7 +556,6 @@
     <field name="Enable" size="1" start="0:9" type="bool" default="true"/>
     <field name="sRGB" size="1" start="0:10" type="bool" default="false"/>
     <field name="Round to FB precision" size="1" start="0:11" type="bool" default="false"/>
-    <field name="Midgard" size="1" start="0:0" type="Midgard Blend Overlay"/>
     <field name="Bifrost" size="1" start="0:0" type="Bifrost Blend Overlay"/>
   </struct>
 
@@ -651,40 +642,6 @@
   <struct name="Draw Padding" size="2">
   </struct>
 
-  <struct name="Midgard Sampler">
-    <field name="Magnify Nearest" size="1" start="0" type="bool" default="true"/>
-    <field name="Minify Nearest" size="1" start="1" type="bool" default="true"/>
-    <field name="Mipmap Mode" size="2" start="3" type="Mipmap Mode" default="Nearest"/>
-    <field name="Normalized Coordinates" size="1" start="5" type="bool" default="true"/>
-    <field name="LOD Bias" size="16" start="0:16" type="int" default="0"/>
-    <field name="Minimum LOD" size="16" start="1:0" type="uint" default="0"/>
-    <field name="Maximum LOD" size="16" start="1:16" type="uint" default="1"/>
-    <field name="Wrap Mode S" size="4" start="2:0" type="Wrap Mode" default="Clamp to Edge"/>
-    <field name="Wrap Mode T" size="4" start="2:4" type="Wrap Mode" default="Clamp to Edge"/>
-    <field name="Wrap Mode R" size="4" start="2:8" type="Wrap Mode" default="Clamp to Edge"/>
-    <field name="Compare Function" size="3" start="2:12" type="Func" default="Never"/>
-    <field name="Seamless Cube Map" size="1" start="2:15" type="bool" default="true"/>
-    <field name="Border Color R" size="32" start="4:0" type="float" default="0.0"/>
-    <field name="Border Color G" size="32" start="5:0" type="float" default="0.0"/>
-    <field name="Border Color B" size="32" start="6:0" type="float" default="0.0"/>
-    <field name="Border Color A" size="32" start="7:0" type="float" default="0.0"/>
-  </struct>
-
-  <struct name="Midgard Texture" size="8">
-    <field name="Width" size="16" start="0:0" type="uint" modifier="minus(1)"/>
-    <field name="Height" size="16" start="0:16" type="uint" modifier="minus(1)"/>
-    <field name="Depth" size="16" start="1:0" type="uint" modifier="minus(1)" default="1"/>
-    <field name="Sample count" size="16" start="1:0" type="uint" modifier="minus(1)" default="1"/>
-    <field name="Array size" size="16" start="1:16" type="uint" modifier="minus(1)"/>
-    <field name="Format" size="22" start="2:0" type="uint"/>
-    <field name="Dimension" size="2" start="2:22" type="Texture Dimension"/>
-    <field name="Texel ordering" size="4" start="2:24" type="Texture Layout"/>
-    <field name="Surface pointer is 64b" size="1" start="2:28" type="bool" default="true"/>
-    <field name="Manual stride" size="1" start="2:29" type="bool" default="false"/>
-    <field name="Levels" size="8" start="3:24" type="uint" modifier="minus(1)" default="1"/>
-    <field name="Swizzle" size="12" start="4:0" type="uint"/>
-  </struct>
-
   <struct name="Bifrost Sampler" size="8">
     <field name="Type" size="4" start="0:0" type="uint" default="1"/>
     <field name="Wrap Mode R" size="4" start="0:8" type="Wrap Mode" default="Clamp to Edge"/>
@@ -741,17 +698,6 @@
     <value name="D3D11" value="3"/>
   </enum>
 
-  <struct name="Midgard Renderer Properties" size="1" no-direct-packing="true">
-    <field name="Force early-z" size="1" start="10" type="bool"/>
-    <field name="Shader contains discard" size="1" start="12" type="bool"/>
-    <field name="Shader has side-effects" size="1" start="13" type="bool"/>
-    <field name="Shader reads tilebuffer" size="1" start="14" type="bool"/>
-    <field name="Forward pixel kill" size="1" start="15" type="bool"/>
-    <field name="Work register count" size="5" start="16" type="uint"/>
-    <field name="Uniform count" size="5" start="21" type="uint"/>
-    <field name="FP mode" size="3" start="29" type="FP Mode"/>
-  </struct>
-
   <enum name="Shader Register Allocation">
     <value name="64 Per Thread" value="0"/>
     <value name="32 Per Thread" value="2"/>
@@ -771,7 +717,6 @@
   </struct>
 
   <struct name="Renderer Properties" size="1">
-    <field name="Midgard" size="32" start="0" type="Midgard Renderer Properties"/>
     <field name="Bifrost" size="32" start="0" type="Bifrost Renderer Properties"/>
     <field name="Uniform buffer count" size="8" start="0" type="uint"/>
     <field name="Depth source" size="2" start="8" type="Depth Source" default="None"/>
@@ -922,32 +867,6 @@
     <field name="WLS Size Scale" size="5" start="1:8" type="uint"/>
     <field name="TLS Base Pointer" size="64" start="2:0" type="address"/>
     <field name="WLS Base Pointer" size="64" start="4:0" type="address"/>
-  </struct>
-
-  <struct name="Midgard Tiler" size="10">
-    <field name="Polygon List Size" size="32" start="0:0" type="uint" prefix="MALI_MIDGARD_TILER">
-      <value name="Minimum Header Size" value="512"/>
-    </field>
-    <field name="Hierarchy Mask" size="16" start="1:0" type="uint" prefix="MALI_MIDGARD_TILER">
-      <value name="Disabled" value="4096"/>
-      <value name="User" value="4095"/>
-      <value name="Hierarchy Mask" value="511"/>
-    </field>
-    <field name="Polygon List" size="64" start="2:0" type="address"/>
-    <field name="Polygon List Body" size="64" start="4:0" type="address"/>
-    <field name="Heap Start" size="64" start="6:0" type="address"/>
-    <field name="Heap End" size="64" start="8:0" type="address"/>
-  </struct>
-
-  <struct name="Midgard Tiler Weights">
-    <field name="Weight0" size="32" start="0:0" type="uint"/>
-    <field name="Weight1" size="32" start="1:0" type="uint"/>
-    <field name="Weight2" size="32" start="2:0" type="uint"/>
-    <field name="Weight3" size="32" start="3:0" type="uint"/>
-    <field name="Weight4" size="32" start="4:0" type="uint"/>
-    <field name="Weight5" size="32" start="5:0" type="uint"/>
-    <field name="Weight6" size="32" start="6:0" type="uint"/>
-    <field name="Weight7" size="32" start="7:0" type="uint"/>
   </struct>
 
   <enum name="Color Buffer Internal Format">
@@ -1128,15 +1047,6 @@
   <struct name="Single-Target Framebuffer Padding 2" size="8">
   </struct>
 
-  <aggregate name="Single-Target Framebuffer" size="320">
-    <section name="Local Storage" offset="0" type="Local Storage"/>
-    <section name="Parameters" offset="32" type="Single-Target Framebuffer Parameters"/>
-    <section name="Tiler" offset="192" type="Midgard Tiler"/>
-    <section name="Padding 1" offset="232" type="Single-Target Framebuffer Padding 1"/>
-    <section name="Tiler Weights" offset="256" type="Midgard Tiler Weights"/>
-    <section name="Padding 2" offset="288" type="Single-Target Framebuffer Padding 2"/>
-  </aggregate>
-
   <enum name="Sample Pattern">
     <value name="Single-sampled" value="0"/>
     <value name="Ordered 4x Grid" value="1"/>
@@ -1241,30 +1151,6 @@
     <value name="256" value="1"/>
   </enum>
 
-  <struct name="Render Target Midgard Overlay" size="16">
-    <field name="Writeback Endianness" size="2" start="1:8" type="RT Endianness"/>
-    <field name="Writeback Block Format" size="2" start="1:10" type="Block Format"/>
-    <field name="Writeback Sampling Mode" size="2" start="1:29" type="Downsampling Accumulation Mode"/>
-    <field name="Preload Enable" size="1" start="2:0" type="bool"/>
-    <field name="Unload Enable" size="1" start="2:1" type="bool"/>
-    <field name="Preload Format" size="5" start="2:3" type="MFBD Color Format"/>
-    <field name="Preload Endianness" size="2" start="2:8" type="RT Endianness"/>
-    <field name="Preload Block Format" size="4" start="2:10" type="Block Format"/>
-    <field name="Preload MSAA" size="2" start="2:14" type="MSAA"/>
-  </struct>
-
-  <struct name="Render Target Midgard YUV Overlay" size="16">
-    <field name="Conv K5" size="8" start="2:16" type="uint"/>
-    <field name="Conv K6" size="1" start="2:24" type="YUV Conv K6"/>
-    <field name="Conv K7 Clamp" size="2" start="2:25" type="YUV Conv K7 Clamp"/>
-    <field name="Conv K8" size="1" start="2:27" type="YUV Conv K8"/>
-    <field name="Conv Disable" size="1" start="2:31" type="bool"/>
-    <field name="Conv K1" size="8" start="3:0" type="uint"/>
-    <field name="Conv K2" size="8" start="3:8" type="uint"/>
-    <field name="Conv K3" size="8" start="3:16" type="uint"/>
-    <field name="Conv K4" size="8" start="3:24" type="uint"/>
-  </struct>
-
   <struct name="Render Target Bifrost YUV Overlay" size="16">
     <field name="Swizzle" size="3" start="2:16" type="YUV Swizzle"/>
     <field name="Full Range" size="1" start="2:20" type="bool"/>
@@ -1295,10 +1181,6 @@
     <field name="Body Size" size="32" start="10:0" type="uint"/>
   </struct>
 
-  <struct name="Render Target Midgard AFBC Overlay" size="16">
-    <field name="Sparse" size="1" start="7:16" type="bool"/>
-  </struct>
-
   <struct name="Render Target Bifrost AFBC Overlay" size="16">
     <field name="AFBC Split Block Enable" size="1" start="7:18" type="bool"/>
     <field name="AFBC Wide Block Enable" size="1" start="7:19" type="bool"/>
@@ -1312,13 +1194,10 @@
   </struct>
 
   <struct name="Render Target">
-    <field name="Midgard" size="512" start="0:0" type="Render Target Midgard Overlay"/>
     <field name="Bifrost" size="512" start="0:0" type="Render Target Bifrost Overlay"/>
     <field name="YUV" size="512" start="0:0" type="Render Target YUV Overlay"/>
-    <field name="Midgard YUV" size="512" start="0:0" type="Render Target Midgard YUV Overlay"/>
     <field name="Bifrost YUV" size="512" start="0:0" type="Render Target Bifrost YUV Overlay"/>
     <field name="AFBC" size="512" start="0:0" type="Render Target AFBC Overlay"/>
-    <field name="Midgard AFBC" size="512" start="0:0" type="Render Target Midgard AFBC Overlay"/>
     <field name="Bifrost AFBC" size="512" start="0:0" type="Render Target Bifrost AFBC Overlay"/>
     <field name="Internal Buffer Offset" size="12" start="0:4" type="uint" modifier="shr(4)"/>
     <field name="YUV Enable" size="1" start="0:24" type="bool"/>
@@ -1331,7 +1210,6 @@
     <field name="Swizzle" size="12" start="1:16" type="uint"/>
     <field name="Clean Pixel Write Enable" size="1" start="1:31" type="bool"/>
     <field name="RGB" size="128" start="8:0" type="RT Buffer"/>
-    <field name="Midgard Preload" size="128" start="12:0" type="RT Buffer"/>
     <field name="Clear" size="128" start="12:0" type="RT Clear"/>
   </struct>
 
@@ -1405,11 +1283,21 @@
   <struct name="Bifrost Framebuffer Padding" size="16">
   </struct>
 
+  <struct name="Midgard Tiler Weights">
+    <field name="Weight0" size="32" start="0:0" type="uint"/>
+    <field name="Weight1" size="32" start="1:0" type="uint"/>
+    <field name="Weight2" size="32" start="2:0" type="uint"/>
+    <field name="Weight3" size="32" start="3:0" type="uint"/>
+    <field name="Weight4" size="32" start="4:0" type="uint"/>
+    <field name="Weight5" size="32" start="5:0" type="uint"/>
+    <field name="Weight6" size="32" start="6:0" type="uint"/>
+    <field name="Weight7" size="32" start="7:0" type="uint"/>
+  </struct>
+
   <aggregate name="Multi-Target Framebuffer">
     <section name="Local Storage" offset="0" type="Local Storage"/>
     <section name="Bifrost Parameters" offset="0" type="Bifrost Framebuffer Parameters"/>
     <section name="Parameters" offset="32" type="Multi-Target Framebuffer Parameters"/>
-    <section name="Tiler" offset="56" type="Midgard Tiler"/>
     <section name="Tiler Weights" offset="96" type="Midgard Tiler Weights"/>
     <section name="Bifrost Tiler Pointer" offset="56" type="Bifrost Tiler Pointer"/>
     <section name="Bifrost Padding" offset="64" type="Bifrost Framebuffer Padding"/>
@@ -1487,14 +1375,6 @@
     <field name="Constant" size="32" start="0:0" type="float"/>
     <field name="Size Array" size="64" start="0:0" type="uint"/>
   </struct>
-
-  <aggregate name="Midgard Tiler Job" size="192">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Invocation" offset="32" type="Invocation"/>
-    <section name="Primitive" offset="40" type="Primitive"/>
-    <section name="Draw" offset="64" type="Draw"/>
-    <section name="Primitive Size" offset="184" type="Primitive Size"/>
-  </aggregate>
 
   <struct name="Bifrost Tiler Job Padding" size="12">
   </struct>
