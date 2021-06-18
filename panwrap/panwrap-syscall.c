@@ -226,8 +226,12 @@ int ioctl(int fd, int _request, ...)
 		const struct mali_ioctl_job_submit *js = ptr;
 		struct mali_jd_atom_v2 *atoms = js->addr;
 		if (sizeof(atoms[0]) == js->stride) {
-			for (unsigned i = 0; i < js->nr_atoms; ++i)
-				pandecode_jc(atoms[i].jc, bifrost, product_id);
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc(atoms[i].jc, bifrost, product_id);
+			}
 		} else {
 			printf("[WRAP] bad atom stride, got %u, expected %u\n", js->stride, sizeof(*atoms));
 		}
