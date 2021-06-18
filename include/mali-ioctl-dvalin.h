@@ -36,6 +36,12 @@ struct mali_ioctl_get_gpuprops {
 	u32 flags;
 };
 
+struct mali_ioctl_get_ddk_version {
+	u64 buffer;
+	u32 size;
+	u32 padding;
+} __attribute__((packed));
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
@@ -54,7 +60,7 @@ struct mali_ioctl_get_gpuprops {
 #define MALI_IOCTL_HWCNT_DUMP              (  _IO(0x80, 10))
 #define MALI_IOCTL_HWCNT_CLEAR             (  _IO(0x80, 11))
 #define MALI_IOCTL_DISJOINT_QUERY          ( _IOR(0x80, 12, __ioctl_placeholder))
-// Get DDK version
+#define MALI_IOCTL_GET_DDK_VERSION         ( _IOW(0x80, 13, struct mali_ioctl_get_ddk_version))
 // mem jit init
 #define MALI_IOCTL_SYNC                    ( _IOW(0x80, 15, struct mali_ioctl_sync))
 #define MALI_IOCTL_FIND_CPU_OFFSET         (_IOWR(0x80, 16, __ioctl_placeholder))
