@@ -570,51 +570,6 @@ pandecode_vertex_tiler_postfix_pre(
         int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
         int texture_count = 0, sampler_count = 0;
 
-        if (p->state) {
-                struct pandecode_mapped_memory *smem = pandecode_find_mapped_gpu_mem_containing(p->state);
-                uint32_t *cl = pandecode_fetch_gpu_mem(smem, p->state, MALI_RENDERER_STATE_LENGTH);
-
-                pan_unpack(cl, RENDERER_STATE, state);
-
-                if (state.shader.shader & ~0xF)
-                        pandecode_shader_disassemble(state.shader.shader & ~0xF, job_no, job_type, gpu_id);
-
-                DUMP_UNPACKED(RENDERER_STATE, state, "State:\n");
-                pandecode_indent++;
-
-                /* Save for dumps */
-                attribute_count = state.shader.attribute_count;
-                varying_count = state.shader.varying_count;
-                texture_count = state.shader.texture_count;
-                sampler_count = state.shader.sampler_count;
-                uniform_buffer_count = state.properties.uniform_buffer_count;
-		uniform_count = state.preload.uniform_count;
-		DUMP_UNPACKED(PRELOAD, state.preload, "Preload:\n");
-
-                pandecode_indent--;
-                pandecode_log("\n");
-
-                /* MRT blend fields are used whenever MFBD is used, with
-                 * per-RT descriptors */
-
-                if (job_type == MALI_JOB_TYPE_TILER) {
-                        void* blend_base = ((void *) cl) + MALI_RENDERER_STATE_LENGTH;
-
-                        for (unsigned i = 0; i < fbd_info.rt_count; i++) {
-                                mali_ptr shader = 
-					pandecode_bifrost_blend(blend_base,
-							job_no, i,
-							state.shader.shader);
-
-                                if (shader & ~0xF)
-					pandecode_blend_shader_disassemble(shader,
-							job_no, job_type,
-							gpu_id);
-                        }
-                }
-        } else
-                pandecode_msg("XXX: missing shader descriptor\n");
-
         if (p->viewport) {
                 DUMP_ADDR(VIEWPORT, p->viewport, "Viewport:\n");
                 pandecode_log("\n");
