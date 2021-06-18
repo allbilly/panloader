@@ -1266,10 +1266,10 @@
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
     <field name="Fragment shader" start="50:0" size="64" type="address"/>
-    <field name="Varying shader" start="66:0" size="64" type="address"/>
-    <field name="Varying viewport" start="70:0" size="64" type="address"/>
-    <field name="Position shader" start="82:0" size="64" type="address"/>
-    <field name="Position viewport" start="86:0" size="64" type="address"/>
+    <field name="Position shader" start="66:0" size="64" type="address"/>
+    <field name="Position viewport" start="70:0" size="64" type="address"/>
+    <field name="Varying shader" start="82:0" size="64" type="address"/>
+    <field name="Varying viewport" start="86:0" size="64" type="address"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
