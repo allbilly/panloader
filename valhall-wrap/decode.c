@@ -520,7 +520,8 @@ pandecode_vertex_tiler_postfix_pre(
                 .rt_count = 1
         };
 
-	pandecode_compute_fbd(p->fbd & ~1, job_no);
+	if (p->fbd)
+		pandecode_compute_fbd(p->fbd & ~1, job_no);
 
         int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
         int texture_count = 0, sampler_count = 0;
@@ -784,6 +785,8 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
 
                 DUMP_UNPACKED(JOB_HEADER, h, "Job Header:\n");
                 pandecode_log("\n");
+
+		dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 256);
 
                 switch (h.type) {
                 case MALI_JOB_TYPE_WRITE_VALUE:
