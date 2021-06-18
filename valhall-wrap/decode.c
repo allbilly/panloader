@@ -71,6 +71,49 @@ FILE *pandecode_dump_stream;
 unsigned pandecode_indent = 0;
 
 static void
+hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
+{
+   for (unsigned i = 0; i < cnt; ++i) {
+      if ((i & 0xF) == 0)
+         fprintf(fp, "%06X  ", i);
+
+      uint8_t v = hex[i];
+
+      if (v == 0 && (i & 0xF) == 0) {
+         /* Check if we're starting an aligned run of zeroes */
+         unsigned zero_count = 0;
+
+         for (unsigned j = i; j < cnt; ++j) {
+            if (hex[j] == 0)
+               zero_count++;
+            else
+               break;
+         }
+
+         if (zero_count >= 32) {
+            fprintf(fp, "*\n");
+            i += (zero_count & ~0xF) - 1;
+            continue;
+         }
+      }
+
+      fprintf(fp, "%02X ", hex[i]);
+      if ((i & 0xF) == 0xF && with_strings) {
+         fprintf(fp, " | ");
+         for (unsigned j = i & ~0xF; j <= i; ++j) {
+            uint8_t c = hex[j];
+            fputc((c < 32 || c > 128) ? '.' : c, fp);
+         }
+      }
+
+      if ((i & 0xF) == 0xF)
+         fprintf(fp, "\n");
+   }
+
+   fprintf(fp, "\n");
+}
+
+static void
 dump_buffer(mali_ptr addr, size_t sz)
 {
 	struct pandecode_mapped_memory *mem =
@@ -979,3 +1022,22 @@ pandecode_close(void)
 {
         pandecode_dump_file_close();
 }
+
+void
+pandecode_dump_mappings(void)
+{
+   pandecode_dump_file_open();
+
+   for (unsigned i = 0; i < mmap_count; ++i) {
+      if (!mmap_array[i].addr || !mmap_array[i].length)
+         continue;
+
+      fprintf(pandecode_dump_stream, "Buffer: gpu %" PRIx64 " flags %X%s\n\n",
+              mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].flags & MALI_MEM_PROT_GPU_EX ? " executable" : "");
+
+      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
+      fprintf(pandecode_dump_stream, "\n");
+   }
+}
+
+

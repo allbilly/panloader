@@ -53,4 +53,6 @@ pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name)
 
 void pandecode_jc(uint64_t jc_gpu_va, bool bifrost, unsigned gpu_id);
 
+void pandecode_dump_mappings(void);
+
 #endif /* __MMAP_TRACE_H__ */
