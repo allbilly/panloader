@@ -225,7 +225,6 @@ int ioctl(int fd, int _request, ...)
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
 		struct mali_jd_atom_v2 *atoms = js->addr;
-		printf("[WRAP] Submitting %d atoms\n", js->nr_atoms);
 
 		for (unsigned i = 0; i < js->nr_atoms; ++i)
                         pandecode_jc(atoms[i].jc, bifrost, product_id);
@@ -243,37 +242,7 @@ int ioctl(int fd, int _request, ...)
 #endif
 	}
 
-	{
-		char version_str[128] = { 0 };
-		struct mali_ioctl_get_ddk_version version = {
-			.buffer = (u64) (uintptr_t) version_str,
-			.size = sizeof(version_str)
-		};
-
-		int my_ret = orig_ioctl(fd, MALI_IOCTL_GET_DDK_VERSION, &version);
-		printf("my ret %d\n", my_ret);
-		printf("DDK version %s\n", version_str);
-	}
-
 	ret = orig_ioctl(fd, request, ptr);
-	printf("/ %d\n", ret);
-
-	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GET_VERSION)) {
-		const struct mali_ioctl_get_version *args = ptr;
-		int _ref = MALI_IOCTL_GET_VERSION;
-		printf("%" PRIx32 " %" PRIx32 "\n", _request, _ref);
-		printf("Using UKU version %u.%u\n", args->major, args->minor);
-
-		char version_str[128] = { 0 };
-		struct mali_ioctl_get_ddk_version version = {
-			.buffer = (u64) (uintptr_t) version_str,
-			.size = sizeof(version_str)
-		};
-
-		int my_ret = orig_ioctl(fd, MALI_IOCTL_GET_DDK_VERSION, &version);
-		printf("my ret %d\n", my_ret);
-		printf("DDK version %s\n", version_str);
-	}
 
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
