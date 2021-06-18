@@ -29,11 +29,13 @@
     <value name="Write value" value="2"/>
     <value name="Cache flush" value="3"/>
     <value name="Compute" value="4"/>
-    <!--- Vertex jobs removed in Valhall, use compute job -->
+    <!--- Traditional vertex jobs removed in Valhall, use compute job -->
     <value name="Geometry" value="6"/>
     <value name="Tiler" value="7"/>
     <value name="Fused" value="8"/>
     <value name="Fragment" value="9"/>
+    <value name="Indexed vertex" value="10"/>
+    <value name="Vertex helper" value="11"/> 
   </enum>
 
   <enum name="Draw Mode">
