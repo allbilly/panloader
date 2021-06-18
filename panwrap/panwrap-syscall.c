@@ -233,7 +233,7 @@ int ioctl(int fd, int _request, ...)
 					pandecode_jc(atoms[i].jc, bifrost, product_id);
 			}
 
-         pandecode_dump_mappings();
+//         pandecode_dump_mappings();
 		} else {
 			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
 		}
