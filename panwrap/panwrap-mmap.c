@@ -43,6 +43,9 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	mem->allocation_number = number;
 	mem->length = length;
 
+	if (flags & MALI_MEM_PROT_GPU_EX)
+		printf("[WRAP] Executable %" PRIx64 " - %" PRIx64 "\n", addr, addr + length);
+
 	list_add(&mem->node, &allocations);
 
 	/* XXX: Hacky workaround for cz's board */

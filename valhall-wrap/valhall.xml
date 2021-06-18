@@ -1226,7 +1226,7 @@
     <field name="Exception Status" size="32" start="0:0" type="uint"/>
     <field name="First Incomplete Task" size="32" start="1:0" type="uint"/>
     <field name="Fault Pointer" size="64" start="2:0" type="address"/>
-    <field name="Is 64b" size="1" start="4:0" type="bool" default="true"/>
+    <!--- All jobs are 64-bit -->
     <field name="Type" size="7" start="4:1" type="Job Type"/>
     <field name="Barrier" size="1" start="4:8" type="bool"/>
     <field name="Invalidate Cache" size="1" start="4:9" type="bool"/>
