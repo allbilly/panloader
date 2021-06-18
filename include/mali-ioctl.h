@@ -20,7 +20,7 @@
 #ifndef __MALI_IOCTL_H__
 #define __MALI_IOCTL_H__
 
-//#define dvalin
+#define dvalin
 
 #include <panloader-util.h>
 

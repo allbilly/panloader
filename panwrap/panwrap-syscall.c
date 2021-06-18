@@ -12,6 +12,7 @@
  *
  */
 
+#define BIONIC_IOCTL_NO_SIGNEDNESS_OVERLOAD
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -200,8 +201,10 @@ int ioctl(int fd, int _request, ...)
 		ptr = NULL;
 	}
 
+#if 0
 	if (fd && fd != mali_fd)
 		return orig_ioctl(fd, request, ptr);
+#endif
 
 	LOCK();
 
@@ -210,7 +213,7 @@ int ioctl(int fd, int _request, ...)
 		struct mali_jd_atom_v2 *atoms = js->addr;
 
 		for (unsigned i = 0; i < js->nr_atoms; ++i)
-                        pandecode_jc(atoms[i].jc, bifrost, product_id, false);
+                        pandecode_jc(atoms[i].jc, bifrost, product_id);
 	}
 
 	mali_ptr alloc_va_pages = 0;
@@ -276,8 +279,10 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 {
 	void *ret;
 
+#if 1
 	if (!mali_fd || fd != mali_fd)
 		return func(addr, length, prot, flags, fd, offset);
+#endif
 
 	LOCK();
 	ret = func(addr, length, prot, flags, fd, offset);
