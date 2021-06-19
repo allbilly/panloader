@@ -249,7 +249,7 @@ int ioctl(int fd, int _request, ...)
 	PROLOG(ioctl);
 	unsigned long int request = _request;
 	int ioc_size = _IOC_SIZE(request);
-	int ret;
+	int ret = 0;
 	void *ptr;
 
 #ifdef dvalin
@@ -297,7 +297,14 @@ int ioctl(int fd, int _request, ...)
 #endif
 	}
 
-	ret = orig_ioctl(fd, request, ptr);
+        bool skip = false;
+
+        if (!skip) {
+                if (fake > 1)
+                        printf("skipping ioctl\n");
+                else
+                        ret = orig_ioctl(fd, request, ptr);
+        }
 
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
