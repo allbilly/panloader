@@ -36,6 +36,10 @@ struct mali_ioctl_get_gpuprops {
 	u32 flags;
 };
 
+struct mali_ioctl_mem_exec_init {
+    u64 va_pages;
+};
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
@@ -74,6 +78,9 @@ struct mali_ioctl_get_gpuprops {
 // sticky resource unmap
 // Find gpu start and offset
 #define MALI_IOCTL_HWCNT_SET               ( _IOW(0x80, 32, __ioctl_placeholder))
+
+// https://github.com/ianmacd/d2s/blob/master/drivers/gpu/arm/b_r16p0/mali_kbase_core_linux.c
+#define MALI_IOCTL_MEM_EXEC_INIT           ( _IOW(0x80, 38, struct mali_ioctl_mem_exec_init))
 // gwt start
 // gwt stop
 // gwt dump
