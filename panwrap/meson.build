@@ -2,6 +2,7 @@ srcs = [
     'panwrap-syscall.c',
     'panwrap-util.c',
     'panwrap-mmap.c',
+    'egl_wrap.c',
 ]
 
 shared_library(
