@@ -162,6 +162,61 @@ open64(const char *path, int flags, ...)
 	return o;
 }
 
+// 0: don't fake anything
+// 1: fake things, still call kernel
+// 2: fake everything, don't call kernel
+// 3: use panfrost kernel driver
+static int fake = 2;
+
+// Haaaaack!
+pthread_t main_thread;
+
+/* For some reason breaking on open doesn't work, use __fxstat instead */
+int
+__fxstat (int vers, int fd, struct stat *buf)
+{
+        // This is the first contact we get with /dev/mali0
+        printf("fxstat %i fd %i\n", vers, fd);
+
+        mali_fd = fd;
+
+        main_thread = pthread_self();
+
+        // Patch these functions to only do "return 1;"
+        const char *fns[] = {
+                "osup_sync_object_wait",
+                "osup_sync_object_timedwait",
+        };
+        for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
+                uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]) - 1);
+                printf("fn: %s %p\n", fns[i], function);
+                if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
+                        perror("mprotect");
+                function[0] = 0x2001 | (0x4770 << 16);
+        }
+
+        if (fake) {
+                printf("faking fstat\n");
+                memset(buf, 0, sizeof(struct stat));
+                buf->st_mode = 0x21b6;
+                return 0;
+        }
+
+        PROLOG(__fxstat);
+        int o = orig___fxstat(vers, fd, buf);
+        uint32_t *ret = (uint32_t *)buf;
+        for (int i = 0; i < 16; ++i)
+                printf(": 0x%x\n", ret[i]);
+        return o;
+}
+
+int
+sem_wait(void *sem)
+{
+//        printf("sem_wait!\n");
+        return 0;
+}
+
 int
 close(int fd)
 {
