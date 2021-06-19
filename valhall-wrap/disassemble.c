@@ -23,7 +23,105 @@
 
 #include <inttypes.h>
 #include <assert.h>
+#include <stdbool.h>
+#include <string.h>
 #include "disassemble.h"
+
+/* Bytes 0, 1, 2 of Valhall ALU instructions describe sources */
+struct va_src_reg {
+	/* 64 registers of 32-bits each */
+	unsigned reg : 6;
+
+#define VA_SRC_REG_TYPE 0x1
+	unsigned type : 2;
+} __attribute__((packed));
+
+/* Immediate values (TODO: the rest? Definitely missing something here) */
+enum va_fixed_imm {
+	VA_IMM_1_0  = 0x0,
+	VA_IMM_PI   = 0x4,
+	VA_IMM_0_25 = 0x9,
+	VA_IMM_0_5  = 0xA,
+	VA_IMM_2_0  = 0xC,
+	VA_IMM_4_0  = 0xD,
+	VA_IMM_8_0  = 0xE,
+};
+
+struct va_src_imm {
+	/* Value. TODO: Is this a pattern or just indexing into a table? */
+	unsigned value : 6;
+
+#define VA_SRC_IMM_TYPE 0x3
+	unsigned type : 2;
+} __attribute__((packed));
+
+/* Byte 4 of Valhall ALU instructions */
+struct va_float_mods {
+	/* Set both together for clamp_0_1 */
+	bool clamp_0_inf : 1;
+	bool clamp_m1_1 : 1;
+
+	/* Indexed by source */
+	bool neg2 : 1;
+	bool abs2 : 1;
+	bool neg1 : 1;
+	bool abs1 : 1;
+	bool neg0 : 1;
+	bool abs0 : 1;
+} __attribute__((packed));
+
+/* Byte 6 is the ALU opcode */
+enum va_alu_op {
+	VA_OP_FADD_32 = 0xA4,
+	VA_OP_FFMA_32 = 0xB2,
+};
+
+static void
+disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
+{
+	unsigned type = (src >> 6);
+	unsigned value = (src & 0x3F);
+
+	if (type == VA_SRC_REG_TYPE) {
+		fprintf(fp, "r%u", value);
+	} else if (type == VA_SRC_IMM_TYPE) {
+		fprintf(fp, "imm%u", value);
+	} else {
+		fprintf(fp, "unk%u:%u", type, value);
+	}
+
+	if (neg)
+		fprintf(fp, ".neg");
+
+	if (abs)
+		fprintf(fp, ".abs");
+}
+
+static void
+disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
+{
+	struct va_float_mods mods;
+	memcpy(&mods, &bytes[4], 1);
+
+	fprintf(fp, "%s", name);
+
+	if (mods.clamp_0_inf && mods.clamp_m1_1)
+		fprintf(fp, ".clamp_0_1");
+	else if (mods.clamp_0_inf)
+		fprintf(fp, ".clamp_0_inf");
+	else if (mods.clamp_m1_1)
+		fprintf(fp, ".clamp_m1_1");
+
+	fprintf(fp, " r%u, ", (bytes[3] & 0x3F));
+
+	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+	fprintf(fp, ", ");
+
+	disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
+	fprintf(fp, ", ");
+
+	disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
+}
 
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
@@ -33,6 +131,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 	/* Segment into 8-byte instructions */
 	for (unsigned i = 0; i < (size / 8); ++i) {
 		uint64_t instr = code[i];
+		const uint8_t *bytes = (const uint8_t *) &instr;
+		uint8_t op = bytes[6];
 
 		/* Print byte pattern */
 		for (unsigned j = 0; j < 8; ++j)
@@ -40,7 +140,17 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 		fprintf(fp, "   ");
 
-		fprintf(fp, "unk");
+		switch (op) {
+		case VA_OP_FADD_32:
+			disassemble_float_alu(fp, bytes, "FADD.f32");
+			break;
+		case VA_OP_FFMA_32:
+			disassemble_float_alu(fp, bytes, "FMA.f32");
+			break;
+		default:
+			fprintf(fp, "unk");
+			break;
+		}
 
 		fprintf(fp, "\n");
 	}
