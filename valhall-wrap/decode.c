@@ -35,6 +35,7 @@
 
 #include "decode.h"
 #include "panfrost-job.h"
+#include "disassemble.h"
 
 #define DUMP_UNPACKED(T, var, str) { \
         pandecode_log(str); \
@@ -684,8 +685,13 @@ pandecode_shader(mali_ptr addr, const char *label)
 
         DUMP_UNPACKED(SHADER, desc, "Shader:\n");
 
-	fprintf(pandecode_dump_stream, "\nBinary (%s):\n", label);
-	dump_buffer(desc.binary, 256);
+	struct pandecode_mapped_memory *cmem =
+		pandecode_find_mapped_gpu_mem_containing(desc.binary);
+        const uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
+
+	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);
+	disassemble_valhall(pandecode_dump_stream, code, 256);
+	fprintf(pandecode_dump_stream, "\n", label);
 }
 
 static void
