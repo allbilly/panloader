@@ -49,7 +49,7 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	if (mem->gpu_va >> 28 == 0xb)
 		panwrap_track_mmap(addr, (void *) (uintptr_t) addr, length, PROT_READ | PROT_WRITE, MAP_SHARED);
         else
-                pandecode_inject_mmap(addr, NULL, length, NULL);
+                pandecode_inject_mmap(addr, (void*) (uintptr_t) addr, length, NULL);
 }
 
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
@@ -66,8 +66,9 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 		}
 	}
 	if (!mem) {
-		printf("// Untracked...\n");
-		return;
+                panwrap_track_allocation(gpu_va, flags, 0, length);
+                panwrap_track_mmap(gpu_va, addr, length, prot, flags);
+                return;
 	}
 
 	mapped_mem = malloc(sizeof(*mapped_mem));
@@ -89,6 +90,8 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			"%s_%d",
 			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
 			mem->allocation_number);
+
+        fprintf(stderr, "%s\n", name);
 
 	pandecode_inject_mmap(gpu_va, addr, length, name);
 
