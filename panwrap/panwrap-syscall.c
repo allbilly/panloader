@@ -74,6 +74,12 @@ static struct device_info mali_info = {
 		},
 		IOCTL_TYPE(0x82) {
 #endif
+                        IOCTL_INFO(SET_FLAGS),
+                        IOCTL_INFO(GET_GPUPROPS),
+                        IOCTL_INFO(GET_CONTEXT_ID),
+                        IOCTL_INFO(STREAM_CREATE),
+                        IOCTL_INFO(POST_TERM),
+                        IOCTL_INFO(MEM_EXEC_INIT),
 			IOCTL_INFO(MEM_ALLOC),
 			IOCTL_INFO(MEM_IMPORT),
 			IOCTL_INFO(MEM_COMMIT),
@@ -82,6 +88,7 @@ static struct device_info mali_info = {
 			IOCTL_INFO(MEM_FLAGS_CHANGE),
 			IOCTL_INFO(MEM_ALIAS),
 			IOCTL_INFO(SYNC),
+                        IOCTL_INFO(DEBUGFS_MEM_PROFILE_ADD),
 #ifndef dvalin
 			IOCTL_INFO(GPU_PROPS_REG_DUMP),
 			IOCTL_INFO(GET_VERSION_NEW),
