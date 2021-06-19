@@ -243,6 +243,66 @@ static bool bifrost = false;
 static unsigned product_id;
 int allocation_number = 0;
 
+struct pandecode_flag_info {
+        u64 flag;
+        const char *name;
+};
+
+static void
+pandecode_log_decoded_flags(const struct pandecode_flag_info *flag_info,
+                            u64 flags)
+{
+        bool decodable_flags_found = false;
+
+        for (int i = 0; flag_info[i].name; i++) {
+                if ((flags & flag_info[i].flag) != flag_info[i].flag)
+                        continue;
+
+                if (!decodable_flags_found) {
+                        decodable_flags_found = true;
+                } else {
+                        printf(" | ");
+                }
+
+                printf("%s", flag_info[i].name);
+
+                flags &= ~flag_info[i].flag;
+        }
+
+        if (decodable_flags_found) {
+                if (flags)
+                        printf(" | 0x%" PRIx64, flags);
+        } else {
+                printf("0x%" PRIx64, flags);
+        }
+}
+
+#include "alloc.h"
+
+#define FLAG_INFO(flag) { BASE_MEM_##flag, #flag }
+static const struct pandecode_flag_info alloc_flag_info[] = {
+        { 0xf, "RW" },
+        { 0xc, "INV" },
+        { 0x17, "EX" },
+        FLAG_INFO(PROT_CPU_RD),
+        FLAG_INFO(PROT_CPU_WR),
+        FLAG_INFO(PROT_GPU_RD),
+        FLAG_INFO(PROT_GPU_WR),
+        FLAG_INFO(PROT_GPU_EX),
+        FLAG_INFO(GROW_ON_GPF),
+        FLAG_INFO(COHERENT_SYSTEM),
+        FLAG_INFO(COHERENT_LOCAL),
+        FLAG_INFO(CACHED_CPU),
+        FLAG_INFO(SAME_VA),
+        FLAG_INFO(NEED_MMAP),
+        FLAG_INFO(COHERENT_SYSTEM_REQUIRED),
+        FLAG_INFO(SECURE),
+        FLAG_INFO(DONT_NEED),
+        FLAG_INFO(IMPORT_SHARED),
+        {}
+};
+#undef FLAG_INFO
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -298,6 +358,97 @@ int ioctl(int fd, int _request, ...)
 	}
 
         bool skip = false;
+
+        if (fake) {
+                switch (IOCTL_CASE(request)) {
+                case IOCTL_CASE(MALI_IOCTL_SET_FLAGS):
+                case IOCTL_CASE(MALI_IOCTL_GET_VERSION):
+                case IOCTL_CASE(MALI_IOCTL_MEM_EXEC_INIT):
+                case IOCTL_CASE(MALI_IOCTL_SYNC): /* Getting sync stuff needs to be handled properly for things to work! I think... */
+                case IOCTL_CASE(MALI_IOCTL_POST_TERM):
+                case IOCTL_CASE(MALI_IOCTL_GET_CONTEXT_ID): /* Probably fine, maybe we need to make it consistent */
+                case IOCTL_CASE(MALI_IOCTL_GET_GPUPROPS): /* handled later */
+                case IOCTL_CASE(MALI_IOCTL_DEBUGFS_MEM_PROFILE_ADD): /* What does this do? Maybe it's important? */
+                        if (fake > 1) skip = true;
+                        break;
+                case IOCTL_CASE(MALI_IOCTL_MEM_ALLOC): {
+                        union mali_ioctl_mem_alloc *args = ptr;
+                        printf("alloc %i bytes, %i virt, %i growth, ",
+                               (int)args->in.commit_pages * 4096,
+                               (int)(args->in.va_pages - args->in.commit_pages) * 4096,
+                               (int)args->in.extent * 4096);
+                        int flags = args->in.flags;
+                        pandecode_log_decoded_flags(alloc_flag_info, flags);
+                        printf("\n");
+
+                        if (fake == 2) {
+                                unsigned size = args->in.va_pages * 4096;
+                                void *out = aligned_alloc(4096, size);
+                                memset(out, 0, size);
+                                args->out.gpu_va = (uintptr_t)out;
+                                // needs_mmap or smthing
+                                args->out.flags = 0;
+                                printf("va 0x%x\n", (unsigned)out);
+                                skip = true;
+                        } else if (fake == 3) {
+                                skip = true;
+                        }
+
+//                        struct drm_panfrost_create_bo create_bo = {
+//                                .size = args->in.va_pages * 4096,
+//                                .
+//                        };
+                        break;
+                }
+                case IOCTL_CASE(MALI_IOCTL_MEM_FREE):
+                        exit(0); // Hack to quit at end of dEQP test
+                        printf("free %"PRIx64"\n", *(uint64_t *)ptr);
+                        if (fake > 1) skip = true;
+                        break;
+
+                case IOCTL_CASE(MALI_IOCTL_MEM_COMMIT): {
+                        // I don't know we can do much about this one
+                        const struct mali_ioctl_mem_commit *c = ptr;
+                        printf("commit %"PRIx64" %"PRIu64"\n", c->gpu_addr, c->pages * 4096);
+                        break;
+                }
+
+                case IOCTL_CASE(MALI_IOCTL_MEM_QUERY): {
+                        const struct mali_ioctl_mem_query *q = ptr;
+                        // only see commit size here
+                        // maybe we need to store this locally and guess
+                        printf("query %"PRIx64" %i\n", q->gpu_addr, q->query);
+                        break;
+                }
+
+                case IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT): {
+                        // TODO: Dependency stuff
+                        const struct mali_ioctl_job_submit *js = ptr;
+                        struct mali_jd_atom_v2 *atoms = js->addr;
+
+                        for (unsigned i = 0; i < js->nr_atoms; ++i) {
+                                printf("submit %"PRIx64", flags %x\n",
+                                       atoms[i].jc, atoms[i].core_req);
+//                                struct drm_panfrost_submit submit = {
+//                                        .jc = atoms[i].jc,
+//                                };
+//                                if (atoms[i].core_req & (1 << 0))
+//                                        submit.requirements = PANFROST_JD_REQ_FS;
+                        }
+                        if (fake > 1) skip = true;
+                        break;
+                }
+
+                        /* This does not seem to be essential */
+                case IOCTL_CASE(MALI_IOCTL_STREAM_CREATE):
+                        ret = -1;
+                        skip = true;
+                        break;
+                default:
+                        printf("ioctl %x %s\n", _request, ioctl_get_info(_request)->name ?: "UNK");
+                        break;
+                }
+        }
 
         if (!skip) {
                 if (fake > 1)
