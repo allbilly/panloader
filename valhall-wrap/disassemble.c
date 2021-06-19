@@ -47,14 +47,31 @@ struct va_src_uniform {
 
 /* Immediate values (TODO: the rest? Definitely missing something here) */
 enum va_fixed_imm {
-	VA_IMM_1_0  = 0x0,
-	VA_IMM_PI   = 0x4,
-	VA_IMM_0_25 = 0x9,
-	VA_IMM_0_5  = 0xA,
-	VA_IMM_2_0  = 0xC,
-	VA_IMM_4_0  = 0xD,
-	VA_IMM_8_0  = 0xE,
+	VA_IMM_0_0  = 0x00,
+	VA_IMM_1_0  = 0x10,
+	VA_IMM_PI   = 0x14,
+	VA_IMM_0_25 = 0x19,
+	VA_IMM_0_5  = 0x1A,
+	VA_IMM_2_0  = 0x1C,
+	VA_IMM_4_0  = 0x1D,
+	VA_IMM_8_0  = 0x1E,
 };
+
+static void
+print_va_fixed_imm(FILE *fp, enum va_fixed_imm imm)
+{
+	switch (imm) {
+	case VA_IMM_0_0: fprintf(fp, "0.0"); break;
+	case VA_IMM_1_0: fprintf(fp, "1.0"); break;
+	case VA_IMM_PI : fprintf(fp, "pi"); break;
+	case VA_IMM_0_25: fprintf(fp, "0.25"); break;
+	case VA_IMM_0_5: fprintf(fp, "0.5"); break;
+	case VA_IMM_2_0: fprintf(fp, "2.0"); break;
+	case VA_IMM_4_0: fprintf(fp, "4.0"); break;
+	case VA_IMM_8_0: fprintf(fp, "8.0"); break;
+	default: fprintf(fp, "unk%X", imm); break;
+	}
+}
 
 struct va_src_imm {
 	/* Value. TODO: Is this a pattern or just indexing into a table? */
@@ -100,7 +117,18 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 	if (type == VA_SRC_REG_TYPE) {
 		fprintf(fp, "r%u", value);
 	} else if (type == VA_SRC_IMM_TYPE) {
-		fprintf(fp, "imm%u", value);
+		/* Handle modifiers more naturally */
+		if (neg)
+			fprintf(fp, "-");
+
+		print_va_fixed_imm(fp, value);
+
+		/* Shouldn't be seen, unnecessary */
+		if (abs)
+			fprintf(fp, ".unk");
+
+		/* Bypass other modifier printing */
+		return;
 	} else if (type == VA_SRC_UNIFORM_TYPE) {
 		fprintf(fp, "u%u", value);
 	} else {
