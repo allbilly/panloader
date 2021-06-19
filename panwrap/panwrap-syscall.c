@@ -12,6 +12,7 @@
  *
  */
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,8 @@
 #include <sys/stat.h>
 #include <errno.h>
 #include <ctype.h>
+#include <dlfcn.h>
+#include <assert.h>
 
 #include <mali-ioctl.h>
 #include <mali-props.h>
