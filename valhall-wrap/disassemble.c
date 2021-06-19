@@ -36,6 +36,15 @@ struct va_src_reg {
 	unsigned type : 2;
 } __attribute__((packed));
 
+/* Fast Access Uniforms */
+struct va_src_uniform {
+	/* 64 registers of 32-bits each */
+	unsigned index : 6;
+
+#define VA_SRC_UNIFORM_TYPE 0x2
+	unsigned type : 2;
+} __attribute__((packed));
+
 /* Immediate values (TODO: the rest? Definitely missing something here) */
 enum va_fixed_imm {
 	VA_IMM_1_0  = 0x0,
@@ -70,6 +79,12 @@ struct va_float_mods {
 	bool abs0 : 1;
 } __attribute__((packed));
 
+/* Byte 5 specifies the ALU destination */
+struct va_alu_dest {
+	unsigned reg : 6;
+	unsigned unk : 2; // 0x3
+} __attribute__((packed));
+
 /* Byte 6 is the ALU opcode */
 enum va_alu_op {
 	VA_OP_FADD_32 = 0xA4,
@@ -86,6 +101,8 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 		fprintf(fp, "r%u", value);
 	} else if (type == VA_SRC_IMM_TYPE) {
 		fprintf(fp, "imm%u", value);
+	} else if (type == VA_SRC_UNIFORM_TYPE) {
+		fprintf(fp, "u%u", value);
 	} else {
 		fprintf(fp, "unk%u:%u", type, value);
 	}
@@ -95,6 +112,19 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 
 	if (abs)
 		fprintf(fp, ".abs");
+}
+
+static void
+disassemble_alu_dest(FILE *fp, uint8_t dest)
+{
+	unsigned type = (dest >> 6);
+	unsigned value = (dest & 0x3F);
+
+	if (type == 0x3) {
+		fprintf(fp, "r%u", value);
+	} else {
+		fprintf(fp, "unk%u:%u", type, value);
+	}
 }
 
 static void
@@ -112,7 +142,9 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 	else if (mods.clamp_m1_1)
 		fprintf(fp, ".clamp_m1_1");
 
-	fprintf(fp, " r%u, ", (bytes[3] & 0x3F));
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5]);
+	fprintf(fp, ", ");
 
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
 	fprintf(fp, ", ");
