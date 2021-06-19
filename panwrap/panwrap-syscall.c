@@ -268,6 +268,8 @@ int ioctl(int fd, int _request, ...)
         if (!fd || fd != mali_fd)
 		return orig_ioctl(fd, request, ptr);
 
+        printf("ioctl %x %s\n", _request, ioctl_get_info(_request)->name ?: "UNK");
+
 	LOCK();
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
