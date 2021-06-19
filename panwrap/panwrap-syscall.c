@@ -38,6 +38,8 @@
 #include "panwrap.h"
 #include "wrap.h"
 
+#include "props-6221.h"
+
 static pthread_mutex_t l;
 static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_t mattr;
@@ -323,8 +325,51 @@ int ioctl(int fd, int _request, ...)
 #else
        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GET_GPUPROPS)) {
                const struct mali_ioctl_get_gpuprops *dump = ptr;
-               if (dump && dump->size) {
-                       u32 *buf = (u32 *)dump->buffer;
+
+               bool data = dump && dump->size;
+
+               u32 *buf = dump ? (u32 *)(uintptr_t)dump->buffer : NULL;
+               u8 *buf8 = (u8 *)buf;
+
+               if (fake > 1) {
+                       ret = sizeof(props_g72);
+
+                       if (data) {
+                               assert(dump->size >= ret);
+
+                               memcpy(buf, props_g72, ret);
+                       }
+               }
+
+               if (false && data) {
+                       for (int i = 0; i < dump->size; ++i)
+                               printf("0x%x, ", buf8[i]);
+                       printf("\n");
+
+                       int i = 0;
+                       u64 x = 0;
+                       while (i < dump->size) {
+                               //endian assumptions...
+                               x = 0;
+                               memcpy(&x, buf8 + i, 4);
+                               i += 4;
+                               printf("%"PRIx64" ", x >> 2);
+                               int size;
+                               switch (x & 3) {
+                               case 0: printf("u8 "); size = 1; break;
+                               case 1: printf("u16 "); size = 2; break;
+                               case 2: printf("u32 "); size = 4; break;
+                               case 3: printf("u64 "); size = 8; break;
+                               }
+                               x = 0;
+                               memcpy(&x, buf8 + i, size);
+                               i += size;
+                               printf("%"PRIx64"\n", x);
+                       }
+                       printf("\n");
+               }
+
+               if (data) {
                        product_id = buf[1];
                        fprintf(stderr, "panwrap: Detected GPU ID %x\n", product_id);
                        /* based on mali_kbase_gpu_id.h and mali_kbase_hw.c */
