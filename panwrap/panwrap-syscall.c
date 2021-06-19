@@ -350,15 +350,24 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
-	ret = func(addr, length, prot, flags, fd, offset);
+        if (fake == 3) {
+                // TODO
+        } else if (fake == 2) {
+                ret = (void*)(uintptr_t)offset;
+        } else {
+                ret = func(addr, length, prot, flags, fd, offset);
+        }
 
 	switch (offset) { /* offset == gpu_va */
 	case MALI_MEM_MAP_TRACKING_HANDLE:
+                printf("MALI_MEM_MAP_TRACKING_HANDLE\n");
 		break;
 	default:
 		panwrap_track_mmap(offset, ret, length, prot, flags);
 		break;
 	}
+
+        printf("mmap returning %p\n", ret);
 
 	UNLOCK();
 	return ret;
@@ -368,6 +377,8 @@ void *mmap64(void *addr, size_t length, int prot, int flags, int fd,
 	     loff_t offset)
 {
 	PROLOG(mmap64);
+
+        printf("mmap\n");
 
 	return panwrap_mmap_wrap(orig_mmap64, addr, length, prot, flags, fd,
 				 offset);
