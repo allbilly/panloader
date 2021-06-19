@@ -635,7 +635,7 @@ enum mali_ioctl_mem_query_type {
 struct mali_ioctl_mem_query {
 	union mali_ioctl_header header;
 	/* [in] */
-	mali_ptr gpu_addr;
+	mali_ptr gpu_addr; /* union, also value */
 	enum mali_ioctl_mem_query_type query : 32;
 	u32 :32;
 	/* [out] */
