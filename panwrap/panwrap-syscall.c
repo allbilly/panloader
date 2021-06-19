@@ -276,8 +276,11 @@ int ioctl(int fd, int _request, ...)
 		const struct mali_ioctl_job_submit *js = ptr;
 		struct mali_jd_atom_v2 *atoms = js->addr;
 
-		for (unsigned i = 0; i < js->nr_atoms; ++i)
-                        pandecode_jc(atoms[i].jc, bifrost, product_id, false);
+		for (unsigned i = 0; i < js->nr_atoms; ++i) {
+                        fprintf(stderr, "decode %i of %i\n", i, js->nr_atoms);
+                        pandecode_jc(atoms[i].jc, bifrost, product_id);
+                }
+                fprintf(stderr, "decode done\n");
 	}
 
 	mali_ptr alloc_va_pages = 0;
