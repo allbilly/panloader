@@ -315,4 +315,12 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 	return mmap64(addr, length, prot, flags, fd, (loff_t) offset);
 #endif
 }
+
+int munmap(void *addr, size_t length)
+{
+        // nop to stop the blob unmapping CPU pages then trying to use them
+        // for the "GPU"
+        return 0;
+}
+
 //#endif
