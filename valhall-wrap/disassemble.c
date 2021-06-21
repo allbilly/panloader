@@ -132,7 +132,7 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
-	VA_OP_FROUND = 0x90,
+	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
@@ -358,8 +358,21 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		fprintf(fp, "   ");
 
 		switch (op) {
-		case VA_OP_FROUND:
-			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "FROUND");
+		case VA_OP_CONVERT:
+			if ((bytes[2] & ~0x2) == 0x0D)
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "FROUND");
+			else if ((bytes[2] & ~0x2) == 0x0C)
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "F_TO_I");
+			else if ((bytes[2] & ~0x2) == 0x1C)
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "F_TO_U");
+			else if ((bytes[2] & ~0x2) == 0x09)
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "I_TO_F");
+			else if (bytes[2] == 0x19)
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "U32_TO_F");
+			else if (bytes[2] == 0x17)
+				disassemble_float_alu(fp, bytes, true, false, 1, "U16_TO_F");
+			else
+				fprintf(fp, "unk");
 			break;
 		case VA_OP_FADDMINMAX_16:
 		case VA_OP_FADDMINMAX_32:
