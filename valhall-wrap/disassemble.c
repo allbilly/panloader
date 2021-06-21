@@ -144,14 +144,16 @@ enum va_alu_op {
 };
 
 enum va_special {
-	VA_SPECIAL_FRCP = 0,
-	VA_SPECIAL_FRSQ = 2,
+	VA_SPECIAL_FRCP_32 = 0,
+	VA_SPECIAL_FRCP_16 = 1,
+	VA_SPECIAL_FRSQ_32 = 2,
+	VA_SPECIAL_FRSQ_16 = 3,
 
 	/* Keep last */
 	VA_NUM_SPECIAL
 };
 
-static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP", NULL, "FRSQ" };
+static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16" };
 
 static void
 disassemble_alu_src(FILE *fp, uint8_t src)
@@ -271,9 +273,9 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	enum va_special op = bytes[2];
 	const char *opname = op < VA_NUM_SPECIAL ? valhall_special_ops[op] : NULL;
 	if (opname)
-		fprintf(fp, "%s.f32 ", opname);
+		fprintf(fp, "%s ", opname);
 	else
-		fprintf(fp, "UNK_SFU_%u.f32 ", op);
+		fprintf(fp, "UNK_SFU_%u ", op);
 
 	disassemble_alu_dest(fp, bytes[5]);
 	fprintf(fp, ", ");
