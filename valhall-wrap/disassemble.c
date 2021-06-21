@@ -136,8 +136,8 @@ enum va_alu_op {
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
-	VA_OP_FADD_32 = 0xA4,
-	VA_OP_FADD_16 = 0xA5,
+	VA_OP_FADDMINMAX_32 = 0xA4,
+	VA_OP_FADDMINMAX_16 = 0xA5,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BLEND = 0x2F,
@@ -347,6 +347,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		const uint8_t *bytes = (const uint8_t *) &instr;
 		uint8_t op = bytes[6];
 
+		/* TODO: is there a stop-bit? or does all-0's mean stop? */
+		if (instr == 0)
+			return;
+
 		/* Print byte pattern */
 		for (unsigned j = 0; j < 8; ++j)
 			fprintf(fp, "%02x ", (uint8_t) (instr >> (j * 8)));
@@ -357,11 +361,13 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_FROUND:
 			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "FROUND");
 			break;
-		case VA_OP_FADD_32:
-			disassemble_float_alu(fp, bytes, false, true, 2, "FADD");
-			break;
-		case VA_OP_FADD_16:
-			disassemble_float_alu(fp, bytes, true, true, 2, "FADD");
+		case VA_OP_FADDMINMAX_16:
+		case VA_OP_FADDMINMAX_32:
+			disassemble_float_alu(fp, bytes, op == VA_OP_FADDMINMAX_16, true, 2,
+					bytes[2] == 0 ? "FADD" :
+					bytes[2] == 2 ? "FMIN" :
+					bytes[2] == 3 ? "FMAX" :
+					"FUNKNOWN");
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
@@ -387,7 +393,6 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_BLEND:
 			fprintf(fp, "BLEND r%u", bytes[0] & 0x3F);
 			break;
-
 		default:
 			fprintf(fp, "unk");
 			break;
