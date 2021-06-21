@@ -109,6 +109,7 @@ enum va_alu_op {
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FFMA_32 = 0xB2,
+	VA_OP_BLEND = 0x2F,
 };
 
 static void
@@ -272,6 +273,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_MOV_IMM_32:
 			disassemble_mov_imm(fp, bytes, "MOV.i32");
+			break;
+		case VA_OP_BLEND:
+			fprintf(fp, "BLEND r%u", bytes[0] & 0x3F);
 			break;
 
 		default:
