@@ -108,6 +108,7 @@ enum va_alu_op {
 	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_FROUND_32 = 0x90,
 	VA_OP_MOV_32 = 0x91,
+	VA_OP_SFU_32 = 0x9C,
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_BLEND = 0x2F,
@@ -120,6 +121,15 @@ enum va_round_mode {
 	VA_ROUND_RTZ = 3,
 };
 
+enum va_special {
+	VA_SPECIAL_FRCP = 0,
+	VA_SPECIAL_FRSQ = 2,
+
+	/* Keep last */
+	VA_NUM_SPECIAL
+};
+
+static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP", NULL, "FRSQ" };
 static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
 
 static void
@@ -211,6 +221,27 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 }
 
 static void
+disassemble_sfu(FILE *fp, const uint8_t *bytes)
+{
+	enum va_special op = bytes[2];
+	const char *opname = op < VA_NUM_SPECIAL ? valhall_special_ops[op] : NULL;
+	if (opname)
+		fprintf(fp, "%s.f32 ", opname);
+	else
+		fprintf(fp, "UNK_SFU_%u.f32 ", op);
+
+	disassemble_alu_dest(fp, bytes[5]);
+	fprintf(fp, ", ");
+
+	/* Clamps not supported on SFU, but neg/abs is */
+	struct va_float_mods mods;
+	memcpy(&mods, &bytes[4], 1);
+	assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
+
+	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+}
+
+static void
 disassemble_fround(FILE *fp, const uint8_t *bytes)
 {
 	enum va_round_mode round_mode = (bytes[3] >> 6);
@@ -296,6 +327,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_FFMA_32:
 			disassemble_float_alu(fp, bytes, "FMA.f32");
+			break;
+		case VA_OP_SFU_32:
+			disassemble_sfu(fp, bytes);
 			break;
 		case VA_OP_MOV_32:
 			disassemble_mov(fp, bytes, "MOV.i32");
