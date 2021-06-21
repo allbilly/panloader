@@ -203,7 +203,7 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 }
 
 static void
-disassemble_alu_dest(FILE *fp, uint8_t dest)
+disassemble_alu_dest(FILE *fp, uint8_t dest, bool can_mask)
 {
 	unsigned mask = (dest >> 6);
 	unsigned value = (dest & 0x3F);
@@ -211,6 +211,7 @@ disassemble_alu_dest(FILE *fp, uint8_t dest)
 
 	/* Should write at least one component */
 	assert(mask != 0);
+	assert(mask == 0x3 || can_mask);
 
 	if (mask != 0x3)
 		fprintf(fp, ".h%u", (mask == 1) ? 0 : 1);
@@ -243,7 +244,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	}
 
 	fprintf(fp, " ");
-	disassemble_alu_dest(fp, bytes[5]);
+	disassemble_alu_dest(fp, bytes[5], true);
 
 	if (nr_srcs >= 1) {
 		fprintf(fp, ", ");
@@ -271,13 +272,14 @@ static void
 disassemble_sfu(FILE *fp, const uint8_t *bytes)
 {
 	enum va_special op = bytes[2];
+	bool is_16 = (op & 0x1);
 	const char *opname = op < VA_NUM_SPECIAL ? valhall_special_ops[op] : NULL;
 	if (opname)
 		fprintf(fp, "%s ", opname);
 	else
 		fprintf(fp, "UNK_SFU_%u ", op);
 
-	disassemble_alu_dest(fp, bytes[5]);
+	disassemble_alu_dest(fp, bytes[5], false);
 	fprintf(fp, ", ");
 
 	/* Clamps not supported on SFU, but neg/abs is */
@@ -285,14 +287,19 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	memcpy(&mods, &bytes[4], 1);
 	assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
 
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
 }
 
 static void
 disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 {
 	fprintf(fp, "%s ", name);
-	disassemble_alu_dest(fp, bytes[5]);
+	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", ");
 	disassemble_float_alu_src(fp, bytes[0], false, false);
 	fprintf(fp, ", ");
@@ -309,7 +316,7 @@ static void
 disassemble_mov(FILE *fp, const uint8_t *bytes, const char *name)
 {
 	fprintf(fp, "%s ", name);
-	disassemble_alu_dest(fp, bytes[5]);
+	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", r%u", bytes[0] & 0x3F);
 }
 
@@ -317,7 +324,7 @@ static void
 disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
 {
 	fprintf(fp, "%s ", name);
-	disassemble_alu_dest(fp, bytes[5]);
+	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", #");
 
 	/* Bytes 1 through 4 are the immediate to move */
