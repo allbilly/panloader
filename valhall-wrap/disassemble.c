@@ -52,10 +52,11 @@ enum va_fixed_imm {
 	VA_IMM_PI   = 0x14,
 	VA_IMM_0_25 = 0x19,
 	VA_IMM_0_5  = 0x1A,
-	VA_IMM_2_0H = 0x1B, /* 2.0H in the high */
+	VA_IMM_1_0H = 0x1B, /* 1.0 in the high */
 	VA_IMM_2_0  = 0x1C,
 	VA_IMM_4_0  = 0x1D,
 	VA_IMM_8_0  = 0x1E,
+	VA_IMM_PI_H = 0x1F, /* pi in the high */
 };
 
 static void
@@ -63,8 +64,10 @@ print_va_fixed_imm(FILE *fp, enum va_fixed_imm imm)
 {
 	switch (imm) {
 	case VA_IMM_0_0: fprintf(fp, "0.0"); break;
-	case VA_IMM_1_0: fprintf(fp, "1.0"); break;
-	case VA_IMM_PI : fprintf(fp, "pi"); break;
+	case VA_IMM_1_0: fprintf(fp, "1.0f"); break;
+	case VA_IMM_1_0H: fprintf(fp, "1.0h"); break;
+	case VA_IMM_PI : fprintf(fp, "pi_f"); break;
+	case VA_IMM_PI_H: fprintf(fp, "pi_h"); break;
 	case VA_IMM_0_25: fprintf(fp, "0.25"); break;
 	case VA_IMM_0_5: fprintf(fp, "0.5"); break;
 	case VA_IMM_2_0: fprintf(fp, "2.0"); break;
