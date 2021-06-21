@@ -118,6 +118,20 @@ struct va_float_mods {
 	bool abs0 : 1;
 } __attribute__((packed));
 
+/* Byte 4 of CSEL. Same as Bifrost. */
+enum va_cond {
+	VA_COND_EQ = 0x0,
+	VA_COND_GT = 0x1,
+	VA_COND_GE = 0x2,
+	VA_COND_NE = 0x3,
+	VA_COND_LT = 0x4,
+	VA_COND_LE = 0x5,
+	/* VA_COND_GTLT = 0x6, */
+	/* VA_COND_TOTAL = 0x7, */
+};
+
+const char *va_conditions[8] = { "eq", "gt", "ge", "ne", "lt", "le", "gtlt", "total" };
+
 /* Byte 5 specifies the ALU destination */
 struct va_alu_dest {
 	unsigned reg : 6;
@@ -131,6 +145,12 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
+	VA_OP_CSEL_U32 = 0x50,
+	VA_OP_CSEL_U16 = 0x51,
+	VA_OP_CSEL_F32 = 0x54,
+	VA_OP_CSEL_F16 = 0x55,
+	VA_OP_CSEL_I32 = 0x58,
+	VA_OP_CSEL_I16 = 0x59,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
@@ -360,6 +380,19 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 	}
 }
 
+static void
+disassemble_csel(FILE *fp, const uint8_t *bytes, const char *suffix)
+{
+	enum va_cond cond = bytes[4] & 0x7;
+	fprintf(fp, "CSEL.%s.%s ", suffix, va_conditions[cond]);
+	disassemble_alu_dest(fp, bytes[5], true);
+
+	for (unsigned i = 0; i < 4; ++i) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[i]);
+	}
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -433,6 +466,13 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_BITWISE_32:
 			disassemble_bitwise(fp, bytes, op & 1);
 			break;
+
+		case VA_OP_CSEL_F32: disassemble_csel(fp, bytes, "f32"); break;
+		case VA_OP_CSEL_F16: disassemble_csel(fp, bytes, "v2f16"); break;
+		case VA_OP_CSEL_U32: disassemble_csel(fp, bytes, "u32"); break;
+		case VA_OP_CSEL_U16: disassemble_csel(fp, bytes, "v2u16"); break;
+		case VA_OP_CSEL_I32: disassemble_csel(fp, bytes, "i32"); break;
+		case VA_OP_CSEL_I16: disassemble_csel(fp, bytes, "v2i16"); break;
 
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
