@@ -31,9 +31,8 @@
 struct va_src_reg {
 	/* 64 registers of 32-bits each */
 	unsigned reg : 6;
-
-#define VA_SRC_REG_TYPE 0x1
-	unsigned type : 2;
+	bool discard : 1; // Last read, discard from register cache. Reads after are undefined.
+	unsigned type : 1; // 0
 } __attribute__((packed));
 
 /* Fast Access Uniforms */
@@ -164,14 +163,13 @@ disassemble_alu_src(FILE *fp, uint8_t src)
 	unsigned type = (src >> 6);
 	unsigned value = (src & 0x3F);
 
-	if (type == VA_SRC_REG_TYPE) {
-		fprintf(fp, "r%u", value);
-	} else if (type == VA_SRC_IMM_TYPE) {
+	if (type == VA_SRC_IMM_TYPE) {
 		fprintf(fp, "imm%u", value);
 	} else if (type == VA_SRC_UNIFORM_TYPE) {
 		fprintf(fp, "u%u", value);
 	} else {
-		fprintf(fp, "unk%u:%u", type, value);
+		bool discard = (type & 1);
+		fprintf(fp, "%sr%u", discard ? "`" : "", value);
 	}
 }
 
