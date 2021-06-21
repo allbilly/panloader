@@ -104,6 +104,7 @@ struct va_alu_dest {
 
 /* Byte 6 is the ALU opcode */
 enum va_alu_op {
+	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FFMA_32 = 0xB2,
 };
@@ -183,6 +184,22 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 	disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
 }
 
+static void
+disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
+{
+	fprintf(fp, "%s ", name);
+	disassemble_alu_dest(fp, bytes[5]);
+	fprintf(fp, ", #");
+
+	/* Bytes 1 through 4 are the immediate to move */
+	uint32_t imm32 = 0;
+	float immf = 0;
+	memcpy(&imm32, bytes + 1, 4);
+	memcpy(&immf, bytes + 1, 4);
+
+	fprintf(fp, "%08X /* %f */", imm32, immf);
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -207,6 +224,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_FFMA_32:
 			disassemble_float_alu(fp, bytes, "FMA.f32");
 			break;
+		case VA_OP_MOV_IMM_32:
+			disassemble_mov_imm(fp, bytes, "MOV_IMM.i32");
+			break;
+
 		default:
 			fprintf(fp, "unk");
 			break;
