@@ -305,19 +305,6 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
         pandecode_log("\n");
 }
 
-/* Decodes a Bifrost blend constant. See the notes in bifrost_blend_rt */
-
-static mali_ptr
-pandecode_bifrost_blend(void *descs, int job_no, int rt_no, mali_ptr frag_shader)
-{
-        pan_unpack(descs + (rt_no * MALI_BLEND_LENGTH), BLEND, b);
-        DUMP_UNPACKED(BLEND, b, "Blend RT:\n");
-        if (b.bifrost.internal.mode != MALI_BIFROST_BLEND_MODE_SHADER)
-                return 0;
-
-        return (frag_shader & 0xFFFFFFFF00000000ULL) | b.bifrost.internal.shader.pc;
-}
-
 /* Attributes and varyings have descriptor records, which contain information
  * about their format and ordering with the attribute/varying buffers. We'll
  * want to validate that the combinations specified are self-consistent.
@@ -424,24 +411,6 @@ pandecode_uniforms(mali_ptr uniforms, unsigned uniform_count)
 }
 
 static void
-pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
-		unsigned gpu_id)
-{
-        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(shader_ptr);
-        uint8_t *PANDECODE_PTR_VAR(code, mem, shader_ptr);
-
-        /* Compute maximum possible size */
-        //size_t sz = mem->length - (shader_ptr - mem->gpu_va);
-
-        /* Print some boilerplate to clearly denote the assembly (which doesn't
-         * obey indentation rules), and actually do the disassembly! */
-
-        pandecode_log("\n\n");
-
-	/* TODO */
-}
-
-static void
 pandecode_texture_payload(mali_ptr payload,
                           enum mali_texture_dimension dim,
                           enum mali_texture_layout layout,
@@ -514,13 +483,6 @@ pandecode_bifrost_texture(
 }
 
 static void
-pandecode_blend_shader_disassemble(mali_ptr shader, int job_no, int job_type,
-                                   unsigned gpu_id)
-{
-	pandecode_shader_disassemble(shader, job_no, job_type, gpu_id);
-}
-
-static void
 pandecode_textures(mali_ptr textures, unsigned texture_count, int job_no)
 {
 	struct pandecode_mapped_memory *mmem = pandecode_find_mapped_gpu_mem_containing(textures);
@@ -554,11 +516,6 @@ pandecode_vertex_tiler_postfix_pre(
                 char *suffix, unsigned gpu_id)
 {
         struct pandecode_mapped_memory *attr_mem;
-
-        struct pandecode_fbd fbd_info = {
-                /* Default for Bifrost */
-                .rt_count = 1
-        };
 
 	if (p->fbd)
 		pandecode_compute_fbd(p->fbd & ~1, job_no);
@@ -691,7 +648,7 @@ pandecode_shader(mali_ptr addr, const char *label)
 
 	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);
 	disassemble_valhall(pandecode_dump_stream, code, 256);
-	fprintf(pandecode_dump_stream, "\n", label);
+	fprintf(pandecode_dump_stream, "\n");
 }
 
 static void
