@@ -659,7 +659,10 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
         pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
 	pandecode_shader(payload.fragment_shader, "Fragment");
-	pandecode_shader(payload.varying_shader, "Varying");
+
+	if (payload.varying_shader)
+		pandecode_shader(payload.varying_shader, "Varying");
+
 	pandecode_shader(payload.position_shader, "Position");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
