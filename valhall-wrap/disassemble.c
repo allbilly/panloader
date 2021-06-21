@@ -210,7 +210,7 @@ disassemble_alu_dest(FILE *fp, uint8_t dest)
 }
 
 static void
-disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, const char *name)
+disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp, const char *name)
 {
 	struct va_swizzle_16 swizzles;
 	memcpy(&swizzles, &bytes[3], 1);
@@ -218,14 +218,21 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, const char *na
 	struct va_float_mods mods;
 	memcpy(&mods, &bytes[4], 1);
 
-	fprintf(fp, "%s", name);
+	fprintf(fp, "%s.%s", name, is_16 ? "v2f16" : "f32");
 
-	if (mods.clamp_0_inf && mods.clamp_m1_1)
-		fprintf(fp, ".clamp_0_1");
-	else if (mods.clamp_0_inf)
-		fprintf(fp, ".clamp_0_inf");
-	else if (mods.clamp_m1_1)
-		fprintf(fp, ".clamp_m1_1");
+	if (swizzles.round)
+		fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
+
+	if (can_clamp) {
+		if (mods.clamp_0_inf && mods.clamp_m1_1)
+			fprintf(fp, ".clamp_0_1");
+		else if (mods.clamp_0_inf)
+			fprintf(fp, ".clamp_0_inf");
+		else if (mods.clamp_m1_1)
+			fprintf(fp, ".clamp_m1_1");
+	} else {
+		assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
+	}
 
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5]);
@@ -260,23 +267,6 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	fprintf(fp, ", ");
 
 	/* Clamps not supported on SFU, but neg/abs is */
-	struct va_float_mods mods;
-	memcpy(&mods, &bytes[4], 1);
-	assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
-
-	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
-}
-
-static void
-disassemble_fround(FILE *fp, const uint8_t *bytes)
-{
-	enum va_round_mode round_mode = (bytes[3] >> 6);
-	bool is_16 = (bytes[2] & 0x2);
-	fprintf(fp, "FROUND.%s.%s ", is_16 ? "v2f16" : "f32", valhall_round_modes[round_mode]);
-	disassemble_alu_dest(fp, bytes[5]);
-	fprintf(fp, ", ");
-
-	/* Clamps not supported on fround, but neg/abs is */
 	struct va_float_mods mods;
 	memcpy(&mods, &bytes[4], 1);
 	assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
@@ -344,22 +334,22 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 		switch (op) {
 		case VA_OP_FROUND_32:
-			disassemble_fround(fp, bytes);
+			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, "FROUND");
 			break;
 		case VA_OP_FADD_32:
-			disassemble_float_alu(fp, bytes, false, "FADD.f32");
+			disassemble_float_alu(fp, bytes, false, true, "FADD");
 			break;
 		case VA_OP_FADD_16:
-			disassemble_float_alu(fp, bytes, true, "FADD.v2f16");
+			disassemble_float_alu(fp, bytes, true, true, "FADD");
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
 			break;
 		case VA_OP_FFMA_32:
-			disassemble_float_alu(fp, bytes, false, "FMA.f32");
+			disassemble_float_alu(fp, bytes, false, true, "FMA");
 			break;
 		case VA_OP_FFMA_16:
-			disassemble_float_alu(fp, bytes, true, "FMA.v2f16");
+			disassemble_float_alu(fp, bytes, true, true, "FMA");
 			break;
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
