@@ -106,11 +106,21 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
+	VA_OP_FROUND_32 = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_BLEND = 0x2F,
 };
+
+enum va_round_mode {
+	VA_ROUND_RTE = 0,
+	VA_ROUND_RTP = 1,
+	VA_ROUND_RTN = 2,
+	VA_ROUND_RTZ = 3,
+};
+
+static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
 
 static void
 disassemble_alu_src(FILE *fp, uint8_t src)
@@ -201,6 +211,22 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 }
 
 static void
+disassemble_fround(FILE *fp, const uint8_t *bytes)
+{
+	enum va_round_mode round_mode = (bytes[3] >> 6);
+	fprintf(fp, "FROUND.f32.%s ", valhall_round_modes[round_mode]);
+	disassemble_alu_dest(fp, bytes[5]);
+	fprintf(fp, ", ");
+
+	/* Clamps not supported on fround, but neg/abs is */
+	struct va_float_mods mods;
+	memcpy(&mods, &bytes[4], 1);
+	assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
+
+	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+}
+
+static void
 disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 {
 	fprintf(fp, "%s ", name);
@@ -259,6 +285,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		fprintf(fp, "   ");
 
 		switch (op) {
+		case VA_OP_FROUND_32:
+			disassemble_fround(fp, bytes);
+			break;
 		case VA_OP_FADD_32:
 			disassemble_float_alu(fp, bytes, "FADD.f32");
 			break;
