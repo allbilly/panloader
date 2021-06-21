@@ -122,7 +122,10 @@ struct va_float_mods {
 /* Byte 5 specifies the ALU destination */
 struct va_alu_dest {
 	unsigned reg : 6;
-	unsigned unk : 2; // 0x3
+
+	/* Acts as a write mask for 16-bit vec2. Leave both true for 16-bit */
+	unsigned write_lo : 1;
+	unsigned write_hi : 1;
 } __attribute__((packed));
 
 /* Byte 6 is the ALU opcode */
@@ -200,14 +203,15 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 static void
 disassemble_alu_dest(FILE *fp, uint8_t dest)
 {
-	unsigned type = (dest >> 6);
+	unsigned mask = (dest >> 6);
 	unsigned value = (dest & 0x3F);
+	fprintf(fp, "r%u", value);
 
-	if (type == 0x3) {
-		fprintf(fp, "r%u", value);
-	} else {
-		fprintf(fp, "unk%u:%u", type, value);
-	}
+	/* Should write at least one component */
+	assert(mask != 0);
+
+	if (mask != 0x3)
+		fprintf(fp, ".h%u", (mask == 1) ? 0 : 1);
 }
 
 static void
