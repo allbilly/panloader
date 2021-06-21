@@ -132,6 +132,7 @@ enum va_alu_op {
 	VA_OP_FROUND = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
+	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FADD_16 = 0xA5,
 	VA_OP_FFMA_32 = 0xB2,
@@ -210,7 +211,8 @@ disassemble_alu_dest(FILE *fp, uint8_t dest)
 }
 
 static void
-disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp, const char *name)
+disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp,
+		      unsigned nr_srcs, const char *name)
 {
 	struct va_swizzle_16 swizzles;
 	memcpy(&swizzles, &bytes[3], 1);
@@ -236,21 +238,27 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5]);
-	fprintf(fp, ", ");
 
-	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
-	fprintf(fp, ", ");
+	if (nr_srcs >= 1) {
+		fprintf(fp, ", ");
+		disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+		if (is_16)
+			fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
+	}
 
-	disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
-	fprintf(fp, ", ");
+	if (nr_srcs >= 2) {
+		fprintf(fp, ", ");
+		disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
+		if (is_16)
+			fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
+	}
 
-	disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
+	if (nr_srcs >= 3) {
+		fprintf(fp, ", ");
+		disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
+		if (is_16)
+			fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
+	}
 }
 
 static void
@@ -334,22 +342,25 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 		switch (op) {
 		case VA_OP_FROUND:
-			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, "FROUND");
+			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "FROUND");
 			break;
 		case VA_OP_FADD_32:
-			disassemble_float_alu(fp, bytes, false, true, "FADD");
+			disassemble_float_alu(fp, bytes, false, true, 2, "FADD");
 			break;
 		case VA_OP_FADD_16:
-			disassemble_float_alu(fp, bytes, true, true, "FADD");
+			disassemble_float_alu(fp, bytes, true, true, 2, "FADD");
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
 			break;
 		case VA_OP_FFMA_32:
-			disassemble_float_alu(fp, bytes, false, true, "FMA");
+			disassemble_float_alu(fp, bytes, false, true, 3, "FMA");
 			break;
 		case VA_OP_FFMA_16:
-			disassemble_float_alu(fp, bytes, true, true, "FMA");
+			disassemble_float_alu(fp, bytes, true, true,  3,"FMA");
+			break;
+		case VA_OP_FMKVEC_16:
+			disassemble_float_alu(fp, bytes, true, false, 2, "FMKVEC");
 			break;
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
