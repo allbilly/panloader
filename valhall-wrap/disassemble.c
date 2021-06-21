@@ -141,6 +141,8 @@ enum va_alu_op {
 	VA_OP_FADDMINMAX_16 = 0xA5,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
+	VA_OP_BITWISE_32 = 0xB4,
+	VA_OP_BITWISE_16 = 0xB5,
 	VA_OP_BLEND = 0x2F,
 };
 
@@ -337,6 +339,29 @@ disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
 	fprintf(fp, "0x%08X /* %f */", imm32, immf);
 }
 
+static void
+disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
+{
+	const char *bitops[4] = { "AND", "OR", "XOR", "UNK3" };
+	const char *bitop = bitops[bytes[3] & 0x3];
+	bool lshift = (bytes[4] & 0x1);
+	bool not2 = (bytes[4] & 0x8);
+	bool not_result = (bytes[3] & 0x40);
+
+	fprintf(fp, "%cSHIFT_%s.%s%s ", lshift ? 'L' : 'R', bitop,
+			is_16 ? "v2i16" : "i32",
+			not_result ? ".not_result" : "");
+
+	disassemble_alu_dest(fp, bytes[5], true);
+
+	for (unsigned i = 0; i < 3; ++i) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[i]);
+		if (not2 && i == 2)
+			fprintf(fp, ".not");
+	}
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -404,6 +429,11 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "IMUL");
 			else
 				fprintf(fp, "unk");
+			break;
+
+		case VA_OP_BITWISE_16:
+		case VA_OP_BITWISE_32:
+			disassemble_bitwise(fp, bytes, op & 1);
 			break;
 
 		case VA_OP_SFU_32:
