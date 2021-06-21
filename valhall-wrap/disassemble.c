@@ -271,7 +271,8 @@ static void
 disassemble_fround(FILE *fp, const uint8_t *bytes)
 {
 	enum va_round_mode round_mode = (bytes[3] >> 6);
-	fprintf(fp, "FROUND.f32.%s ", valhall_round_modes[round_mode]);
+	bool is_16 = (bytes[2] & 0x2);
+	fprintf(fp, "FROUND.%s.%s ", is_16 ? "v2f16" : "f32", valhall_round_modes[round_mode]);
 	disassemble_alu_dest(fp, bytes[5]);
 	fprintf(fp, ", ");
 
