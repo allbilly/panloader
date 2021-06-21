@@ -129,7 +129,7 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
-	VA_OP_FROUND_32 = 0x90,
+	VA_OP_FROUND = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_FADD_32 = 0xA4,
@@ -333,7 +333,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		fprintf(fp, "   ");
 
 		switch (op) {
-		case VA_OP_FROUND_32:
+		case VA_OP_FROUND:
 			disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, "FROUND");
 			break;
 		case VA_OP_FADD_32:
