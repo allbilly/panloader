@@ -52,6 +52,7 @@ enum va_fixed_imm {
 	VA_IMM_PI   = 0x14,
 	VA_IMM_0_25 = 0x19,
 	VA_IMM_0_5  = 0x1A,
+	VA_IMM_2_0H = 0x1B, /* 2.0H in the high */
 	VA_IMM_2_0  = 0x1C,
 	VA_IMM_4_0  = 0x1D,
 	VA_IMM_8_0  = 0x1E,
@@ -80,6 +81,25 @@ struct va_src_imm {
 #define VA_SRC_IMM_TYPE 0x3
 	unsigned type : 2;
 } __attribute__((packed));
+
+enum va_round_mode {
+	VA_ROUND_RTE = 0,
+	VA_ROUND_RTP = 1,
+	VA_ROUND_RTN = 2,
+	VA_ROUND_RTZ = 3,
+};
+
+static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
+
+/* Byte 3 of 16-bit ALU */
+struct va_swizzle_16 {
+	unsigned swz2 : 2;
+	unsigned swz1 : 2;
+	unsigned swz0 : 2;
+	enum va_round_mode round : 2;
+};
+
+const char *va_swizzles[4] = { "h00", "h10", "h01", "h11" };
 
 /* Byte 4 of Valhall ALU instructions */
 struct va_float_mods {
@@ -110,15 +130,10 @@ enum va_alu_op {
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_FADD_32 = 0xA4,
+	VA_OP_FADD_16 = 0xA5,
 	VA_OP_FFMA_32 = 0xB2,
+	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BLEND = 0x2F,
-};
-
-enum va_round_mode {
-	VA_ROUND_RTE = 0,
-	VA_ROUND_RTP = 1,
-	VA_ROUND_RTN = 2,
-	VA_ROUND_RTZ = 3,
 };
 
 enum va_special {
@@ -130,7 +145,6 @@ enum va_special {
 };
 
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP", NULL, "FRSQ" };
-static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
 
 static void
 disassemble_alu_src(FILE *fp, uint8_t src)
@@ -193,8 +207,11 @@ disassemble_alu_dest(FILE *fp, uint8_t dest)
 }
 
 static void
-disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
+disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, const char *name)
 {
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+
 	struct va_float_mods mods;
 	memcpy(&mods, &bytes[4], 1);
 
@@ -212,12 +229,18 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 	fprintf(fp, ", ");
 
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
 	fprintf(fp, ", ");
 
 	disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
 	fprintf(fp, ", ");
 
 	disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
 }
 
 static void
@@ -320,13 +343,19 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_fround(fp, bytes);
 			break;
 		case VA_OP_FADD_32:
-			disassemble_float_alu(fp, bytes, "FADD.f32");
+			disassemble_float_alu(fp, bytes, false, "FADD.f32");
+			break;
+		case VA_OP_FADD_16:
+			disassemble_float_alu(fp, bytes, true, "FADD.v2f16");
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
 			break;
 		case VA_OP_FFMA_32:
-			disassemble_float_alu(fp, bytes, "FMA.f32");
+			disassemble_float_alu(fp, bytes, false, "FMA.f32");
+			break;
+		case VA_OP_FFMA_16:
+			disassemble_float_alu(fp, bytes, true, "FMA.v2f16");
 			break;
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
