@@ -135,6 +135,7 @@ enum va_alu_op {
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
+	VA_OP_INTOP_32 = 0xA0,
 	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
@@ -392,8 +393,19 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_float_alu(fp, bytes, true, true,  3,"FMA");
 			break;
 		case VA_OP_FMKVEC_16:
-			disassemble_float_alu(fp, bytes, true, false, 2, "FMKVEC");
+		case VA_OP_INTOP_32:
+			if (bytes[2] == 0x00)
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "IADD");
+			else if (bytes[2] == 0x01)
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "ISUB");
+			else if (bytes[2] == 0x05) 
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "FMKVEC");
+			else if (bytes[2] == 0x0A) 
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "IMUL");
+			else
+				fprintf(fp, "unk");
 			break;
+
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
 			break;
