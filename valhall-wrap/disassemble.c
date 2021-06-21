@@ -105,12 +105,13 @@ struct va_alu_dest {
 /* Byte 6 is the ALU opcode */
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
+	VA_OP_MOV_32 = 0x91,
 	VA_OP_FADD_32 = 0xA4,
 	VA_OP_FFMA_32 = 0xB2,
 };
 
 static void
-disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
+disassemble_alu_src(FILE *fp, uint8_t src)
 {
 	unsigned type = (src >> 6);
 	unsigned value = (src & 0x3F);
@@ -118,6 +119,21 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 	if (type == VA_SRC_REG_TYPE) {
 		fprintf(fp, "r%u", value);
 	} else if (type == VA_SRC_IMM_TYPE) {
+		fprintf(fp, "imm%u", value);
+	} else if (type == VA_SRC_UNIFORM_TYPE) {
+		fprintf(fp, "u%u", value);
+	} else {
+		fprintf(fp, "unk%u:%u", type, value);
+	}
+}
+
+static void
+disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
+{
+	unsigned type = (src >> 6);
+	unsigned value = (src & 0x3F);
+
+	if (type == VA_SRC_IMM_TYPE) {
 		/* Handle modifiers more naturally */
 		if (neg)
 			fprintf(fp, "-");
@@ -130,11 +146,9 @@ disassemble_float_alu_src(FILE *fp, uint8_t src, bool neg, bool abs)
 
 		/* Bypass other modifier printing */
 		return;
-	} else if (type == VA_SRC_UNIFORM_TYPE) {
-		fprintf(fp, "u%u", value);
-	} else {
-		fprintf(fp, "unk%u:%u", type, value);
 	}
+
+	disassemble_alu_src(fp, src);
 
 	if (neg)
 		fprintf(fp, ".neg");
@@ -185,6 +199,14 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, const char *name)
 }
 
 static void
+disassemble_mov(FILE *fp, const uint8_t *bytes, const char *name)
+{
+	fprintf(fp, "%s ", name);
+	disassemble_alu_dest(fp, bytes[5]);
+	fprintf(fp, ", r%u", bytes[0] & 0x3F);
+}
+
+static void
 disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
 {
 	fprintf(fp, "%s ", name);
@@ -224,8 +246,11 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_FFMA_32:
 			disassemble_float_alu(fp, bytes, "FMA.f32");
 			break;
+		case VA_OP_MOV_32:
+			disassemble_mov(fp, bytes, "MOV.i32");
+			break;
 		case VA_OP_MOV_IMM_32:
-			disassemble_mov_imm(fp, bytes, "MOV_IMM.i32");
+			disassemble_mov_imm(fp, bytes, "MOV.i32");
 			break;
 
 		default:
