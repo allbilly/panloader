@@ -162,6 +162,8 @@ enum va_alu_op {
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
 	VA_OP_BITWISE_16 = 0xB5,
+	VA_OP_FCMP_F32 = 0xF4,
+	VA_OP_FCMP_F16 = 0xF5,
 	VA_OP_BLEND = 0x2F,
 };
 
@@ -240,6 +242,7 @@ disassemble_alu_dest(FILE *fp, uint8_t dest, bool can_mask)
 
 static void
 disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp,
+		bool has_cmp,
 		      unsigned nr_srcs, const char *name)
 {
 	struct va_swizzle_16 swizzles;
@@ -250,7 +253,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 
 	fprintf(fp, "%s.%s", name, is_16 ? "v2f16" : "f32");
 
-	if (swizzles.round)
+	if (swizzles.round && !has_cmp)
 		fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
 
 	if (can_clamp) {
@@ -260,6 +263,9 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 			fprintf(fp, ".clamp_0_inf");
 		else if (mods.clamp_m1_1)
 			fprintf(fp, ".clamp_m1_1");
+	} else if (has_cmp) {
+		enum va_cond cond = bytes[4] & 0x7;
+		fprintf(fp, ".%s", va_conditions[cond]);
 	} else {
 		assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
 	}
@@ -417,23 +423,23 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		switch (op) {
 		case VA_OP_CONVERT:
 			if ((bytes[2] & ~0x2) == 0x0D)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "FROUND");
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "FROUND");
 			else if ((bytes[2] & ~0x2) == 0x0C)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "F_TO_I");
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_I");
 			else if ((bytes[2] & ~0x2) == 0x1C)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "F_TO_U");
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_U");
 			else if ((bytes[2] & ~0x2) == 0x09)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "I_TO_F");
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "I_TO_F");
 			else if (bytes[2] == 0x19)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, 1, "U32_TO_F");
+				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "U32_TO_F");
 			else if (bytes[2] == 0x17)
-				disassemble_float_alu(fp, bytes, true, false, 1, "U16_TO_F");
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_F");
 			else
 				fprintf(fp, "unk");
 			break;
 		case VA_OP_FADDMINMAX_16:
 		case VA_OP_FADDMINMAX_32:
-			disassemble_float_alu(fp, bytes, op == VA_OP_FADDMINMAX_16, true, 2,
+			disassemble_float_alu(fp, bytes, op == VA_OP_FADDMINMAX_16, true, false, 2,
 					bytes[2] == 0 ? "FADD" :
 					bytes[2] == 2 ? "FMIN" :
 					bytes[2] == 3 ? "FMAX" :
@@ -443,21 +449,21 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
 			break;
 		case VA_OP_FFMA_32:
-			disassemble_float_alu(fp, bytes, false, true, 3, "FMA");
+			disassemble_float_alu(fp, bytes, false, true, false, 3, "FMA");
 			break;
 		case VA_OP_FFMA_16:
-			disassemble_float_alu(fp, bytes, true, true,  3,"FMA");
+			disassemble_float_alu(fp, bytes, true, true,  false, 3,"FMA");
 			break;
 		case VA_OP_FMKVEC_16:
 		case VA_OP_INTOP_32:
 			if (bytes[2] == 0x00)
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "IADD");
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IADD");
 			else if (bytes[2] == 0x01)
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "ISUB");
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "ISUB");
 			else if (bytes[2] == 0x05) 
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "FMKVEC");
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "FMKVEC");
 			else if (bytes[2] == 0x0A) 
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, 2, "IMUL");
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IMUL");
 			else
 				fprintf(fp, "unk");
 			break;
@@ -473,6 +479,14 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_CSEL_U16: disassemble_csel(fp, bytes, "v2u16"); break;
 		case VA_OP_CSEL_I32: disassemble_csel(fp, bytes, "i32"); break;
 		case VA_OP_CSEL_I16: disassemble_csel(fp, bytes, "v2i16"); break;
+
+		case VA_OP_FCMP_F32:
+		     disassemble_float_alu(fp, bytes, false, false, true, 2, "FCMP");
+		     break;
+
+		case VA_OP_FCMP_F16:
+		     disassemble_float_alu(fp, bytes, true, false, true, 2, "FCMP");
+		     break;
 
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
