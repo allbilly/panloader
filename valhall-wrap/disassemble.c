@@ -154,12 +154,14 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
+	VA_OP_TEX = 0x28,
 	VA_OP_CSEL_U32 = 0x50,
 	VA_OP_CSEL_U16 = 0x51,
 	VA_OP_CSEL_F32 = 0x54,
 	VA_OP_CSEL_F16 = 0x55,
 	VA_OP_CSEL_I32 = 0x58,
 	VA_OP_CSEL_I16 = 0x59,
+	VA_OP_LD_VAR = 0x5C,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
@@ -521,6 +523,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_BLEND:
 			fprintf(fp, "BLEND r%u", bytes[0] & 0x3F);
+			break;
+		case VA_OP_LD_VAR:
+			fprintf(fp, "TODO.ld_var r%u", bytes[5] & 0x3F);
+			break;
+		case VA_OP_TEX:
+			fprintf(fp, "TODO.texture r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
 		default:
 			fprintf(fp, "unk");
