@@ -437,6 +437,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 		switch (op) {
 		case VA_OP_CONVERT:
+			/* TODO: Check these against OpenCL! */
 			if (bytes[2] == 0x5)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F");
 			else if ((bytes[2] & ~0x2) == 0x0D)
@@ -445,10 +446,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_I");
 			else if ((bytes[2] & ~0x2) == 0x1C)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_U");
-			else if ((bytes[2] & ~0x2) == 0x09)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "I_TO_F");
+			else if (bytes[2] == 0x09)
+				disassemble_float_alu(fp, bytes, false, false, false, 1, "I32_TO_F32");
+			else if (bytes[2] == 0x0b)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "F16_TO_F32");
 			else if (bytes[2] == 0x19)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "U32_TO_F");
+				disassemble_float_alu(fp, bytes, false, false, false, 1, "U32_TO_F");
 			else if (bytes[2] == 0x17)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_F");
 			else
