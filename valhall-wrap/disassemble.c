@@ -93,7 +93,16 @@ enum va_round_mode {
 
 static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
 
-/* Byte 3 of 16-bit ALU */
+/* Same as Bifrost */
+enum va_result_type {
+	VA_RESULT_TYPE_I1 = 0,
+	VA_RESULT_TYPE_F1 = 1,
+	VA_RESULT_TYPE_M1 = 2,
+};
+
+static const char *valhall_result_types[4] = { "i1", "f1", "m1", "unk3" };
+
+/* Byte 3 of 16-bit ALU. For CMP, round becomes result_type */
 struct va_swizzle_16 {
 	unsigned swz2 : 2;
 	unsigned swz1 : 2;
@@ -253,8 +262,12 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 
 	fprintf(fp, "%s.%s", name, is_16 ? "v2f16" : "f32");
 
-	if (swizzles.round && !has_cmp)
-		fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
+	if (has_cmp) {
+		fprintf(fp, ".%s", valhall_result_types[swizzles.round]);
+	} else {
+		if (swizzles.round)
+			fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
+	}
 
 	if (can_clamp) {
 		if (mods.clamp_0_inf && mods.clamp_m1_1)
@@ -422,7 +435,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 		switch (op) {
 		case VA_OP_CONVERT:
-			if ((bytes[2] & ~0x2) == 0x0D)
+			if (bytes[2] == 0x5)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F");
+			else if ((bytes[2] & ~0x2) == 0x0D)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "FROUND");
 			else if ((bytes[2] & ~0x2) == 0x0C)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_I");
@@ -492,7 +507,14 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_sfu(fp, bytes);
 			break;
 		case VA_OP_MOV_32:
-			disassemble_mov(fp, bytes, "MOV.i32");
+			if (bytes[2] == 0x0)
+				disassemble_mov(fp, bytes, "MOV.i32");
+			else if (bytes[2] == 0xC)
+				disassemble_mov(fp, bytes, "POPCOUNT.i32");
+			else if (bytes[2] == 0xD)
+				disassemble_mov(fp, bytes, "BITREV.i32");
+			else
+				fprintf(fp, "unk");
 			break;
 		case VA_OP_MOV_IMM_32:
 			disassemble_mov_imm(fp, bytes, "MOV.i32");
