@@ -24,6 +24,7 @@
 #include <inttypes.h>
 #include <assert.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 #include "disassemble.h"
 
@@ -154,6 +155,7 @@ struct va_alu_dest {
 enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
+	VA_OP_BRANCH = 0x1F,
 	VA_OP_TEX = 0x28,
 	VA_OP_CSEL_U32 = 0x50,
 	VA_OP_CSEL_U16 = 0x51,
@@ -414,6 +416,36 @@ disassemble_csel(FILE *fp, const uint8_t *bytes, const char *suffix)
 	}
 }
 
+static void
+disassemble_branch(FILE *fp, const uint8_t *bytes)
+{
+	fprintf(fp, "BRANCHZ ");
+
+	/* Can jump +/- 26 bits, this is acceptable */
+	int offset = 0;
+	memcpy(&offset, bytes + 1, 4);
+	offset &= 0x7ffffff;
+
+	/* Sign extend by flipping sign bit and subtracting the sign bit from
+	 * Hacker's Delight 2-6 via
+	 * https://stackoverflow.com/questions/16220983/sign-extend-a-number-in-c
+	 *
+	 * Case (x >= 0): Then the sign bit is clear, so flipping yields the
+	 * value with the sign bit added. Subtracting the sign bits returns x
+	 * again.
+
+	 * Case (x < 0); Then the sign bit is set, so flipping removes it.
+	 * Subtracting yields the negative number represented by x, and the
+	 * subtraction implicitly sign-extends to its full width */
+	offset = (offset ^ 0x4000000) - 0x4000000;
+
+	/* 0 means jump to the next instruction, normalize */
+	offset++;
+
+	disassemble_alu_src(fp, bytes[0]);
+	fprintf(fp, ", %c%u", offset >= 0 ? '+' : '-', abs(offset));
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -532,6 +564,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_TEX:
 			fprintf(fp, "TODO.texture r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
+			break;
+		case VA_OP_BRANCH:
+			disassemble_branch(fp, bytes);
 			break;
 		default:
 			fprintf(fp, "unk");
