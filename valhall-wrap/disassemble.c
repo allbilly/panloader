@@ -196,6 +196,7 @@ enum va_alu_op {
 	VA_OP_CUBE_SEL = 0xBC,
 	VA_OP_CUBEFACE1 = 0xC0,
 	VA_OP_CUBEFACE2 = 0xC1,
+	VA_OP_ICMP_I32 = 0xF0,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
 };
@@ -660,6 +661,36 @@ disassemble_zs_emit(FILE *fp, const uint8_t *bytes)
 	disassemble_alu_src(fp, bytes[2]); // Coverage mask
 }
 
+static void
+disassemble_icmp(FILE *fp, const uint8_t *bytes, bool is_16, const char *suffix)
+{
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+	enum va_cond cond = bytes[4] & 0x7;
+
+	fprintf(fp, "ICMP.%s", suffix);
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, ".%s", valhall_result_types[swizzles.round]);
+	fprintf(fp, ".%s", va_conditions[cond]);
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5], true);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[0]);
+
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
+	else if (swizzles.swz0)
+		fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
+
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[1]);
+
+	if (is_16)
+		fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
+	else if (swizzles.swz1)
+		fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -685,7 +716,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_CONVERT:
 			/* TODO: Check these against OpenCL! */
 			if (bytes[2] == 0x5)
-				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F");
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F_1");
 			else if ((bytes[2] & ~0x2) == 0x0D)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "FROUND");
 			else if ((bytes[2] & ~0x2) == 0x0C)
@@ -700,6 +731,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_float_alu(fp, bytes, false, false, false, 1, "U32_TO_F");
 			else if (bytes[2] == 0x17)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_F");
+			else if (bytes[2] == 0x11)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F_2");
 			else
 				disassemble_unk(fp, bytes);
 			break;
@@ -848,6 +881,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
+			break;
+		case VA_OP_ICMP_I32:
+			disassemble_icmp(fp, bytes, false, "i32");
 			break;
 		default:
 			disassemble_unk(fp, bytes);
