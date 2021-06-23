@@ -103,7 +103,15 @@ enum va_result_type {
 
 static const char *valhall_result_types[4] = { "i1", "f1", "m1", "unk3" };
 
-/* Byte 3 of 16-bit ALU. For CMP, round becomes result_type */
+/* Same as Bifrost */
+enum va_widen {
+	VA_WIDEN_NONE = 0,
+	VA_WIDEN_H0 = 1,
+	VA_WIDEN_H1 = 2,
+};
+
+/* Byte 3 of 16-bit ALU. For CMP, round becomes result_type. For 32-bit ALU,
+ * interpret swizzles as va_widen */
 struct va_swizzle_16 {
 	unsigned swz2 : 2;
 	unsigned swz1 : 2;
@@ -343,6 +351,8 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 		disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
 		if (is_16)
 			fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
+		else if (swizzles.swz0)
+			fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
 	}
 
 	if (nr_srcs >= 2) {
@@ -350,6 +360,8 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 		disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
 		if (is_16)
 			fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
+		else if (swizzles.swz1)
+			fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
 	}
 
 	if (nr_srcs >= 3) {
@@ -357,6 +369,8 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 		disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
 		if (is_16)
 			fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
+		else if (swizzles.swz2)
+			fprintf(fp, ".h%u", swizzles.swz2 - VA_WIDEN_H0);
 	}
 }
 
@@ -387,6 +401,8 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
 	if (is_16)
 		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
+	else if (swizzles.swz0)
+		fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0); // TODO: possible?
 }
 
 static void
@@ -397,6 +413,7 @@ disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", ");
+
 	disassemble_float_alu_src(fp, bytes[0], false, false);
 	fprintf(fp, ", ");
 
