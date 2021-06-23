@@ -236,6 +236,18 @@ static const char *valhall_lod_modes[8] = {
 
 static const char *valhall_tex_dimensions[4] = { "1d", "2d", "3d", "cube" };
 
+/* TODO: What else? */
+enum va_register_format {
+	VA_REGISTER_FORMAT_F32 = 2,
+	VA_REGISTER_FORMAT_F16 = 3,
+	VA_REGISTER_FORMAT_U32 = 4,
+	/* U16 should be here, but the conversions aren't supported anymore it looks like */
+	/* TODO: Bifrost has 64-bit here, probably dropped from Valhall since
+	 * 64-bit was already gone in v7. Maybe there's .auto here? */
+};
+
+static const char *valhall_register_formats[8] = { "unk0", "unk1", "f32", "f16", "u32", "unk5", "unk6", "unk7" };
+
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
@@ -691,6 +703,32 @@ disassemble_icmp(FILE *fp, const uint8_t *bytes, bool is_16, const char *suffix)
 		fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
 }
 
+static void
+disassemble_ld_attr(FILE *fp, const uint8_t *bytes, bool imm)
+{
+	unsigned vecsize = ((bytes[3] >> 4) & 0x3) + 1;
+	enum va_register_format regfmt = (bytes[3] & 0x7);
+
+	fprintf(fp, "LD_ATTR%s", imm ? "_IMM" : "");
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, ".slot%u", bytes[3] >> 6);
+	fprintf(fp, ".%s", valhall_register_formats[regfmt]);
+	if (vecsize > 1)
+		fprintf(fp, ".v%u", vecsize);
+
+	fprintf(fp, " r%u", bytes[5] & 0x3F);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[0]); // vertex ID
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[1]); // instance ID
+	fprintf(fp, ", ");
+
+	if (imm)
+		fprintf(fp, "index:%u", bytes[2] >> 4);
+	else
+		disassemble_alu_src(fp, bytes[2]); // index - must not be divergent
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -827,16 +865,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
 			break;
 		case VA_OP_LD_ATTR:
-			fprintf(fp, "TODO.ld_attr");
-			disassemble_metadata(fp, bytes[7]);
-			fprintf(fp, ".slot%u", bytes[3] >> 6);
-			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			disassemble_ld_attr(fp, bytes, false);
 			break;
 		case VA_OP_LD_ATTR_IMM:
-			fprintf(fp, "TODO.ld_attr_imm");
-			disassemble_metadata(fp, bytes[7]);
-			fprintf(fp, ".slot%u", bytes[3] >> 6);
-			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			disassemble_ld_attr(fp, bytes, true);
 			break;
 		case VA_OP_LEA_ATTR:
 			fprintf(fp, "TODO.lea_attr");
