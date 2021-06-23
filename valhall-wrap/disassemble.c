@@ -190,6 +190,8 @@ enum va_alu_op {
 	VA_OP_BITWISE_32 = 0xB4,
 	VA_OP_BITWISE_16 = 0xB5,
 	VA_OP_CUBE_SEL = 0xBC,
+	VA_OP_CUBEFACE1 = 0xC0,
+	VA_OP_CUBEFACE2 = 0xC1,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
 };
@@ -655,6 +657,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		     disassemble_float_alu(fp, bytes, true, false, true, 2, "FCMP");
 		     break;
 
+		case VA_OP_CUBEFACE1:
+		     disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBEFACE1");
+		     break;
+		case VA_OP_CUBEFACE2:
+		     disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBEFACE2");
+		     break;
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
 			break;
