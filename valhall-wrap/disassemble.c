@@ -580,25 +580,31 @@ disassemble_cubeface3(FILE *fp, const uint8_t *bytes)
 static void
 disassemble_tex(FILE *fp, const uint8_t *bytes)
 {
+	/* TODO: can we ever pass 8+ registers? */
+	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
+	unsigned base_reg = bytes[5] & 0x3F;
+	unsigned slot = bytes[3] >> 6;
+	bool skip = bytes[4] & 0x80;
+	unsigned dest = bytes[2] & 0x3F;
+	enum va_dim dim = (bytes[3] & 0x30) >> 4;
 	enum va_lod_mode lod_mode = (bytes[1] & 0xE0) >> 5;
 
-	fprintf(fp, "TODO.texture");
-	fprintf(fp, ".slot%u", bytes[3] >> 6);
+	fprintf(fp, "TEX");
+	fprintf(fp, ".slot%u", slot);
 
-	if (bytes[4] & 0x80)
+	if (skip)
 		fprintf(fp, ".skip");
 
-	fprintf(fp, ".%s", valhall_tex_dimensions[((bytes[3] & 0x30)) >> 4]);
+	fprintf(fp, ".%s", valhall_tex_dimensions[dim]);
 	fprintf(fp, "%s", valhall_lod_modes[lod_mode]);
 
 	disassemble_metadata(fp, bytes[7]);
 
-//	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
+	fprintf(fp, " r%u, ", dest);
 
-	fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
+	for (unsigned i = 0; i < sreg_count; ++i)
+		fprintf(fp, "%sr%u", (i > 0) ? ":" : "", base_reg + i);
 }
-
-
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
