@@ -176,7 +176,8 @@ enum va_alu_op {
 	VA_OP_LD_VAR = 0x5C,
 	VA_OP_LEA_ATTR = 0x5E,
 	VA_OP_ST_CVT = 0x61,
-	VA_OP_LD_ATTR = 0x66,
+	VA_OP_LD_ATTR_IMM = 0x66,
+	VA_OP_LD_ATTR = 0x76,
 	VA_OP_ATEST = 0x7D,
 	VA_OP_ZS_EMIT = 0x7E,
 	VA_OP_BLEND = 0x7F,
@@ -790,6 +791,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_LD_ATTR:
 			fprintf(fp, "TODO.ld_attr");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			break;
+		case VA_OP_LD_ATTR_IMM:
+			fprintf(fp, "TODO.ld_attr_imm");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
