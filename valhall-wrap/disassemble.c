@@ -541,29 +541,6 @@ disassemble_unk(FILE *fp, const uint8_t *bytes)
 	fprintf(fp, " ");
 }
 
-static void
-disassemble_cube_sel(FILE *fp, const uint8_t *bytes)
-{
-	uint8_t op = bytes[3];
-
-	if (op > 2) {
-		disassemble_unk(fp, bytes);
-		return;
-	}
-
-	fprintf(fp, "CUBE_%cSEL", op == 0 ? 'S' : 'T');
-	disassemble_metadata(fp, bytes[7]);
-	fprintf(fp, " ");
-	disassemble_alu_dest(fp, bytes[5], false);
-	fprintf(fp, ", ");
-	disassemble_alu_src(fp, bytes[0]);
-	fprintf(fp, ", ");
-	disassemble_alu_src(fp, bytes[1]);
-	fprintf(fp, ", ");
-	disassemble_alu_src(fp, bytes[2]);
-	fprintf(fp, ", ");
-}
-
 /* Combines X coordinate with face */
 static void
 disassemble_cubeface3(FILE *fp, const uint8_t *bytes)
@@ -746,7 +723,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, " 0x%x, r%u, @r%u", bytes[0], bytes[2], bytes[5] & 0x3f);
 			break;
 		case VA_OP_CUBE_SEL:
-			disassemble_cube_sel(fp, bytes);
+			if (bytes[3] == 0)
+				disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBE_SSEL");
+			else if (bytes[3] == 1)
+				disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBE_TSEL");
+			else
+				disassemble_unk(fp, bytes);
 			break;
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
