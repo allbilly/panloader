@@ -204,6 +204,7 @@ enum va_special {
 };
 
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16" };
+static const char *valhall_tex_dimensions[4] = { "1d", "2d", "3d", "cube" };
 
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
@@ -680,6 +681,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			if (bytes[4] & 0x80)
 				fprintf(fp, ".skip");
+			fprintf(fp, ".%s", valhall_tex_dimensions[((bytes[3] & 0x30)) >> 4]);
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
