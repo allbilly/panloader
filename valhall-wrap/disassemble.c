@@ -175,6 +175,7 @@ enum va_alu_op {
 	VA_OP_LEA_ATTR = 0x5E,
 	VA_OP_ST_CVT = 0x61,
 	VA_OP_LD_ATTR = 0x66,
+	VA_OP_ATEST = 0x7D,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
@@ -674,13 +675,18 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_alu_src(fp, bytes[0]);
 			fprintf(fp, ", @r%u", bytes[6] & 0x3F);
 			break;
-
 		case VA_OP_TEX:
 			fprintf(fp, "TODO.texture");
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
+		case VA_OP_ATEST:
+			fprintf(fp, "TODO.atest");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " r%u, r%u, r%u", bytes[5] & 0x3F, bytes[0] & 0x3F, bytes[1] & 0x3f);
+			break;
+
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
 			break;
