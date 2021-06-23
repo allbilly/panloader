@@ -164,8 +164,9 @@ enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_BRANCH = 0x1F,
-	VA_OP_POSTFRAG = 0x2F,
+	VA_OP_TEX_FETCH = 0x25,
 	VA_OP_TEX = 0x28,
+	VA_OP_POSTFRAG = 0x2F,
 	VA_OP_CSEL_U32 = 0x50,
 	VA_OP_CSEL_U16 = 0x51,
 	VA_OP_CSEL_F32 = 0x54,
@@ -177,6 +178,7 @@ enum va_alu_op {
 	VA_OP_ST_CVT = 0x61,
 	VA_OP_LD_ATTR = 0x66,
 	VA_OP_ATEST = 0x7D,
+	VA_OP_ZS_EMIT = 0x7E,
 	VA_OP_BLEND = 0x7F,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
@@ -626,6 +628,37 @@ disassemble_tex(FILE *fp, const uint8_t *bytes)
 	if (offset_index)
 		fprintf(fp, " + offset%u", offset_index);
 }
+
+static void
+disassemble_zs_emit(FILE *fp, const uint8_t *bytes)
+{
+	uint8_t descriptor = bytes[3];
+	bool stencil = (descriptor & 0x01);
+	bool depth = (descriptor & 0x02);
+
+	if (bytes[3] > 3) {
+		disassemble_unk(fp, bytes);
+		return;
+	}
+
+	fprintf(fp, "ZS_EMIT");
+	disassemble_metadata(fp, bytes[7]);
+
+	if (stencil)
+		fprintf(fp, ".stencil");
+	if (depth)
+		fprintf(fp, ".z");
+
+	fprintf(fp, ", ");
+	fprintf(fp, "r%u", bytes[5] & 0x3f); // Coverage mask
+	fprintf(fp, ", ");
+	disassemble_float_alu_src(fp, bytes[0], false, false); // Z
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[1]); // S
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[2]); // Coverage mask
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -786,6 +819,13 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, "TODO.blend");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " 0x%x, r%u, @r%u", bytes[0], bytes[2], bytes[5] & 0x3f);
+			break;
+		case VA_OP_TEX_FETCH:
+			fprintf(fp, "TODO.texfetch");
+			disassemble_metadata(fp, bytes[7]);
+			break;
+		case VA_OP_ZS_EMIT:
+			disassemble_zs_emit(fp, bytes);
 			break;
 		case VA_OP_CUBE_SEL:
 			if (bytes[3] == 0)
