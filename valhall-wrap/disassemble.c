@@ -189,6 +189,7 @@ enum va_alu_op {
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
 	VA_OP_BITWISE_16 = 0xB5,
+	VA_OP_CUBEFACE3 = 0xB8,
 	VA_OP_CUBE_SEL = 0xBC,
 	VA_OP_CUBEFACE1 = 0xC0,
 	VA_OP_CUBEFACE2 = 0xC1,
@@ -550,7 +551,7 @@ disassemble_cube_sel(FILE *fp, const uint8_t *bytes)
 		return;
 	}
 
-	fprintf(fp, "CUBE_%cSEL", op == 0 ? 'T' : 'S');
+	fprintf(fp, "CUBE_%cSEL", op == 0 ? 'S' : 'T');
 	disassemble_metadata(fp, bytes[7]);
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], false);
@@ -561,6 +562,20 @@ disassemble_cube_sel(FILE *fp, const uint8_t *bytes)
 	fprintf(fp, ", ");
 	disassemble_alu_src(fp, bytes[2]);
 	fprintf(fp, ", ");
+}
+
+/* Combines X coordinate with face */
+static void
+disassemble_cubeface3(FILE *fp, const uint8_t *bytes)
+{
+	fprintf(fp, "CUBEFACE3");
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5], false);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[0]);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[1]);
 }
 
 void
@@ -662,6 +677,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		     break;
 		case VA_OP_CUBEFACE2:
 		     disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBEFACE2");
+		     break;
+		case VA_OP_CUBEFACE3:
+		     disassemble_cubeface3(fp, bytes);
 		     break;
 		case VA_OP_SFU_32:
 			disassemble_sfu(fp, bytes);
