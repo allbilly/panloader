@@ -580,17 +580,24 @@ disassemble_cubeface3(FILE *fp, const uint8_t *bytes)
 static void
 disassemble_tex(FILE *fp, const uint8_t *bytes)
 {
-	/* TODO: can we ever pass 8+ registers? */
-	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
-	unsigned base_reg = bytes[5] & 0x3F;
-	unsigned slot = bytes[3] >> 6;
-	bool skip = bytes[4] & 0x80;
+	unsigned offset_index = (bytes[0] >> 1) & 0x3F;
+
 	bool explicit_offset = bytes[1] & 0x08;
-	unsigned dest = bytes[2] & 0x3F;
-	enum va_dim dim = (bytes[3] & 0x30) >> 4;
+	bool shadow = (bytes[1] & 0x10);
 	enum va_lod_mode lod_mode = (bytes[1] & 0xE0) >> 5;
 
-	unsigned offset_index = (bytes[0] >> 1) & 0x3F;
+	unsigned dest = bytes[2] & 0x3F;
+
+	/* 0-3 unk */
+	unsigned slot = bytes[3] >> 6;
+	enum va_dim dim = (bytes[3] & 0x30) >> 4;
+
+	/* TODO: can we ever pass 8+ registers? */
+	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
+	bool skip = bytes[4] & 0x80;
+
+	unsigned base_reg = bytes[5] & 0x3F;
+	/* 0x80, 0x40 unk */
 
 	fprintf(fp, "TEX");
 	fprintf(fp, ".slot%u", slot);
@@ -600,6 +607,9 @@ disassemble_tex(FILE *fp, const uint8_t *bytes)
 
 	if (explicit_offset)
 		fprintf(fp, ".offset");
+
+	if (shadow)
+		fprintf(fp, ".shadow");
 
 	fprintf(fp, ".%s", valhall_tex_dimensions[dim]);
 	fprintf(fp, "%s", valhall_lod_modes[lod_mode]);
