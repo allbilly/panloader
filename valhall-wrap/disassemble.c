@@ -189,6 +189,7 @@ enum va_alu_op {
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
 	VA_OP_BITWISE_16 = 0xB5,
+	VA_OP_CUBE_SEL = 0xBC,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
 };
@@ -537,6 +538,29 @@ disassemble_unk(FILE *fp, const uint8_t *bytes)
 	fprintf(fp, " ");
 }
 
+static void
+disassemble_cube_sel(FILE *fp, const uint8_t *bytes)
+{
+	uint8_t op = bytes[3];
+
+	if (op > 2) {
+		disassemble_unk(fp, bytes);
+		return;
+	}
+
+	fprintf(fp, "CUBE_%cSEL", op == 0 ? 'T' : 'S');
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5], false);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[0]);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[1]);
+	fprintf(fp, ", ");
+	disassemble_alu_src(fp, bytes[2]);
+	fprintf(fp, ", ");
+}
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -695,8 +719,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " 0x%x, r%u, @r%u", bytes[0], bytes[2], bytes[5] & 0x3f);
 			break;
-
-
+		case VA_OP_CUBE_SEL:
+			disassemble_cube_sel(fp, bytes);
+			break;
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
 			break;
