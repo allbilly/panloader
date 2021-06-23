@@ -109,7 +109,7 @@ struct va_swizzle_16 {
 	unsigned swz1 : 2;
 	unsigned swz0 : 2;
 	enum va_round_mode round : 2;
-};
+} __attribute__((packed));
 
 const char *va_swizzles[4] = { "h00", "h10", "h01", "h11" };
 
@@ -191,6 +191,50 @@ enum va_special {
 };
 
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16" };
+
+/* Byte 7 specifies metadata for the instruction. It plays a similar role to
+ * the clause header on Bifrost. TODO: possibly here based on bifrost clause
+ * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
+struct va_metadata {
+	bool unk0 : 1;
+	bool unk1 : 1;
+	bool unk2 : 1;
+
+	/* Wait on general dependency slots after this instruction completes */
+	bool wait_0 : 1;
+	bool wait_1 : 1;
+	bool wait_2 : 1;
+
+	/* Wait on slot #6 (presumed, via Bifrost) for ATEST */
+	bool wait_6 : 1;
+
+	bool unk3 : 1;
+} __attribute__((packed));
+
+static void
+disassemble_metadata(FILE *fp, uint8_t meta)
+{
+	struct va_metadata m;
+	memcpy(&m, &meta, 1);
+
+	if (m.unk0)
+		fprintf(fp, ".unk0");
+	if (m.unk1)
+		fprintf(fp, ".unk1");
+	if (m.unk2)
+		fprintf(fp, ".unk2");
+
+	if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
+		fprintf(fp, ".wait%s%s%s%s",
+				m.wait_0 ? "0" : "",
+				m.wait_1 ? "1" : "",
+				m.wait_2 ? "2" : "",
+				m.wait_6 ? "6" : "");
+	}
+
+	if (m.unk3)
+		fprintf(fp, ".unk3");
+}
 
 static void
 disassemble_alu_src(FILE *fp, uint8_t src)
@@ -287,6 +331,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 		assert(!mods.clamp_0_inf && !mods.clamp_m1_1);
 	}
 
+	disassemble_metadata(fp, bytes[7]);
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 
@@ -319,10 +364,12 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	bool is_16 = (op & 0x1);
 	const char *opname = op < VA_NUM_SPECIAL ? valhall_special_ops[op] : NULL;
 	if (opname)
-		fprintf(fp, "%s ", opname);
+		fprintf(fp, "%s", opname);
 	else
-		fprintf(fp, "UNK_SFU_%u ", op);
+		fprintf(fp, "UNK_SFU_%u", op);
 
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], false);
 	fprintf(fp, ", ");
 
@@ -342,7 +389,9 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 static void
 disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 {
-	fprintf(fp, "%s ", name);
+	fprintf(fp, "%s", name);
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", ");
 	disassemble_float_alu_src(fp, bytes[0], false, false);
@@ -359,7 +408,9 @@ disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 static void
 disassemble_mov(FILE *fp, const uint8_t *bytes, const char *name)
 {
-	fprintf(fp, "%s ", name);
+	fprintf(fp, "%s", name);
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", r%u", bytes[0] & 0x3F);
 }
@@ -367,7 +418,9 @@ disassemble_mov(FILE *fp, const uint8_t *bytes, const char *name)
 static void
 disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
 {
-	fprintf(fp, "%s ", name);
+	fprintf(fp, "%s", name);
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", #");
 
@@ -389,9 +442,12 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 	bool not2 = (bytes[4] & 0x8);
 	bool not_result = (bytes[3] & 0x40);
 
-	fprintf(fp, "%cSHIFT_%s.%s%s ", lshift ? 'L' : 'R', bitop,
+	fprintf(fp, "%cSHIFT_%s.%s%s", lshift ? 'L' : 'R', bitop,
 			is_16 ? "v2i16" : "i32",
 			not_result ? ".not_result" : "");
+
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 
 	disassemble_alu_dest(fp, bytes[5], true);
 
@@ -407,7 +463,9 @@ static void
 disassemble_csel(FILE *fp, const uint8_t *bytes, const char *suffix)
 {
 	enum va_cond cond = bytes[4] & 0x7;
-	fprintf(fp, "CSEL.%s.%s ", suffix, va_conditions[cond]);
+	fprintf(fp, "CSEL.%s.%s", suffix, va_conditions[cond]);
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 
 	for (unsigned i = 0; i < 4; ++i) {
@@ -419,7 +477,9 @@ disassemble_csel(FILE *fp, const uint8_t *bytes, const char *suffix)
 static void
 disassemble_branch(FILE *fp, const uint8_t *bytes)
 {
-	fprintf(fp, "BRANCHZ ");
+	fprintf(fp, "BRANCHZ");
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 
 	/* Can jump +/- 26 bits, this is acceptable */
 	int offset = 0;
@@ -444,6 +504,14 @@ disassemble_branch(FILE *fp, const uint8_t *bytes)
 
 	disassemble_alu_src(fp, bytes[0]);
 	fprintf(fp, ", %c%u", offset >= 0 ? '+' : '-', abs(offset));
+}
+
+static void
+disassemble_unk(FILE *fp, const uint8_t *bytes)
+{
+	fprintf(fp, "unk");
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
 }
 
 void
@@ -487,7 +555,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			else if (bytes[2] == 0x17)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_F");
 			else
-				fprintf(fp, "unk");
+				disassemble_unk(fp, bytes);
 			break;
 		case VA_OP_FADDMINMAX_16:
 		case VA_OP_FADDMINMAX_32:
@@ -517,7 +585,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			else if (bytes[2] == 0x0A) 
 				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IMUL");
 			else
-				fprintf(fp, "unk");
+				disassemble_unk(fp, bytes);
 			break;
 
 		case VA_OP_BITWISE_16:
@@ -551,25 +619,33 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			else if (bytes[2] == 0xD)
 				disassemble_mov(fp, bytes, "BITREV.i32");
 			else
-				fprintf(fp, "unk");
+				disassemble_unk(fp, bytes);
 			break;
 		case VA_OP_MOV_IMM_32:
 			disassemble_mov_imm(fp, bytes, "MOV.i32");
 			break;
 		case VA_OP_BLEND:
-			fprintf(fp, "BLEND r%u", bytes[0] & 0x3F);
+			fprintf(fp, "BLEND");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " r%u", bytes[0] & 0x3F);
 			break;
 		case VA_OP_LD_VAR:
-			fprintf(fp, "TODO.ld_var r%u", bytes[5] & 0x3F);
+			fprintf(fp, "TODO.ld_var");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			fprintf(fp, " r%u", bytes[5] & 0x3F);
 			break;
 		case VA_OP_TEX:
-			fprintf(fp, "TODO.texture r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
+			fprintf(fp, "TODO.texture");
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
 			break;
 		default:
-			fprintf(fp, "unk");
+			disassemble_unk(fp, bytes);
 			break;
 		}
 
