@@ -164,6 +164,7 @@ enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_BRANCH = 0x1F,
+	VA_OP_POSTFRAG = 0x2F,
 	VA_OP_TEX = 0x28,
 	VA_OP_CSEL_U32 = 0x50,
 	VA_OP_CSEL_U16 = 0x51,
@@ -176,6 +177,7 @@ enum va_alu_op {
 	VA_OP_ST_CVT = 0x61,
 	VA_OP_LD_ATTR = 0x66,
 	VA_OP_ATEST = 0x7D,
+	VA_OP_BLEND = 0x7F,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
@@ -189,7 +191,6 @@ enum va_alu_op {
 	VA_OP_BITWISE_16 = 0xB5,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
-	VA_OP_BLEND = 0x2F,
 };
 
 enum va_special {
@@ -645,10 +646,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_MOV_IMM_32:
 			disassemble_mov_imm(fp, bytes, "MOV.i32");
 			break;
-		case VA_OP_BLEND:
-			fprintf(fp, "BLEND");
+		case VA_OP_POSTFRAG:
+			fprintf(fp, "TODO.postfrag");
 			disassemble_metadata(fp, bytes[7]);
-			fprintf(fp, " r%u", bytes[0] & 0x3F);
 			break;
 		case VA_OP_LD_VAR:
 			fprintf(fp, "TODO.ld_var");
@@ -673,11 +673,13 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " ");
 			disassemble_alu_src(fp, bytes[0]);
-			fprintf(fp, ", @r%u", bytes[6] & 0x3F);
+			fprintf(fp, ", @r%u", bytes[5] & 0x3F);
 			break;
 		case VA_OP_TEX:
 			fprintf(fp, "TODO.texture");
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			if (bytes[4] & 0x80)
+				fprintf(fp, ".skip");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
@@ -686,6 +688,12 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " r%u, r%u, r%u", bytes[5] & 0x3F, bytes[0] & 0x3F, bytes[1] & 0x3f);
 			break;
+		case VA_OP_BLEND:
+			fprintf(fp, "TODO.blend");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " 0x%x, r%u, @r%u", bytes[0], bytes[2], bytes[5] & 0x3f);
+			break;
+
 
 		case VA_OP_BRANCH:
 			disassemble_branch(fp, bytes);
