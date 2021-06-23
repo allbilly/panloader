@@ -730,6 +730,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "FMKVEC");
 			else if (bytes[2] == 0x0A) 
 				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IMUL");
+			else if (bytes[2] == 0x0F) 
+				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IUNK");
 			else
 				disassemble_unk(fp, bytes);
 			break;
@@ -769,6 +771,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_MOV_32:
 			if (bytes[2] == 0x0)
 				disassemble_mov(fp, bytes, "MOV.i32");
+			else if (bytes[2] == 0x8)
+				disassemble_mov(fp, bytes, "ABS.i32");
 			else if (bytes[2] == 0xC)
 				disassemble_mov(fp, bytes, "POPCOUNT.i32");
 			else if (bytes[2] == 0xD)
