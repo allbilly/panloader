@@ -208,6 +208,28 @@ enum va_special {
 };
 
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16" };
+
+/* Same interpretation as Bifrost, different ordering */
+enum va_dim {
+	VA_DIM_1D = 0,
+	VA_DIM_2D = 1,
+	VA_DIM_3D = 2,
+	VA_DIM_CUBE = 3,
+};
+
+enum va_lod_mode {
+	VA_LOD_ZERO = 0x0,
+	VA_LOD_COMPUTED = 0x1,
+	VA_LOD_EXPLICIT = 0x4,
+	VA_LOD_COMPUTED_BIAS = 0x5,
+	VA_LOD_GRDESC = 0x6,
+};
+
+static const char *valhall_lod_modes[8] = {
+	".zero", "", ".unk2", ".unk3", ".explicit", ".computed_bias", ".grdesc", ".unk7"
+};
+
+
 static const char *valhall_tex_dimensions[4] = { "1d", "2d", "3d", "cube" };
 
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
@@ -555,6 +577,28 @@ disassemble_cubeface3(FILE *fp, const uint8_t *bytes)
 	disassemble_alu_src(fp, bytes[1]);
 }
 
+static void
+disassemble_tex(FILE *fp, const uint8_t *bytes)
+{
+	enum va_lod_mode lod_mode = (bytes[1] & 0xE0) >> 5;
+
+	fprintf(fp, "TODO.texture");
+	fprintf(fp, ".slot%u", bytes[3] >> 6);
+
+	if (bytes[4] & 0x80)
+		fprintf(fp, ".skip");
+
+	fprintf(fp, ".%s", valhall_tex_dimensions[((bytes[3] & 0x30)) >> 4]);
+	fprintf(fp, "%s", valhall_lod_modes[lod_mode]);
+
+	disassemble_metadata(fp, bytes[7]);
+
+//	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
+
+	fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
+}
+
+
 void
 disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
@@ -704,13 +748,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, ", @r%u", bytes[5] & 0x3F);
 			break;
 		case VA_OP_TEX:
-			fprintf(fp, "TODO.texture");
-			fprintf(fp, ".slot%u", bytes[3] >> 6);
-			if (bytes[4] & 0x80)
-				fprintf(fp, ".skip");
-			fprintf(fp, ".%s", valhall_tex_dimensions[((bytes[3] & 0x30)) >> 4]);
-			disassemble_metadata(fp, bytes[7]);
-			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
+			disassemble_tex(fp, bytes);
 			break;
 		case VA_OP_ATEST:
 			fprintf(fp, "ATEST");
