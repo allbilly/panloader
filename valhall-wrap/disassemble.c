@@ -164,6 +164,9 @@ enum va_alu_op {
 	VA_OP_CSEL_I32 = 0x58,
 	VA_OP_CSEL_I16 = 0x59,
 	VA_OP_LD_VAR = 0x5C,
+	VA_OP_LEA_ATTR = 0x5E,
+	VA_OP_ST_CVT = 0x61,
+	VA_OP_LD_ATTR = 0x66,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
@@ -635,6 +638,26 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
 			break;
+		case VA_OP_LD_ATTR:
+			fprintf(fp, "TODO.ld_attr");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			break;
+		case VA_OP_LEA_ATTR:
+			fprintf(fp, "TODO.lea_attr");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			break;
+		case VA_OP_ST_CVT:
+			fprintf(fp, "TODO.st_cvt");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " ");
+			disassemble_alu_src(fp, bytes[0]);
+			fprintf(fp, ", @r%u", bytes[6] & 0x3F);
+			break;
+
 		case VA_OP_TEX:
 			fprintf(fp, "TODO.texture");
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
