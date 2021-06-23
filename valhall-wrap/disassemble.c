@@ -713,7 +713,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, " r%u, r%u:r%u", bytes[2] & 0x3F, bytes[5] & 0x3F, ((bytes[5] & 0x3F) + 1));
 			break;
 		case VA_OP_ATEST:
-			fprintf(fp, "TODO.atest");
+			fprintf(fp, "ATEST");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " r%u, r%u, r%u", bytes[5] & 0x3F, bytes[0] & 0x3F, bytes[1] & 0x3f);
 			break;
