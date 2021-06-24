@@ -161,6 +161,7 @@ struct va_alu_dest {
 
 /* Byte 6 is the ALU opcode */
 enum va_alu_op {
+	VA_OP_NOP = 0x00,
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_BRANCH = 0x1F,
@@ -846,6 +847,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_CSEL_U16: disassemble_csel(fp, bytes, "v2u16"); break;
 		case VA_OP_CSEL_I32: disassemble_csel(fp, bytes, "i32"); break;
 		case VA_OP_CSEL_I16: disassemble_csel(fp, bytes, "v2i16"); break;
+
+		case VA_OP_NOP:
+		     disassemble_float_alu(fp, bytes, false, false, false, 0, "NOP");
+		     break;
 
 		case VA_OP_FCMP_F32:
 		     disassemble_float_alu(fp, bytes, false, false, true, 2, "FCMP");
