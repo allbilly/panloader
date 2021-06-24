@@ -164,6 +164,7 @@ enum va_alu_op {
 	VA_OP_MOV_IMM_32 = 0x10,
 	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_BRANCH = 0x1F,
+	VA_OP_DISCARD = 0x20,
 	VA_OP_TEX_FETCH = 0x25,
 	VA_OP_TEX = 0x28,
 	VA_OP_POSTFRAG = 0x2F,
@@ -173,7 +174,8 @@ enum va_alu_op {
 	VA_OP_CSEL_F16 = 0x55,
 	VA_OP_CSEL_I32 = 0x58,
 	VA_OP_CSEL_I16 = 0x59,
-	VA_OP_LD_VAR = 0x5C,
+	VA_OP_LD_VAR_F32 = 0x5C,
+	VA_OP_LD_VAR_F16 = 0x5D,
 	VA_OP_LEA_ATTR = 0x5E,
 	VA_OP_ST_CVT = 0x61,
 	VA_OP_LD_ATTR_IMM = 0x66,
@@ -197,6 +199,7 @@ enum va_alu_op {
 	VA_OP_CUBEFACE1 = 0xC0,
 	VA_OP_CUBEFACE2 = 0xC1,
 	VA_OP_ICMP_I32 = 0xF0,
+	VA_OP_ICMP_U16 = 0xF1,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
 };
@@ -358,6 +361,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 		bool has_cmp,
 		      unsigned nr_srcs, const char *name)
 {
+	enum va_alu_op op = bytes[6];
 	struct va_swizzle_16 swizzles;
 	memcpy(&swizzles, &bytes[3], 1);
 
@@ -380,7 +384,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 			fprintf(fp, ".clamp_0_inf");
 		else if (mods.clamp_m1_1)
 			fprintf(fp, ".clamp_m1_1");
-	} else if (has_cmp) {
+	} else if (has_cmp || op == VA_OP_DISCARD) {
 		enum va_cond cond = bytes[4] & 0x7;
 		fprintf(fp, ".%s", va_conditions[cond]);
 	} else {
@@ -822,6 +826,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_FCMP_F32:
 		     disassemble_float_alu(fp, bytes, false, false, true, 2, "FCMP");
 		     break;
+		case VA_OP_DISCARD:
+		     disassemble_float_alu(fp, bytes, false, false, false, 2, "DISCARD");
+		     break;
 
 		case VA_OP_FCMP_F16:
 		     disassemble_float_alu(fp, bytes, true, false, true, 2, "FCMP");
@@ -858,8 +865,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, "TODO.postfrag");
 			disassemble_metadata(fp, bytes[7]);
 			break;
-		case VA_OP_LD_VAR:
-			fprintf(fp, "TODO.ld_var");
+		case VA_OP_LD_VAR_F32:
+		case VA_OP_LD_VAR_F16:
+			fprintf(fp, "TODO.ld_var%s", op == VA_OP_LD_VAR_F16 ? ".f16" : ".f32");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
@@ -916,6 +924,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_ICMP_I32:
 			disassemble_icmp(fp, bytes, false, "i32");
+			break;
+		case VA_OP_ICMP_U16:
+			disassemble_icmp(fp, bytes, true, "u16");
 			break;
 		default:
 			disassemble_unk(fp, bytes);
