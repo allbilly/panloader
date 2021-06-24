@@ -533,6 +533,11 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 	bool not2 = (bytes[4] & 0x8);
 	bool not_result = (bytes[3] & 0x40);
 
+	/* Notice the encoding already uses the lower 2 bits (swz2) and top 2
+	 * bits, so this means we don't get swz2 */
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+
 	fprintf(fp, "%cSHIFT_%s.%s%s", lshift ? 'L' : 'R', bitop,
 			is_16 ? "v2i16" : "i32",
 			not_result ? ".not_result" : "");
@@ -547,6 +552,12 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 		disassemble_alu_src(fp, bytes[i]);
 		if (not2 && i == 2)
 			fprintf(fp, ".not");
+
+		unsigned swz = (i == 0) ? swizzles.swz0 : (i == 1) ? swizzles.swz1 : 0;
+		if (is_16)
+			fprintf(fp, ".%s", va_swizzles[swz]);
+		else if (swizzles.swz0)
+			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
 	}
 }
 

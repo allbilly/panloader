@@ -612,27 +612,6 @@ pandecode_primitive_size(const void *s, bool constant)
 }
 
 static void
-pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
-                                      const struct pandecode_mapped_memory *mem,
-				      mali_ptr job, int job_no, unsigned
-				      gpu_id)
-{
-#if 0
-        struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
-        pan_section_unpack(p, COMPUTE_JOB, DRAW, draw);
-        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", gpu_id);
-
-        pandecode_log("Vertex Job Payload:\n");
-        pandecode_indent++;
-        pandecode_invocation(pan_section_ptr(p, COMPUTE_JOB, INVOCATION));
-        DUMP_SECTION(COMPUTE_JOB, PARAMETERS, p, "Vertex Job Parameters:\n");
-        DUMP_UNPACKED(DRAW, draw, "Draw:\n");
-        pandecode_indent--;
-        pandecode_log("\n");
-#endif
-}
-
-static void
 pandecode_shader(mali_ptr addr, const char *label)
 {
 	MAP_ADDR(SHADER, addr, cl);
@@ -666,6 +645,16 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	pandecode_shader(payload.position_shader, "Position");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
+}
+
+static void
+pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
+{
+        struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
+        pan_section_unpack(p, COMPUTE_JOB, PAYLOAD, payload);
+
+	pandecode_shader(payload.shader, "Shader");
+        DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
 
 static void
@@ -788,8 +777,7 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                         break;
 
                 case MALI_JOB_TYPE_COMPUTE:
-                        pandecode_vertex_compute_geometry_job(&h, mem, jc_gpu_va, job_no,
-                                                              gpu_id);
+                        pandecode_compute_job(mem, jc_gpu_va);
                         break;
 
                 case MALI_JOB_TYPE_IDVS_HELPER:

@@ -773,7 +773,7 @@
   <!-- TODO: where are the counts? attribute/uniforms/textures/samplers and
   register counts.. admittedly there are a bunch of other descriptors for
   shaders -->
-  <struct name="Shader">
+  <struct name="Shader" align="32">
     <field name="Type" size="4" start="0:0" type="uint" default="8"/>
     <!-- Seen 2 for fragment shader, 3 for vertex/coordinate -->
     <field name="Unk 1" size="4" start="0:4" type="uint"/>
@@ -1233,13 +1233,23 @@
     <field name="Job Task Split" size="4" start="0:26" type="uint"/>
   </struct>
 
+  <struct name="Compute Payload" size="88">
+  <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
+  Some specific things here ... this should be split out into a pair of valhall
+  draw descriptors once I figure the rest of the structure here -->
+    <field name="Shader" start="18:0" size="64" type="address"/>
+  </struct>
+
   <!-- Compute job also covers vertex and geometry operations -->
   <aggregate name="Compute Job">
     <section name="Header" offset="0" type="Job Header"/>
+    <section name="Payload" offset="32" type="Compute Payload"/>
+    <!--
     <section name="Invocation" offset="32" type="Invocation"/>
     <section name="Parameters" offset="40" type="Compute Job Parameters"/>
     <section name="Draw" offset="64" type="Draw"/>
     <section name="Draw Padding" offset="184" type="Draw Padding"/>
+    -->
   </aggregate>
 
   <struct name="Primitive Size">
