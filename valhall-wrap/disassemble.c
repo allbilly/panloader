@@ -177,6 +177,7 @@ enum va_alu_op {
 	VA_OP_LD_VAR_F32 = 0x5C,
 	VA_OP_LD_VAR_F16 = 0x5D,
 	VA_OP_LEA_ATTR = 0x5E,
+	VA_OP_FMA_RSCALE_F32 = 0x60,
 	VA_OP_ST_CVT = 0x61,
 	VA_OP_LD_ATTR_IMM = 0x66,
 	VA_OP_LD_ATTR = 0x76,
@@ -209,12 +210,17 @@ enum va_special {
 	VA_SPECIAL_FRCP_16 = 1,
 	VA_SPECIAL_FRSQ_32 = 2,
 	VA_SPECIAL_FRSQ_16 = 3,
+	VA_SPECIAL_SIN_TABLE_U6 = 4,
+	VA_SPECIAL_COS_TABLE_U6 = 5,
 
 	/* Keep last */
 	VA_NUM_SPECIAL
 };
 
-static const char *valhall_special_ops[VA_NUM_SPECIAL] = { "FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16" };
+static const char *valhall_special_ops[VA_NUM_SPECIAL] = {
+	"FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16",
+	"FSIN_TABLE.u6", "FCOS_TABLE.u6"
+};
 
 /* Same interpretation as Bifrost, different ordering */
 enum va_dim {
@@ -364,17 +370,20 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	enum va_alu_op op = bytes[6];
 	struct va_swizzle_16 swizzles;
 	memcpy(&swizzles, &bytes[3], 1);
+	bool has_swizzles = nr_srcs <= 3;
 
 	struct va_float_mods mods;
 	memcpy(&mods, &bytes[4], 1);
 
 	fprintf(fp, "%s.%s", name, is_16 ? "v2f16" : "f32");
 
-	if (has_cmp) {
-		fprintf(fp, ".%s", valhall_result_types[swizzles.round]);
-	} else {
-		if (swizzles.round)
-			fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
+	if (has_swizzles) {
+		if (has_cmp) {
+			fprintf(fp, ".%s", valhall_result_types[swizzles.round]);
+		} else {
+			if (swizzles.round)
+				fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
+		}
 	}
 
 	if (can_clamp) {
@@ -398,28 +407,40 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	if (nr_srcs >= 1) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
-		if (is_16)
-			fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
-		else if (swizzles.swz0)
-			fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
+		if (has_swizzles) {
+			if (is_16)
+				fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
+			else if (swizzles.swz0)
+				fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
+		}
 	}
 
 	if (nr_srcs >= 2) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
-		if (is_16)
-			fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
-		else if (swizzles.swz1)
-			fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
+		if (has_swizzles) { 
+			if (is_16)
+				fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
+			else if (swizzles.swz1)
+				fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
+		}
 	}
 
 	if (nr_srcs >= 3) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
-		if (is_16)
-			fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
-		else if (swizzles.swz2)
-			fprintf(fp, ".h%u", swizzles.swz2 - VA_WIDEN_H0);
+		if (has_swizzles) { 
+			if (is_16)
+				fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
+			else if (swizzles.swz2)
+				fprintf(fp, ".h%u", swizzles.swz2 - VA_WIDEN_H0);
+		}
+	}
+
+	if (nr_srcs >= 4) {
+		fprintf(fp, ", ");
+		disassemble_float_alu_src(fp, bytes[3], false, false);
+		assert(!has_swizzles);
 	}
 }
 
@@ -788,6 +809,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
+			break;
+		case VA_OP_FMA_RSCALE_F32:
+			disassemble_float_alu(fp, bytes, false, true, false, 4, "FMA_RSCALE");
 			break;
 		case VA_OP_FFMA_32:
 			disassemble_float_alu(fp, bytes, false, true, false, 3, "FMA");
