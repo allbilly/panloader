@@ -205,6 +205,7 @@ enum va_alu_op {
 	VA_OP_INTOP_64 = 0xA3,
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
+	VA_OP_XINT32 = 0xA8,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
@@ -920,6 +921,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "FMKVEC");
 			else if (bytes[2] == 0x0A)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IMUL");
+			else if (bytes[2] == 0x0B)
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IHADD");
 			else if (bytes[2] == 0x0F)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IUNK");
 			else if (bytes[2] == 0x27)
