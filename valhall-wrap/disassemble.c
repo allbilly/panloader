@@ -373,6 +373,38 @@ disassemble_alu_dest(FILE *fp, uint8_t dest, bool can_mask)
 }
 
 static void
+print_va_op_size(FILE *fp, enum va_op_size sz, const char base)
+{
+	switch (sz) {
+	case VA_OP_SIZE_32:
+		fprintf(fp, "%c32", base);
+		break;
+	case VA_OP_SIZE_16:
+		fprintf(fp, "v2%c16", base);
+		break;
+	case VA_OP_SIZE_8:
+		fprintf(fp, "v4%c8", base);
+		break;
+	default:
+		fprintf(fp, "unk%u", sz);
+		break;
+	}
+}
+
+static void
+print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
+{
+	if (size == VA_OP_SIZE_32)  {
+		if (swz != VA_WIDEN_NONE)
+			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+	} else if (size == VA_OP_SIZE_16) {
+		fprintf(fp, ".%s", va_swizzles[swz]);
+	} else {
+		fprintf(fp, ".bunk%X", swz);
+	}
+}
+
+static void
 disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp,
 		bool has_cmp,
 		      unsigned nr_srcs, const char *name)
@@ -385,7 +417,9 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	struct va_float_mods mods;
 	memcpy(&mods, &bytes[4], 1);
 
-	fprintf(fp, "%s.%s", name, is_16 ? "v2f16" : "f32");
+	fprintf(fp, "%s.", name);
+	enum va_op_size sz = is_16 ? VA_OP_SIZE_16 : VA_OP_SIZE_32;
+	print_va_op_size(fp, sz, 'f');
 
 	if (has_swizzles) {
 		if (has_cmp) {
@@ -417,71 +451,28 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	if (nr_srcs >= 1) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
-		if (has_swizzles) {
-			if (is_16)
-				fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
-			else if (swizzles.swz0)
-				fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
-		}
+		if (has_swizzles)
+			print_swizzle(fp, sz, swizzles.swz0);
 	}
 
 	if (nr_srcs >= 2) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
-		if (has_swizzles) {
-			if (is_16)
-				fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
-			else if (swizzles.swz1)
-				fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
-		}
+		if (has_swizzles)
+			print_swizzle(fp, sz, swizzles.swz1);
 	}
 
 	if (nr_srcs >= 3) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
-		if (has_swizzles) {
-			if (is_16)
-				fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
-			else if (swizzles.swz2)
-				fprintf(fp, ".h%u", swizzles.swz2 - VA_WIDEN_H0);
-		}
+		if (has_swizzles)
+			print_swizzle(fp, sz, swizzles.swz2);
 	}
 
 	if (nr_srcs >= 4) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[3], false, false);
 		assert(!has_swizzles);
-	}
-}
-
-static void
-print_va_op_size(FILE *fp, enum va_op_size sz, const char base)
-{
-	switch (sz) {
-	case VA_OP_SIZE_32:
-		fprintf(fp, "%c32", base);
-		break;
-	case VA_OP_SIZE_16:
-		fprintf(fp, "v2%c16", base);
-		break;
-	case VA_OP_SIZE_8:
-		fprintf(fp, "v4%c8", base);
-		break;
-	default:
-		fprintf(fp, "unk%u", sz);
-		break;
-	}
-}
-static void
-print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
-{
-	if (size == VA_OP_SIZE_32)  {
-		if (swz != VA_WIDEN_NONE)
-			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
-	} else if (size == VA_OP_SIZE_16) {
-		fprintf(fp, ".%s", va_swizzles[swz]);
-	} else {
-		fprintf(fp, ".bunk%X", swz);
 	}
 }
 
@@ -532,7 +523,6 @@ static void
 disassemble_sfu(FILE *fp, const uint8_t *bytes)
 {
 	enum va_special op = bytes[2];
-	bool is_16 = (op & 0x1);
 	const char *opname = op < VA_NUM_SPECIAL ? valhall_special_ops[op] : NULL;
 	if (opname)
 		fprintf(fp, "%s", opname);
@@ -553,10 +543,7 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	memcpy(&swizzles, &bytes[3], 1);
 
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
-	else if (swizzles.swz0)
-		fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0); // TODO: possible?
+	print_swizzle(fp, op & 3, swizzles.swz0);
 }
 
 static void
@@ -638,13 +625,9 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, enum va_op_size size)
 			fprintf(fp, ".not");
 
 		if (i != 1) {
-			/* TODO: 8-bit swizzle */
 			/* Yes, this is out of order... */
 			unsigned swz = (i == 0) ? swizzles.swz0 : swizzles.swz1;
-			if (size == VA_OP_SIZE_32)
-				fprintf(fp, ".%s", va_swizzles[swz]);
-			else if (swizzles.swz0)
-				fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+			print_swizzle(fp, size, swz);
 		}
 	}
 }
@@ -799,8 +782,9 @@ disassemble_zs_emit(FILE *fp, const uint8_t *bytes)
 }
 
 static void
-disassemble_icmp(FILE *fp, const uint8_t *bytes, bool is_16, const char *suffix)
+disassemble_icmp(FILE *fp, const uint8_t *bytes, const char *suffix)
 {
+	enum va_op_size sz = bytes[0] & 3;
 	struct va_swizzle_16 swizzles;
 	memcpy(&swizzles, &bytes[3], 1);
 	enum va_cond cond = bytes[4] & 0x7;
@@ -813,19 +797,10 @@ disassemble_icmp(FILE *fp, const uint8_t *bytes, bool is_16, const char *suffix)
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", ");
 	disassemble_alu_src(fp, bytes[0]);
-
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz0]);
-	else if (swizzles.swz0)
-		fprintf(fp, ".h%u", swizzles.swz0 - VA_WIDEN_H0);
-
+	print_swizzle(fp, sz, swizzles.swz0);
 	fprintf(fp, ", ");
 	disassemble_alu_src(fp, bytes[1]);
-
-	if (is_16)
-		fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
-	else if (swizzles.swz1)
-		fprintf(fp, ".h%u", swizzles.swz1 - VA_WIDEN_H0);
+	print_swizzle(fp, sz, swizzles.swz1);
 }
 
 static void
@@ -1053,10 +1028,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			disassemble_branch(fp, bytes);
 			break;
 		case VA_OP_ICMP_I32:
-			disassemble_icmp(fp, bytes, false, "i32");
+			disassemble_icmp(fp, bytes, "i32");
 			break;
 		case VA_OP_ICMP_U16:
-			disassemble_icmp(fp, bytes, true, "u16");
+			disassemble_icmp(fp, bytes, "u16");
 			break;
 		default:
 			disassemble_unk(fp, bytes);
