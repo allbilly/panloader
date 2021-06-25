@@ -136,6 +136,12 @@ struct va_float_mods {
 	bool abs0 : 1;
 } __attribute__((packed));
 
+enum va_op_size {
+	VA_OP_SIZE_32 = 0,
+	VA_OP_SIZE_16 = 1,
+	VA_OP_SIZE_8 = 2,
+};
+
 /* Byte 4 of CSEL. Same as Bifrost. */
 enum va_cond {
 	VA_COND_EQ = 0x0,
@@ -179,7 +185,7 @@ enum va_alu_op {
 	VA_OP_LD_VAR_F16 = 0x5D,
 	VA_OP_LEA_ATTR = 0x5E,
 	VA_OP_FMA_RSCALE_F32 = 0x60,
-	VA_OP_ST_CVT = 0x61,
+	VA_OP_STORE = 0x61,
 	VA_OP_LD_ATTR_IMM = 0x66,
 	VA_OP_LD_ATTR = 0x76,
 	VA_OP_ATEST = 0x7D,
@@ -192,10 +198,12 @@ enum va_alu_op {
 	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
+	VA_OP_SHADDX = 0xAB,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
 	VA_OP_BITWISE_16 = 0xB5,
+	VA_OP_BITWISE_8 = 0xB6,
 	VA_OP_CUBEFACE3 = 0xB8,
 	VA_OP_CUBE_SEL = 0xBC,
 	VA_OP_CUBEFACE1 = 0xC0,
@@ -525,7 +533,7 @@ disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
 }
 
 static void
-disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
+disassemble_bitwise(FILE *fp, const uint8_t *bytes, enum va_op_size size)
 {
 	const char *bitops[4] = { "AND", "OR", "XOR", "UNK3" };
 	const char *bitop = bitops[bytes[3] & 0x3];
@@ -539,7 +547,8 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 	memcpy(&swizzles, &bytes[3], 1);
 
 	fprintf(fp, "%cSHIFT_%s.%s%s", lshift ? 'L' : 'R', bitop,
-			is_16 ? "v2i16" : "i32",
+			size == VA_OP_SIZE_32 ? "i32" :
+			size == VA_OP_SIZE_16 ? "v2i16" : "v4i8",
 			not_result ? ".not_result" : "");
 
 	disassemble_metadata(fp, bytes[7]);
@@ -553,11 +562,15 @@ disassemble_bitwise(FILE *fp, const uint8_t *bytes, bool is_16)
 		if (not2 && i == 2)
 			fprintf(fp, ".not");
 
-		unsigned swz = (i == 0) ? swizzles.swz0 : (i == 1) ? swizzles.swz1 : 0;
-		if (is_16)
-			fprintf(fp, ".%s", va_swizzles[swz]);
-		else if (swizzles.swz0)
-			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+		if (i != 1) {
+			/* TODO: 8-bit swizzle */
+			/* Yes, this is out of order... */
+			unsigned swz = (i == 0) ? swizzles.swz0 : swizzles.swz1;
+			if (size == VA_OP_SIZE_32)
+				fprintf(fp, ".%s", va_swizzles[swz]);
+			else if (swizzles.swz0)
+				fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+		}
 	}
 }
 
@@ -847,9 +860,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_unk(fp, bytes);
 			break;
 
+		case VA_OP_BITWISE_8:
 		case VA_OP_BITWISE_16:
 		case VA_OP_BITWISE_32:
-			disassemble_bitwise(fp, bytes, op & 1);
+			disassemble_bitwise(fp, bytes, (op & 3));
 			break;
 
 		case VA_OP_CSEL_F32: disassemble_csel(fp, bytes, "f32"); break;
@@ -924,8 +938,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
 			break;
-		case VA_OP_ST_CVT:
-			fprintf(fp, "TODO.st_cvt");
+		case VA_OP_STORE:
+			fprintf(fp, "TODO.store");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " ");
 			disassemble_alu_src(fp, bytes[0]);
