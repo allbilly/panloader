@@ -505,7 +505,7 @@ disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size, char b
 	print_va_op_size(fp, size, base);
 
 	/* IADD, ISUB .. not mad */
-	if (bytes[3] & 0x40)
+	if ((bytes[2] == 0 || bytes[2] == 0x01) && bytes[3] & 0x40)
 		fprintf(fp, ".sat");
 
 	disassemble_metadata(fp, bytes[7]);
@@ -922,9 +922,11 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			else if (bytes[2] == 0x0A)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IMUL");
 			else if (bytes[2] == 0x0B)
-				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IHADD");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, bytes[3] & 0x40 ? "IRHADD" : "IHADD");
 			else if (bytes[2] == 0x0F)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IUNK");
+			else if (bytes[2] == 0x17)
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IADDC_0"); // Used in 64-bit add sequences
 			else if (bytes[2] == 0x27)
 				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IADDC_1"); // Used in 64-bit add sequences
 			else if (bytes[2] == 0x37)
