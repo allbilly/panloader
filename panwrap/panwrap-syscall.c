@@ -167,8 +167,11 @@ open64(const char *path, int flags, ...)
 // 0: don't fake anything
 // 1: fake things, still call kernel
 // 2: fake everything, don't call kernel
-// 3: use panfrost kernel driver
-static int fake = 2;
+// 3: use panfrost for BOs, don't submit GPU jobs
+// 4: use panfrost kernel driver
+static int fake = 3;
+
+void *panfrost_device;
 
 // Haaaaack!
 pthread_t main_thread;
@@ -183,6 +186,9 @@ __fxstat (int vers, int fd, struct stat *buf)
         mali_fd = fd;
 
         main_thread = pthread_self();
+
+        if (fake >= 3)
+                panblob_create_device();
 
         // Patch these functions to only do "return 1;"
         const char *fns[] = {
@@ -381,7 +387,7 @@ int ioctl(int fd, int _request, ...)
                         pandecode_log_decoded_flags(alloc_flag_info, flags);
                         printf("\n");
 
-                        if (fake == 2) {
+                        if (fake == 2 || fake == 3) {
                                 unsigned size = args->in.va_pages * 4096;
                                 void *out = aligned_alloc(4096, size);
                                 memset(out, 0, size);
@@ -390,14 +396,13 @@ int ioctl(int fd, int _request, ...)
                                 args->out.flags = 0;
                                 printf("va 0x%x\n", (unsigned)out);
                                 skip = true;
-                        } else if (fake == 3) {
-                                skip = true;
-                        }
+                        } else if (fake == 4) {
+//                                struct drm_panfrost_create_bo create_bo = {
+//                                        .size = args->in.va_pages * 4096,
+//                                };
 
-//                        struct drm_panfrost_create_bo create_bo = {
-//                                .size = args->in.va_pages * 4096,
-//                                .
-//                        };
+//                                skip = true;
+                        }
                         break;
                 }
                 case IOCTL_CASE(MALI_IOCTL_MEM_FREE):
@@ -553,9 +558,9 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
-        if (fake == 3) {
+        if (fake == 4) {
                 // TODO
-        } else if (fake == 2) {
+        } else if (fake == 2 || fake == 3) {
                 ret = (void*)(uintptr_t)offset;
         } else {
                 ret = func(addr, length, prot, flags, fd, offset);
