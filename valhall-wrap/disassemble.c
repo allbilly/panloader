@@ -495,6 +495,9 @@ disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size,
 	fprintf(fp, "%s.", name);
 	print_va_op_size(fp, size, 'i');
 
+	if (bytes[3] & 0x40)
+		fprintf(fp, ".sat");
+
 	disassemble_metadata(fp, bytes[7]);
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
