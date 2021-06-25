@@ -177,12 +177,8 @@ struct va_alu_dest {
 /* Byte 6 is the ALU opcode */
 enum va_alu_op {
 	VA_OP_NOP = 0x00,
-	VA_OP_MOV_IMM_32 = 0x10,
-	VA_OP_FADD_IMM_32 = 0x14,
 	VA_OP_BRANCH = 0x1F,
 	VA_OP_DISCARD = 0x20,
-	VA_OP_TEX_FETCH = 0x25,
-	VA_OP_TEX = 0x28,
 	VA_OP_POSTFRAG = 0x2F,
 	VA_OP_CSEL_U32 = 0x50,
 	VA_OP_CSEL_U16 = 0x51,
@@ -193,7 +189,7 @@ enum va_alu_op {
 	VA_OP_LD_VAR_F32 = 0x5C,
 	VA_OP_LD_VAR_F16 = 0x5D,
 	VA_OP_LEA_ATTR = 0x5E,
-	VA_OP_FMA_RSCALE_F32 = 0x60,
+	VA_OP_LOAD = 0x60,
 	VA_OP_STORE = 0x61,
 	VA_OP_LD_ATTR_IMM = 0x66,
 	VA_OP_LD_ATTR = 0x76,
@@ -209,10 +205,6 @@ enum va_alu_op {
 	VA_OP_INTOP_64 = 0xA3,
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
-	VA_OP_SINTOP_32 = 0xA8,
-	VA_OP_SINTOP_16 = 0xA9,
-	VA_OP_SINTOP_8 = 0xAA,
-	VA_OP_SINTOP_64 = 0xAB,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
@@ -226,6 +218,16 @@ enum va_alu_op {
 	VA_OP_ICMP_U16 = 0xF1,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
+	VA_OP_MOV_IMM_32 = 0x110,
+	VA_OP_FADD_IMM_32 = 0x114,
+	VA_OP_TEX_FETCH = 0x125,
+	VA_OP_TEX = 0x128,
+	VA_OP_VARTEX = 0x130,
+	VA_OP_FMA_RSCALE_F32 = 0x160,
+	VA_OP_SINTOP_32 = 0x1A8,
+	VA_OP_SINTOP_16 = 0x1A9,
+	VA_OP_SINTOP_8 = 0x1AA,
+	VA_OP_SINTOP_64 = 0x1AB,
 };
 
 enum va_special {
@@ -284,7 +286,7 @@ static const char *valhall_register_formats[8] = { "unk0", "unk1", "f32", "f16",
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
 struct va_metadata {
-	bool unk0 : 1;
+	bool opcode_high : 1;
 	bool unk1 : 1;
 	bool unk2 : 1;
 
@@ -305,8 +307,6 @@ disassemble_metadata(FILE *fp, uint8_t meta)
 	struct va_metadata m;
 	memcpy(&m, &meta, 1);
 
-	if (m.unk0)
-		fprintf(fp, ".unk0");
 	if (m.unk1)
 		fprintf(fp, ".unk1");
 	if (m.unk2)
@@ -858,7 +858,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 	for (unsigned i = 0; i < (size / 8); ++i) {
 		uint64_t instr = code[i];
 		const uint8_t *bytes = (const uint8_t *) &instr;
-		uint8_t op = bytes[6];
+		uint16_t op = bytes[6] | ((bytes[7] & 1) << 8);
 
 		/* TODO: is there a stop-bit? or does all-0's mean stop? */
 		if (instr == 0)
@@ -1023,12 +1023,26 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, ".slot%u", bytes[3] >> 6);
 			fprintf(fp, " r%u", bytes[5] & 0x3F);
 			break;
+		case VA_OP_LOAD:
+			fprintf(fp, "TODO.load");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, ".slot%u", bytes[3] >> 6);
+			fprintf(fp, " r%u", bytes[5] & 0x3F);
+			fprintf(fp, ", ");
+			disassemble_alu_src(fp, bytes[0]);
+			break;
 		case VA_OP_STORE:
 			fprintf(fp, "TODO.store");
 			disassemble_metadata(fp, bytes[7]);
 			fprintf(fp, " ");
 			disassemble_alu_src(fp, bytes[0]);
 			fprintf(fp, ", @r%u", bytes[5] & 0x3F);
+			break;
+		case VA_OP_VARTEX:
+			fprintf(fp, "TODO.vartex");
+			disassemble_metadata(fp, bytes[7]);
+			fprintf(fp, " ");
+			fprintf(fp, "r%u", bytes[5] & 0x3F);
 			break;
 		case VA_OP_TEX:
 			disassemble_tex(fp, bytes);
