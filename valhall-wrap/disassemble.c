@@ -111,7 +111,7 @@ enum va_widen {
 };
 
 /* Byte 3 of 16-bit ALU. For CMP, round becomes result_type. For 32-bit ALU,
- * interpret swizzles as va_widen */
+* interpret swizzles as va_widen */
 struct va_swizzle_16 {
 	unsigned swz2 : 2;
 	unsigned swz1 : 2;
@@ -195,7 +195,8 @@ enum va_alu_op {
 	VA_OP_MOV_32 = 0x91,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_INTOP_32 = 0xA0,
-	VA_OP_FMKVEC_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
+	VA_OP_INTOP_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
+	VA_OP_INTOP_8 = 0xA2,
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
 	VA_OP_SHADDX = 0xAB,
@@ -427,7 +428,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	if (nr_srcs >= 2) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[1], mods.neg1, mods.abs1);
-		if (has_swizzles) { 
+		if (has_swizzles) {
 			if (is_16)
 				fprintf(fp, ".%s", va_swizzles[swizzles.swz1]);
 			else if (swizzles.swz1)
@@ -438,7 +439,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	if (nr_srcs >= 3) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[2], mods.neg2, mods.abs2);
-		if (has_swizzles) { 
+		if (has_swizzles) {
 			if (is_16)
 				fprintf(fp, ".%s", va_swizzles[swizzles.swz2]);
 			else if (swizzles.swz2)
@@ -449,6 +450,80 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 	if (nr_srcs >= 4) {
 		fprintf(fp, ", ");
 		disassemble_float_alu_src(fp, bytes[3], false, false);
+		assert(!has_swizzles);
+	}
+}
+
+static void
+print_va_op_size(FILE *fp, enum va_op_size sz, const char base)
+{
+	switch (sz) {
+	case VA_OP_SIZE_32:
+		fprintf(fp, "%c32", base);
+		break;
+	case VA_OP_SIZE_16:
+		fprintf(fp, "v2%c16", base);
+		break;
+	case VA_OP_SIZE_8:
+		fprintf(fp, "v4%c8", base);
+		break;
+	default:
+		fprintf(fp, "unk%u", sz);
+		break;
+	}
+}
+static void
+print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
+{
+	if (size == VA_OP_SIZE_32)  {
+		if (swz != VA_WIDEN_NONE)
+			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+	} else if (size == VA_OP_SIZE_16) {
+		fprintf(fp, ".%s", va_swizzles[swz]);
+	} else {
+		fprintf(fp, ".bunk%X", swz);
+	}
+}
+
+static void
+disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size,
+		    unsigned nr_srcs, const char *name)
+{
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+	bool has_swizzles = nr_srcs <= 3;
+
+	fprintf(fp, "%s.", name);
+	print_va_op_size(fp, size, 'i');
+
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5], true);
+
+	if (nr_srcs >= 1) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[0]);
+		if (has_swizzles)
+			print_swizzle(fp, size, swizzles.swz0);
+	}
+
+	if (nr_srcs >= 2) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[1]);
+		if (has_swizzles)
+			print_swizzle(fp, size, swizzles.swz1);
+	}
+
+	if (nr_srcs >= 3) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[2]);
+		if (has_swizzles)
+			print_swizzle(fp, size, swizzles.swz2);
+	}
+
+	if (nr_srcs >= 4) {
+		fprintf(fp, ", ");
+		disassemble_alu_src(fp, bytes[3]);
 		assert(!has_swizzles);
 	}
 }
@@ -688,7 +763,7 @@ disassemble_tex(FILE *fp, const uint8_t *bytes)
 		fprintf(fp, "%sr%u", (i > 0) ? ":" : "", base_reg + i);
 
 	/* TODO: What does this index into? Something in the data structures?
-	 * Why does it only work for negative offsets? */ 
+	 * Why does it only work for negative offsets? */
 	if (offset_index)
 		fprintf(fp, " + offset%u", offset_index);
 }
@@ -844,18 +919,19 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_FFMA_16:
 			disassemble_float_alu(fp, bytes, true, true,  false, 3,"FMA");
 			break;
-		case VA_OP_FMKVEC_16:
+		case VA_OP_INTOP_8:
+		case VA_OP_INTOP_16:
 		case VA_OP_INTOP_32:
 			if (bytes[2] == 0x00)
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IADD");
+				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IADD");
 			else if (bytes[2] == 0x01)
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "ISUB");
-			else if (bytes[2] == 0x05) 
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "FMKVEC");
-			else if (bytes[2] == 0x0A) 
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IMUL");
-			else if (bytes[2] == 0x0F) 
-				disassemble_float_alu(fp, bytes, op == VA_OP_FMKVEC_16, false, false, 2, "IUNK");
+				disassemble_int_alu(fp, bytes, op & 0x3, 2, "ISUB");
+			else if (bytes[2] == 0x05)
+				disassemble_int_alu(fp, bytes, op & 0x3, 2, "FMKVEC");
+			else if (bytes[2] == 0x0A)
+				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IMUL");
+			else if (bytes[2] == 0x0F)
+				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IUNK");
 			else
 				disassemble_unk(fp, bytes);
 			break;
