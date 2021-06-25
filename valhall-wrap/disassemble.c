@@ -148,6 +148,7 @@ enum va_op_size {
 	VA_OP_SIZE_32 = 0,
 	VA_OP_SIZE_16 = 1,
 	VA_OP_SIZE_8 = 2,
+	VA_OP_SIZE_64 = 3,
 };
 
 /* Byte 4 of CSEL. Same as Bifrost. */
@@ -205,9 +206,13 @@ enum va_alu_op {
 	VA_OP_INTOP_32 = 0xA0,
 	VA_OP_INTOP_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
 	VA_OP_INTOP_8 = 0xA2,
+	VA_OP_INTOP_64 = 0xA3,
 	VA_OP_FADDMINMAX_32 = 0xA4,
 	VA_OP_FADDMINMAX_16 = 0xA5,
-	VA_OP_SHADDX = 0xAB,
+	VA_OP_SINTOP_32 = 0xA8,
+	VA_OP_SINTOP_16 = 0xA9,
+	VA_OP_SINTOP_8 = 0xAA,
+	VA_OP_SINTOP_64 = 0xAB,
 	VA_OP_FFMA_32 = 0xB2,
 	VA_OP_FFMA_16 = 0xB3,
 	VA_OP_BITWISE_32 = 0xB4,
@@ -384,6 +389,9 @@ static void
 print_va_op_size(FILE *fp, enum va_op_size sz, const char base)
 {
 	switch (sz) {
+	case VA_OP_SIZE_64:
+		fprintf(fp, "%c64", base);
+		break;
 	case VA_OP_SIZE_32:
 		fprintf(fp, "%c32", base);
 		break;
@@ -394,7 +402,7 @@ print_va_op_size(FILE *fp, enum va_op_size sz, const char base)
 		fprintf(fp, "v4%c8", base);
 		break;
 	default:
-		fprintf(fp, "unk%u", sz);
+		assert(0);
 		break;
 	}
 }
@@ -485,7 +493,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 }
 
 static void
-disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size,
+disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size, char base,
 		    unsigned nr_srcs, const char *name)
 {
 	struct va_swizzle_16 swizzles;
@@ -493,8 +501,9 @@ disassemble_int_alu(FILE *fp, const uint8_t *bytes, enum va_op_size size,
 	bool has_swizzles = nr_srcs <= 3;
 
 	fprintf(fp, "%s.", name);
-	print_va_op_size(fp, size, 'i');
+	print_va_op_size(fp, size, base);
 
+	/* IADD, ISUB .. not mad */
 	if (bytes[3] & 0x40)
 		fprintf(fp, ".sat");
 
@@ -908,19 +917,33 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_INTOP_8:
 		case VA_OP_INTOP_16:
 		case VA_OP_INTOP_32:
+		case VA_OP_INTOP_64:
+		case VA_OP_SINTOP_8:
+		case VA_OP_SINTOP_16:
+		case VA_OP_SINTOP_32:
+		case VA_OP_SINTOP_64:
+		{
+			bool sign = (op >= VA_OP_SINTOP_8) && (op <= VA_OP_SINTOP_64);
+			char pre = sign ? 's' : 'u';
+
 			if (bytes[2] == 0x00)
-				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IADD");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IADD");
 			else if (bytes[2] == 0x01)
-				disassemble_int_alu(fp, bytes, op & 0x3, 2, "ISUB");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "ISUB");
 			else if (bytes[2] == 0x05)
-				disassemble_int_alu(fp, bytes, op & 0x3, 2, "FMKVEC");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "FMKVEC");
 			else if (bytes[2] == 0x0A)
-				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IMUL");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IMUL");
 			else if (bytes[2] == 0x0F)
-				disassemble_int_alu(fp, bytes, op & 0x3, 2, "IUNK");
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IUNK");
+			else if (bytes[2] == 0x27)
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IADDC_1"); // Used in 64-bit add sequences
+			else if (bytes[2] == 0x37)
+				disassemble_int_alu(fp, bytes, op & 0x3, pre, 2, "IADDC_2"); // Used in 64-bit add sequences
 			else
 				disassemble_unk(fp, bytes);
 			break;
+		}
 
 		case VA_OP_BITWISE_8:
 		case VA_OP_BITWISE_16:
