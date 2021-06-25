@@ -136,6 +136,14 @@ struct va_float_mods {
 	bool abs0 : 1;
 } __attribute__((packed));
 
+/* 8-bit instructions have other stuff in byte 5 */
+// on one arg only
+// 0x00 -- s0123
+// 0x10 -- s3210
+// 0x80 -- s2301
+// 0x90 -- s1032
+// 0xA0 -- s0011, s2233
+
 enum va_op_size {
 	VA_OP_SIZE_32 = 0,
 	VA_OP_SIZE_16 = 1,
