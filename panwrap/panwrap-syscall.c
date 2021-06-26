@@ -321,6 +321,7 @@ int ioctl(int fd, int _request, ...)
 	int ioc_size = _IOC_SIZE(request);
 	int ret = 0;
 	void *ptr;
+        bool track_alloc = true;
 
 #ifdef dvalin
 	if (request & 0x0F00)
@@ -418,6 +419,7 @@ int ioctl(int fd, int _request, ...)
                                         break;
                                 }
 
+                                track_alloc = false;
                                 args->out.gpu_va = panblob_create_bo(pan_dev, size, pan_flags);
                                 args->out.flags = 0;
                                 skip = true;
@@ -482,7 +484,7 @@ int ioctl(int fd, int _request, ...)
         }
 
 	/* Track memory allocation if needed  */
-	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
+	if ((IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) && track_alloc) {
 		const union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
@@ -579,9 +581,13 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
-        if (fake == 4) {
-                // TODO
-        } else if (fake == 2 || fake == 3) {
+        if (fake == 3 || fake == 4) {
+                ret = panblob_cpu_addr(pan_dev, offset);
+                if (!ret) {
+                        printf("could not find BO for %"PRIx64"\n", offset);
+                        ret = (void*)(uintptr_t)offset;
+                }
+        } else if (fake == 2) {
                 ret = (void*)(uintptr_t)offset;
         } else {
                 ret = func(addr, length, prot, flags, fd, offset);
