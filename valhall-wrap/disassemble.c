@@ -219,8 +219,11 @@ enum va_alu_op {
 	VA_OP_ICMP_U16 = 0xF1,
 	VA_OP_FCMP_F32 = 0xF4,
 	VA_OP_FCMP_F16 = 0xF5,
-	VA_OP_MOV_IMM_32 = 0x110,
+	VA_OP_IADD_IMM_32 = 0x110, // Used as canonical mov_imm
+	VA_OP_IADD_IMM_16 = 0x111, // replicate arg yourself
+	VA_OP_IADD_IMM_8 = 0x112, // replicate arg yourself
 	VA_OP_FADD_IMM_32 = 0x114,
+	VA_OP_FADD_IMM_16 = 0x115, // replicate arg yourself
 	VA_OP_TEX_FETCH = 0x125,
 	VA_OP_TEX = 0x128,
 	VA_OP_VARTEX = 0x130,
@@ -584,7 +587,7 @@ disassemble_float_imm_alu(FILE *fp, const uint8_t *bytes, const char *name)
 	memcpy(&imm32, bytes + 1, 4);
 	memcpy(&immf, bytes + 1, 4);
 
-	fprintf(fp, "#%f /* 0x%08X */", immf, imm32);
+	fprintf(fp, "#0x%08X /* %f */", imm32, immf);
 }
 
 static void
@@ -595,24 +598,6 @@ disassemble_mov(FILE *fp, const uint8_t *bytes, const char *name)
 	fprintf(fp, " ");
 	disassemble_alu_dest(fp, bytes[5], true);
 	fprintf(fp, ", r%u", bytes[0] & 0x3F);
-}
-
-static void
-disassemble_mov_imm(FILE *fp, const uint8_t *bytes, const char *name)
-{
-	fprintf(fp, "%s", name);
-	disassemble_metadata(fp, bytes[7]);
-	fprintf(fp, " ");
-	disassemble_alu_dest(fp, bytes[5], true);
-	fprintf(fp, ", #");
-
-	/* Bytes 1 through 4 are the immediate to move */
-	uint32_t imm32 = 0;
-	float immf = 0;
-	memcpy(&imm32, bytes + 1, 4);
-	memcpy(&immf, bytes + 1, 4);
-
-	fprintf(fp, "0x%08X /* %f */", imm32, immf);
 }
 
 static void
@@ -878,6 +863,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_F");
 			else if (bytes[2] == 0x11)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "TODO.U8_TO_F_2");
+			else if (bytes[2] == 0x10)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "U8_TO_U32");
+			else if (bytes[2] == 0x14)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "U16_TO_U32");
 			else
 				disassemble_unk(fp, bytes);
 			break;
@@ -891,6 +880,18 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			break;
 		case VA_OP_FADD_IMM_32:
 			disassemble_float_imm_alu(fp, bytes, "FADD.f32");
+			break;
+		case VA_OP_FADD_IMM_16:
+			disassemble_float_imm_alu(fp, bytes, "FADD.v2f16");
+			break;
+		case VA_OP_IADD_IMM_32:
+			disassemble_float_imm_alu(fp, bytes, "IADD.i32");
+			break;
+		case VA_OP_IADD_IMM_16:
+			disassemble_float_imm_alu(fp, bytes, "IADD.v2i16");
+			break;
+		case VA_OP_IADD_IMM_8:
+			disassemble_float_imm_alu(fp, bytes, "IADD.v4i8");
 			break;
 		case VA_OP_FMA_RSCALE_F32:
 			disassemble_float_alu(fp, bytes, false, true, false, 4, "FMA_RSCALE");
@@ -980,6 +981,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		case VA_OP_MOV_32:
 			if (bytes[2] == 0x0)
 				disassemble_mov(fp, bytes, "MOV.i32");
+			else if (bytes[2] == 0x4)
+				disassemble_mov(fp, bytes, "CLZ.i32");
 			else if (bytes[2] == 0x8)
 				disassemble_mov(fp, bytes, "ABS.i32");
 			else if (bytes[2] == 0xC)
@@ -988,9 +991,6 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 				disassemble_mov(fp, bytes, "BITREV.i32");
 			else
 				disassemble_unk(fp, bytes);
-			break;
-		case VA_OP_MOV_IMM_32:
-			disassemble_mov_imm(fp, bytes, "MOV.i32");
 			break;
 		case VA_OP_POSTFRAG:
 			fprintf(fp, "TODO.postfrag");
