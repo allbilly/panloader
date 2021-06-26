@@ -171,7 +171,11 @@ open64(const char *path, int flags, ...)
 // 4: use panfrost kernel driver
 static int fake = 3;
 
-void *panfrost_device;
+struct panfrost_device *pan_dev;
+
+#define PAN_BO_EXECUTE            (1 << 0)
+#define PAN_BO_GROWABLE           (1 << 1)
+#define PAN_BO_INVISIBLE          (1 << 2)
 
 // Haaaaack!
 pthread_t main_thread;
@@ -188,7 +192,7 @@ __fxstat (int vers, int fd, struct stat *buf)
         main_thread = pthread_self();
 
         if (fake >= 3)
-                panblob_create_device();
+                pan_dev = panblob_create_device();
 
         // Patch these functions to only do "return 1;"
         const char *fns[] = {
@@ -387,21 +391,36 @@ int ioctl(int fd, int _request, ...)
                         pandecode_log_decoded_flags(alloc_flag_info, flags);
                         printf("\n");
 
-                        if (fake == 2 || fake == 3) {
-                                unsigned size = args->in.va_pages * 4096;
+                        unsigned size = args->in.va_pages * 4096;
+
+                        // TODO: How to deal with SAME_VA?
+                        if (fake == 2 || (fake > 2 && flags & BASE_MEM_SAME_VA)) {
                                 void *out = aligned_alloc(4096, size);
                                 memset(out, 0, size);
                                 args->out.gpu_va = (uintptr_t)out;
-                                // needs_mmap or smthing
+                                // GPU needs_mmap or smthing
                                 args->out.flags = 0;
                                 printf("va 0x%x\n", (unsigned)out);
                                 skip = true;
-                        } else if (fake == 4) {
-//                                struct drm_panfrost_create_bo create_bo = {
-//                                        .size = args->in.va_pages * 4096,
-//                                };
+                        } else if (fake == 3 || fake == 4) {
+                                unsigned pan_flags = 0;
+                                if (flags & BASE_MEM_PROT_GPU_EX)
+                                        pan_flags |= PAN_BO_EXECUTE;
+                                if (flags & BASE_MEM_GROW_ON_GPF)
+                                        pan_flags |= PAN_BO_GROWABLE | PAN_BO_INVISIBLE;
 
-//                                skip = true;
+                                if (flags & BASE_MEM_SAME_VA) {
+                                        args->out.gpu_va = 0;
+                                        args->out.flags = 0;
+                                        errno = EINVAL;
+                                        ret = -1;
+                                        skip = true;
+                                        break;
+                                }
+
+                                args->out.gpu_va = panblob_create_bo(pan_dev, size, pan_flags);
+                                args->out.flags = 0;
+                                skip = true;
                         }
                         break;
                 }
@@ -554,6 +573,8 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 {
 	void *ret;
 
+        printf("mmap %i %i\n", fd, mali_fd);
+
 	if (!mali_fd || fd != mali_fd)
 		return func(addr, length, prot, flags, fd, offset);
 
@@ -585,8 +606,6 @@ void *mmap64(void *addr, size_t length, int prot, int flags, int fd,
 	     loff_t offset)
 {
 	PROLOG(mmap64);
-
-        printf("mmap\n");
 
 	return panwrap_mmap_wrap(orig_mmap64, addr, length, prot, flags, fd,
 				 offset);
