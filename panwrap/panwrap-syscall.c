@@ -169,13 +169,15 @@ open64(const char *path, int flags, ...)
 // 2: fake everything, don't call kernel
 // 3: use panfrost for BOs, don't submit GPU jobs
 // 4: use panfrost kernel driver
-static int fake = 3;
+static int fake = 4;
 
 struct panfrost_device *pan_dev;
 
 #define PAN_BO_EXECUTE            (1 << 0)
 #define PAN_BO_GROWABLE           (1 << 1)
 #define PAN_BO_INVISIBLE          (1 << 2)
+
+#define PANFROST_JD_REQ_FS        (1 << 0)
 
 // Haaaaack!
 pthread_t main_thread;
@@ -403,7 +405,7 @@ int ioctl(int fd, int _request, ...)
                                 args->out.flags = 0;
                                 printf("va 0x%x\n", (unsigned)out);
                                 skip = true;
-                        } else if (fake == 3 || fake == 4) {
+                        } else if (fake >= 3) {
                                 unsigned pan_flags = 0;
                                 if (flags & BASE_MEM_PROT_GPU_EX)
                                         pan_flags |= PAN_BO_EXECUTE;
@@ -455,11 +457,13 @@ int ioctl(int fd, int _request, ...)
                         for (unsigned i = 0; i < js->nr_atoms; ++i) {
                                 printf("submit %"PRIx64", flags %x\n",
                                        atoms[i].jc, atoms[i].core_req);
-//                                struct drm_panfrost_submit submit = {
-//                                        .jc = atoms[i].jc,
-//                                };
-//                                if (atoms[i].core_req & (1 << 0))
-//                                        submit.requirements = PANFROST_JD_REQ_FS;
+
+                                unsigned reqs = 0;
+                                if (atoms[i].core_req & (1 << 0))
+                                        reqs |= PANFROST_JD_REQ_FS;
+
+                                if (fake >= 4)
+                                        panblob_submit(pan_dev, atoms[i].jc, reqs);
                         }
                         if (fake > 1) skip = true;
                         break;
@@ -581,7 +585,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
-        if (fake == 3 || fake == 4) {
+        if (fake >= 3) {
                 ret = panblob_cpu_addr(pan_dev, offset);
                 if (!ret) {
                         printf("could not find BO for %"PRIx64"\n", offset);
