@@ -176,6 +176,7 @@ struct panfrost_device *pan_dev;
 #define PAN_BO_EXECUTE            (1 << 0)
 #define PAN_BO_GROWABLE           (1 << 1)
 #define PAN_BO_INVISIBLE          (1 << 2)
+#define PAN_BO_SAME_VA            (1 << 5)
 
 #define PANFROST_JD_REQ_FS        (1 << 0)
 
@@ -396,8 +397,7 @@ int ioctl(int fd, int _request, ...)
 
                         unsigned size = args->in.va_pages * 4096;
 
-                        // TODO: How to deal with SAME_VA?
-                        if (fake == 2 || (fake > 2 && flags & BASE_MEM_SAME_VA)) {
+                        if (fake == 2) {
                                 void *out = aligned_alloc(4096, size);
                                 memset(out, 0, size);
                                 args->out.gpu_va = (uintptr_t)out;
@@ -411,15 +411,8 @@ int ioctl(int fd, int _request, ...)
                                         pan_flags |= PAN_BO_EXECUTE;
                                 if (flags & BASE_MEM_GROW_ON_GPF)
                                         pan_flags |= PAN_BO_GROWABLE | PAN_BO_INVISIBLE;
-
-                                if (flags & BASE_MEM_SAME_VA) {
-                                        args->out.gpu_va = 0;
-                                        args->out.flags = 0;
-                                        errno = EINVAL;
-                                        ret = -1;
-                                        skip = true;
-                                        break;
-                                }
+                                if (flags & BASE_MEM_SAME_VA)
+                                        pan_flags |= PAN_BO_SAME_VA;
 
                                 track_alloc = false;
                                 args->out.gpu_va = panblob_create_bo(pan_dev, size, pan_flags);
