@@ -186,8 +186,8 @@ enum va_alu_op {
 	VA_OP_CSEL_F16 = 0x55,
 	VA_OP_CSEL_I32 = 0x58,
 	VA_OP_CSEL_I16 = 0x59,
-	VA_OP_LD_VAR_F32 = 0x5C,
-	VA_OP_LD_VAR_F16 = 0x5D,
+	VA_OP_LD_VAR_IMM_F32 = 0x5C,
+	VA_OP_LD_VAR_IMM_F16 = 0x5D,
 	VA_OP_LEA_ATTR = 0x5E,
 	VA_OP_LOAD = 0x60,
 	VA_OP_STORE = 0x61,
@@ -840,12 +840,12 @@ disassemble_icmp(FILE *fp, const uint8_t *bytes, const char *suffix)
 }
 
 static void
-disassemble_ld_attr(FILE *fp, const uint8_t *bytes, bool imm)
+disassemble_ld_attr(FILE *fp, const uint8_t *bytes, const char *op, bool imm)
 {
 	unsigned vecsize = ((bytes[3] >> 4) & 0x3) + 1;
 	enum va_register_format regfmt = (bytes[3] & 0x7);
 
-	fprintf(fp, "LD_ATTR%s", imm ? "_IMM" : "");
+	fprintf(fp, "%s", op);
 	disassemble_metadata(fp, bytes[7]);
 	fprintf(fp, ".slot%u", bytes[3] >> 6);
 	fprintf(fp, ".%s", valhall_register_formats[regfmt]);
@@ -1074,18 +1074,17 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 			fprintf(fp, "TODO.postfrag");
 			disassemble_metadata(fp, bytes[7]);
 			break;
-		case VA_OP_LD_VAR_F32:
-		case VA_OP_LD_VAR_F16:
-			fprintf(fp, "TODO.ld_var%s", op == VA_OP_LD_VAR_F16 ? ".f16" : ".f32");
-			disassemble_metadata(fp, bytes[7]);
-			fprintf(fp, ".slot%u", bytes[3] >> 6);
-			fprintf(fp, " r%u", bytes[5] & 0x3F);
+		case VA_OP_LD_VAR_IMM_F32:
+			disassemble_ld_attr(fp, bytes, "LD_VAR_IMM_F32", true);
+			break;
+		case VA_OP_LD_VAR_IMM_F16:
+			disassemble_ld_attr(fp, bytes, "LD_VAR_IMM_F16", true);
 			break;
 		case VA_OP_LD_ATTR:
-			disassemble_ld_attr(fp, bytes, false);
+			disassemble_ld_attr(fp, bytes, "LD_ATTR", false);
 			break;
 		case VA_OP_LD_ATTR_IMM:
-			disassemble_ld_attr(fp, bytes, true);
+			disassemble_ld_attr(fp, bytes, "LD_ATTR_IMM", true);
 			break;
 		case VA_OP_LEA_ATTR:
 			fprintf(fp, "TODO.lea_attr");
