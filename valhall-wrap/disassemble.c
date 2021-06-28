@@ -242,6 +242,7 @@ enum va_special {
 	VA_SPECIAL_FRSQ_16 = 3,
 	VA_SPECIAL_SIN_TABLE_U6 = 4,
 	VA_SPECIAL_COS_TABLE_U6 = 5,
+	VA_SPECIAL_FLOGD_32 = 8,
 
 	/* Keep last */
 	VA_NUM_SPECIAL
@@ -249,7 +250,9 @@ enum va_special {
 
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = {
 	"FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16",
-	"FSIN_TABLE.u6", "FCOS_TABLE.u6"
+	"FSIN_TABLE.u6", "FCOS_TABLE.u6",
+	"UNK_SFU_6", "UNK_SFU_7",
+	"FLOGD.f32",
 };
 
 enum va_frexp {
@@ -947,6 +950,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 					bytes[2] == 3 ? "FMAX" :
 					bytes[2] == 6 ? "FRSCALE" : // used in arg reduction for fexp2
 					bytes[2] == 8 ? "FEXP" : // fp32 only, takes f32_to_s32(scale), orig, base 2
+					bytes[2] == 9 ? "FADD_LSCALE" : // used for flog2, fp32
 					"FUNKNOWN");
 			break;
 		case VA_OP_FADD_IMM_32:
