@@ -56,8 +56,8 @@
       Programatically writes out depth, stencil, or both, depending on which
       modifiers are set. Used to implement gl_FragDepth and gl_FragStencil.
     </desc>
-    <mod name="stencil" start="24" size="1"/>
     <mod name="z" start="25" size="1"/>
+    <mod name="stencil" start="24" size="1"/>
     <dest>Updated coverage mask</dest>
     <src>Depth value</src>
     <src>Stencil value</src>
@@ -172,5 +172,136 @@
     </desc>
     <src/>
   </group>
+
+  <group name="FMA" title="Fused floating-point multiply add" dests="1">
+    <ins name="FMA.f32" opcode="0xB2"/>
+    <ins name="FMA.v2f16" opcode="0xB3"/>
+    <desc>(A * B) + C</desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+    <src absneg="true">C</src>
+  </group>
+
+  <group name="FADD" title="Floating-point add" dests="1" opcode2="0">
+    <ins name="FADD.f32" opcode="0xA4"/>
+    <ins name="FADD.v2f16" opcode="0xA5"/>
+    <desc>A + B</desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </group>
+
+  <group name="FMIN" title="Floating-point minimum" dests="1" opcode2="2">
+    <ins name="FMIN.f32" opcode="0xA4"/>
+    <ins name="FMIN.v2f16" opcode="0xA5"/>
+    <desc>min(A, B)</desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </group>
+
+  <group name="FMAX" title="Floating-point maximum" dests="1" opcode2="3">
+    <ins name="FMAX.f32" opcode="0xA4"/>
+    <ins name="FMAX.v2f16" opcode="0xA5"/>
+    <desc>max(A, B)</desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </group>
+
+  <group name="FRSCALE" title="Floating-point rescaling" dests="1" opcode2="6">
+    <ins name="FRSCALE.f32" opcode="0xA4"/>
+    <ins name="FRSCALE.v2f16" opcode="0xA5"/>
+    <desc>
+      Computes (A * 2^B) by adding B to the exponent of A. Used to calculate
+      various special functions, particularly base-2 exponents. Special case
+      handling differs from an actual floating-point multiply, so this should
+      not be used outside fixed instruction sequences.
+    </desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </group>
+
+  <ins name="FEXP.f32" title="Floating-point exponent" dests="1" opcode="0xA4" opcode2="8">
+    <desc>
+      Calculates the base-2 exponent of an argument specified as a 8:24
+      fixed-point. The original argument is passed as well for correct handling
+      of special cases.
+    </desc>
+    <clamp/>
+    <src>Input as 8:24 fixed-point</src>
+    <src absneg="true">Input as 32-bit float</src>
+  </ins>
+
+  <ins name="FADD_LSCALE.f32" title="Floating-point add with logarithm scale" dests="1" opcode="0xA4" opcode2="9">
+    <desc>
+      Performs a floating-point addition specialized for logarithm computation.
+    </desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </ins>
+
+  <ins name="FADD_IMM.f32" title="Floating-point addition with immediate" dests="1" opcode="0x114">
+    <desc>
+      Adds an arbitrary 32-bit immediate embedded within the instruction stream.
+      If no modifiers are required, this is preferred to `FADD.f32` with a
+      constant accessed as a uniform. However, if the constant is available
+      inline, `FADD.f32` is preferred.
+    </desc>
+    <src>A</src>
+    <imm name="constant" start="8" size="32"/>
+  </ins>
+
+  <ins name="FADD_IMM.v2f16" title="Floating-point addition with immediate" dests="1" opcode="0x115">
+    <desc>
+      Adds an arbitrary pair of 16-bit immediates embedded within the
+      instruction stream. If no modifiers are required, this is preferred to
+      `FADD.v2f16` with a constant accessed as a uniform. However, if the
+      constant is available inline, `FADD.v2f16` is preferred. Adding only a
+      single 16-bit constant requires replication of the constant.
+    </desc>
+    <src>A</src>
+    <imm name="constant" start="8" size="32"/>
+  </ins>
+
+  <ins name="IADD_IMM.i32" title="Integer addition with immediate" dests="1" opcode="0x110">
+    <desc>
+      Adds an arbitrary 32-bit immediate embedded within the instruction stream.
+      If no modifiers are required, this is preferred to `IADD.i32` with a
+      constant accessed as a uniform. However, if the constant is available
+      inline, `IADD.f32` is preferred.
+
+      `IADD_IMM.i32` with the source tied to zero is the canonical immediate move.
+    </desc>
+    <src>A</src>
+    <imm name="constant" start="8" size="32"/>
+  </ins>
+
+  <ins name="IADD_IMM.v2i16" title="Integer addition with immediate" dests="1" opcode="0x111">
+    <desc>
+      Adds an arbitrary pair of 16-bit immediates embedded within the
+      instruction stream. If no modifiers are required, this is preferred to
+      `IADD.v2i16` with a constant accessed as a uniform. However, if the
+      constant is available inline, `IADD.v2i16` is preferred. Adding only a
+      single 16-bit constant requires replication of the constant.
+    </desc>
+    <src>A</src>
+    <imm name="constant" start="8" size="32"/>
+  </ins>
+
+  <ins name="IADD_IMM.v4i8" title="Integer addition with immediate" dests="1" opcode="0x112">
+    <desc>
+      Adds an arbitrary quad of 8-bit immediates embedded within the
+      instruction stream. If no modifiers are required, this is preferred to
+      `IADD.v4i8` with a constant accessed as a uniform. However, if the
+      constant is available inline, `IADD.v4i8` is preferred. Adding only a
+      single 8-bit constant requires replication of the constant.
+    </desc>
+    <src>A</src>
+    <imm name="constant" start="8" size="32"/>
+  </ins>
 
 </valhall>
