@@ -198,6 +198,7 @@ enum va_alu_op {
 	VA_OP_BLEND = 0x7F,
 	VA_OP_CONVERT = 0x90,
 	VA_OP_MOV_32 = 0x91,
+	VA_OP_FREXP = 0x99,
 	VA_OP_SFU_32 = 0x9C,
 	VA_OP_INTOP_32 = 0xA0,
 	VA_OP_INTOP_16 = 0xA1, // like MKVEC.v2i16 on Bifrost, except float constants are allowed
@@ -249,6 +250,21 @@ enum va_special {
 static const char *valhall_special_ops[VA_NUM_SPECIAL] = {
 	"FRCP.f32", "FRCP.f16", "FRSQ.f32", "FRSQ.f16",
 	"FSIN_TABLE.u6", "FCOS_TABLE.u6"
+};
+
+enum va_frexp {
+	VA_SPECIAL_FREXPM_32 = 0,
+	VA_SPECIAL_FREXPM_16 = 1,
+	VA_SPECIAL_FREXPE_32 = 2,
+	VA_SPECIAL_FREXPE_16 = 3,
+
+	/* Keep last */
+	VA_NUM_FREXP
+};
+
+static const char *valhall_frexp_ops[VA_NUM_FREXP] = {
+	"FREXPM.f32", "FREXPM.v2f16",
+	"FREXPE.f32", "FREXPE.v2f16",
 };
 
 /* Same interpretation as Bifrost, different ordering */
@@ -567,6 +583,31 @@ disassemble_sfu(FILE *fp, const uint8_t *bytes)
 	memcpy(&swizzles, &bytes[3], 1);
 
 	disassemble_float_alu_src(fp, bytes[0], mods.neg0, mods.abs0);
+	print_swizzle(fp, op & 3, swizzles.swz0);
+}
+
+static void
+disassemble_frexp(FILE *fp, const uint8_t *bytes)
+{
+	enum va_frexp op = bytes[2];
+	const char *opname = op < VA_NUM_FREXP ? valhall_frexp_ops[op] : NULL;
+	if (opname)
+		fprintf(fp, "%s", opname);
+	else
+		fprintf(fp, "UNK_FREXP_%u", op);
+
+	if (bytes[3] & 0x02)
+		fprintf(fp, ".log");
+
+	disassemble_metadata(fp, bytes[7]);
+	fprintf(fp, " ");
+	disassemble_alu_dest(fp, bytes[5], true);
+	fprintf(fp, ", ");
+
+	struct va_swizzle_16 swizzles;
+	memcpy(&swizzles, &bytes[3], 1);
+
+	disassemble_float_alu_src(fp, bytes[0], false, false);
 	print_swizzle(fp, op & 3, swizzles.swz0);
 }
 
@@ -1006,8 +1047,11 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		     disassemble_float_alu(fp, bytes, false, false, false, 3, "CUBEFACE2");
 		     break;
 		case VA_OP_SFU_32:
-			disassemble_sfu(fp, bytes);
-			break;
+		     disassemble_sfu(fp, bytes);
+		     break;
+		case VA_OP_FREXP:
+		     disassemble_frexp(fp, bytes);
+		     break;
 		case VA_OP_MOV_32:
 			if (bytes[2] == 0x0)
 				disassemble_mov(fp, bytes, "MOV.i32");
