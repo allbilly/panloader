@@ -1,0 +1,176 @@
+<valhall>
+  <ins name="NOP" title="No operation" dests="0" opcode="0x00">
+    <desc>
+      Do nothing. Useful at the start of a block for waiting on slots required
+      by the first actual instruction of the block, to reconcile dependencies
+      after a branch.
+    </desc>
+  </ins>
+
+  <ins name="BRANCH" title="Branch if nonzero" dests="0" opcode="0x1F">
+    <desc>
+      Branches to a specified relative offset if its source is nonzero. The
+      offset is 27-bits and sign-extended, given an effective range of ±26-bits.
+      Used with comparison instructions to implement control flow. May introduce
+      divergence.
+    </desc>
+    <src>Value to compare against zero</src>
+    <imm name="offset" start="8" size="27"/>
+  </ins>
+
+  <ins name="DISCARD" title="Discard fragment" opcode="0x20">
+    <desc>
+      Evaluates the given condition, and if it passes, discards the current
+      fragment and terminates the thread. The destination should be set to R60.
+      Only valid in a frgment shader.
+    </desc>
+    <cmp/>
+    <dest>Updated coverage mask (set to R60)</dest>
+    <src absneg="true">Left value to compare</src>
+    <src absneg="true">Right value to compare</src>
+  </ins>
+  
+  <!-- TODO: postfrag -->
+
+  <group name="CSEL" title="Conditional select" dests="1">
+    <ins name="CSEL.u32" opcode="0x50"/>
+    <ins name="CSEL.v2u16" opcode="0x51"/>
+    <ins name="CSEL.f32" opcode="0x54"/>
+    <ins name="CSEL.v2f16" opcode="0x55"/>
+    <ins name="CSEL.i32" opcode="0x58"/>
+    <ins name="CSEL.v2i16" opcode="0x59"/>
+    <desc>
+      Evaluates the given condition and outputs either the true source or the
+      false source.
+    </desc>
+    <cmp/>
+    <src>Left value to compare</src>
+    <src>Right value to compare</src>
+    <src>Return value if true</src>
+    <src>Return value if false</src>
+  </group>
+
+  <!-- TODO: loads, stores, atest, blend -->
+  <ins name="ZS_EMIT" title="Depth/stencil write" opcode="0x7E">
+    <desc>
+      Programatically writes out depth, stencil, or both, depending on which
+      modifiers are set. Used to implement gl_FragDepth and gl_FragStencil.
+    </desc>
+    <mod name="stencil" start="24" size="1"/>
+    <mod name="z" start="25" size="1"/>
+    <dest>Updated coverage mask</dest>
+    <src>Depth value</src>
+    <src>Stencil value</src>
+    <src>Input coverage mask</src>
+  </ins>
+
+  <group name="CONVERT" title="Data conversions" dests="1" opcode="0x90">
+    <desc>
+      Performs the given data conversion. Note that floating-point rounding is
+      handled via the same hardware and therefore shares an encoding. Round mode
+      is specified where it makes sense.
+    </desc>
+
+    <ins name="S8_TO_S32" opcode2="0x0"/>
+    <ins name="S8_TO_F32" opcode2="0x1"/>
+    <ins name="S8_TO_S16" opcode2="0x2"/>
+    <ins name="S8_TO_F16" opcode2="0x3"/>
+
+    <ins name="S16_TO_S32" opcode2="0x4"/>
+    <ins name="S16_TO_F32" opcode2="0x5"/>
+    <ins name="S16_TO_F16" opcode2="0x7"/>
+
+    <ins name="S32_TO_F32" opcode2="0x9"/>
+    <ins name="F16_TO_F32" opcode2="0xB"/>
+
+    <ins name="F32_TO_S32" opcode2="0xC"/>
+    <ins name="FROUND.f32" opcode2="0xD"/>
+    <ins name="F16_TO_S16" opcode2="0xE"/>
+    <ins name="FROUND.v2f16" opcode2="0xF"/>
+
+    <ins name="U8_TO_U32" opcode2="0x10"/>
+    <ins name="U8_TO_F32" opcode2="0x11"/>
+    <ins name="U8_TO_U16" opcode2="0x12"/>
+    <ins name="U8_TO_F16" opcode2="0x13"/>
+
+    <ins name="U16_TO_U32" opcode2="0x14"/>
+    <ins name="U16_TO_F32" opcode2="0x15"/>
+    <ins name="U16_TO_F16" opcode2="0x17"/>
+
+    <ins name="U32_TO_F32" opcode2="0x19"/>
+
+    <ins name="F32_TO_U32" opcode2="0x1C"/>
+    <ins name="F16_TO_U16" opcode2="0x1E"/>
+
+    <roundmode/>
+    <src>Value to convert</src>
+  </group>
+
+  <ins name="MOV.i32" title="Register move" dests="1" opcode="0x91" opcode2="0x0">
+    <desc>Canonical register-to-register move.</desc>
+    <src/>
+  </ins>
+
+  <ins name="CLZ.i32" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x4">
+    <desc>
+      Used as a primitive for various bitwise operations.
+      Only available as 32-bit. Other bitsizes require explicit conversions.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="ABS.i32" title="Absolute value" dests="1" opcode="0x91" opcode2="0x8">
+    <desc>
+      Only available as 32-bit. Other bitsizes require explicit conversions.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="POPCOUNT.i32" title="Population count" dests="1" opcode="0x91" opcode2="0xC">
+    <desc>
+      Only available as 32-bit. Other bitsizes require explicit conversions.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="BITREV.i32" title="Bitwise reverse" dests="1" opcode="0x91" opcode2="0xC">
+    <desc>
+      Only available as 32-bit. Other bitsizes may be derived with swizzles.
+    </desc>
+    <src/>
+  </ins>
+
+  <group name="FREXP" title="Fraction/exponent extract" dests="1" opcode="0x99">
+    <ins name="FREXPM.f32" opcode2="0"/>
+    <ins name="FREXPM.v2f16" opcode2="1"/>
+    <ins name="FREXPE.f32" opcode2="2"/>
+    <ins name="FREXPE.v2f16" opcode2="3"/>
+    <desc>
+      Breaks up the floating-point input into its fractional (mantissa) and
+      exponent parts. By default, this is compatible with the frexp() function
+      in APIs. With the log modifier, the floating point format is adjusted to
+      be compatible with Valhall's argument reduction for logarithm computation.
+    </desc>
+    <src/>
+  </group>
+
+  <group name="SFU" title="Special function unit" dests="1" opcode="0x9C">
+    <ins name="FRCP.f32" opcode2="0"/>
+    <ins name="FRCP.f16" opcode2="1"/>
+    <ins name="FRSQ.f32" opcode2="2"/>
+    <ins name="FRSQ.f16" opcode2="3"/>
+    <ins name="FSIN_TABLE.u6" opcode2="4"/>
+    <ins name="FCOS_TABLE.u6" opcode2="5"/>
+    <ins name="FLOGD.f32" opcode2="8"/>
+    <desc>
+      Performs a given special function. The floating-point reciprocal (FRCP)
+      and reciprocal square root (FRSQ) instructions may be freely used as-is.
+      The trigonometric tables (FSIN_TABLE.u6 and FCOS_TABLE.u6) are crude,
+      requiring both an argument reduction and postprocessing. Likewise the
+      logarithm instruction (FLOGD.f32) requires an argument reduction. See the
+      transcendentals section for more information.
+    </desc>
+    <src/>
+  </group>
+
+</valhall>
