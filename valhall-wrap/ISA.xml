@@ -29,7 +29,7 @@
     <src absneg="true">Left value to compare</src>
     <src absneg="true">Right value to compare</src>
   </ins>
-  
+
   <!-- TODO: postfrag -->
 
   <group name="CSEL" title="Conditional select" dests="1">
@@ -173,15 +173,7 @@
     <src/>
   </group>
 
-  <group name="FMA" title="Fused floating-point multiply add" dests="1">
-    <ins name="FMA.f32" opcode="0xB2"/>
-    <ins name="FMA.v2f16" opcode="0xB3"/>
-    <desc>(A * B) + C</desc>
-    <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
-    <src absneg="true">C</src>
-  </group>
+  <!-- TODO: intop -->
 
   <group name="FADD" title="Floating-point add" dests="1" opcode2="0">
     <ins name="FADD.f32" opcode="0xA4"/>
@@ -242,6 +234,143 @@
     <clamp/>
     <src absneg="true">A</src>
     <src absneg="true">B</src>
+  </ins>
+
+  <group name="IADD" title="Integer addition" dests="1" srcs="2" opcode2="0">
+    <ins name="IADD.u32" opcode="0xA0"/>
+    <ins name="IADD.v2u16" opcode="0xA1"/>
+    <ins name="IADD.v4u8" opcode="0xA2"/>
+    <ins name="IADD.s32" opcode="0x1A0"/>
+    <ins name="IADD.v2s16" opcode="0x1A1"/>
+    <ins name="IADD.v4s8" opcode="0x1A2"/>
+    <desc>A + B with optional saturation</desc>
+    <saturate/>
+  </group>
+
+  <group name="ISUB" title="Integer subtraction" dests="1" srcs="2" opcode2="1">
+    <ins name="ISUB.u32" opcode="0xA0"/>
+    <ins name="ISUB.v2u16" opcode="0xA1"/>
+    <ins name="ISUB.v4u8" opcode="0xA2"/>
+    <ins name="ISUB.s32" opcode="0x1A0"/>
+    <ins name="ISUB.v2s16" opcode="0x1A1"/>
+    <ins name="ISUB.v4s8" opcode="0x1A2"/>
+    <desc>A - B with optional saturation</desc>
+  </group>
+
+  <!-- TODO: FMKVEC -->
+
+  <group name="IMUL" title="Integer multiplication" dests="1" srcs="2" opcode2="0x0A">
+    <ins name="IMUL.u32" opcode="0xA0"/>
+    <ins name="IMUL.v2u16" opcode="0xA1"/>
+    <ins name="IMUL.v4u8" opcode="0xA2"/>
+    <ins name="IMUL.s32" opcode="0x1A0"/>
+    <ins name="IMUL.v2s16" opcode="0x1A1"/>
+    <ins name="IMUL.v4s8" opcode="0x1A2"/>
+    <desc>A * B with optional saturation</desc>
+  </group>
+
+  <!-- TODO: HADD, unknowns, 64-bit -->
+
+  <group name="FMA" title="Fused floating-point multiply add" dests="1">
+    <ins name="FMA.f32" opcode="0xB2"/>
+    <ins name="FMA.v2f16" opcode="0xB3"/>
+    <desc>(A * B) + C</desc>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+    <src absneg="true">C</src>
+  </group>
+
+  <group name="SHIFT_AND" title="Shift and bitwise AND" dests="1" opcode2="0">
+    <ins name="LSHIFT_AND.i32" opcode="0xB4" left="true"/>
+    <ins name="LSHIFT_AND.v2i16" opcode="0xB5" left="true"/>
+    <ins name="LSHIFT_AND.v4i8" opcode="0xB6" left="true"/>
+    <ins name="RSHIFT_AND.i32" opcode="0xB4" left="false"/>
+    <ins name="RSHIFT_AND.v2i16" opcode="0xB5" left="false"/>
+    <ins name="RSHIFT_AND.v4i8" opcode="0xB6" left="false"/>
+    <mod name="left" start="128" size="1" implied="true"/>
+    <desc>
+      Shifts its first source by a specified amount and bitwise ANDs it with the
+      second source, optionally inverting the second source or the result.
+    </desc>
+    <not_result/>
+    <src>A</src>
+    <src>shift</src>
+    <src not="true">B</src>
+  </group>
+
+  <group name="SHIFT_OR" title="Shift and bitwise OR" dests="1" opcode2="1">
+    <ins name="LSHIFT_OR.i32" opcode="0xB4" left="true"/>
+    <ins name="LSHIFT_OR.v2i16" opcode="0xB5" left="true"/>
+    <ins name="LSHIFT_OR.v4i8" opcode="0xB6" left="true"/>
+    <ins name="RSHIFT_OR.i32" opcode="0xB4" left="false"/>
+    <ins name="RSHIFT_OR.v2i16" opcode="0xB5" left="false"/>
+    <ins name="RSHIFT_OR.v4i8" opcode="0xB6" left="false"/>
+    <mod name="left" start="128" size="1" implied="true"/>
+    <desc>
+      Shifts its first source by a specified amount and bitwise ORs it with the
+      second source, optionally inverting the second source or the result.
+    </desc>
+    <not_result/>
+    <src>A</src>
+    <src>shift</src>
+    <src not="true">B</src>
+  </group>
+
+  <group name="SHIFT_XOR" title="Shift and bitwise XOR" dests="1" opcode2="2">
+    <ins name="LSHIFT_XOR.i32" opcode="0xB4" left="true"/>
+    <ins name="LSHIFT_XOR.v2i16" opcode="0xB5" left="true"/>
+    <ins name="LSHIFT_XOR.v4i8" opcode="0xB6" left="true"/>
+    <ins name="RSHIFT_XOR.i32" opcode="0xB4" left="false"/>
+    <ins name="RSHIFT_XOR.v2i16" opcode="0xB5" left="false"/>
+    <ins name="RSHIFT_XOR.v4i8" opcode="0xB6" left="false"/>
+    <mod name="left" start="128" size="1" implied="true"/>
+    <desc>
+      Shifts its first source by a specified amount and bitwise XORs it with the
+      second source, optionally inverting the second source or the result.
+    </desc>
+    <not_result/>
+    <src>A</src>
+    <src>shift</src>
+    <src not="true">B</src>
+  </group>
+
+  <ins name="MUX.i32" title="Mux" dests="1" opcode="0xB8">
+    <desc>
+      Mux between A and B based on the provided mask. Equivalent to
+      `bitselect()` in OpenCL. `(A & mask) | (A & ~mask)`
+    </desc>
+    <src>A</src>
+    <src>B</src>
+    <src>Mask</src>
+  </ins>
+
+  <ins name="CUBE_SSEL" title="Cube S-coordinate select" dests="1" opcode="0xBC" opcode2="0">
+    <desc>During a cube map transform, select the S coordinate given a selected face.</desc>
+    <src absneg="true">Z coordinate as 32-bit floating point</src>
+    <src absneg="true">X coordinate as 32-bit floating point</src>
+    <src>Cube face index</src>
+  </ins>
+
+  <ins name="CUBE_TSEL" title="Cube T-coordinate select" dests="1" opcode="0xBC" opcode2="1">
+    <desc>During a cube map transform, select the T coordinate given a selected face.</desc>
+    <src absneg="true">Y coordinate as 32-bit floating point</src>
+    <src absneg="true">Z coordinate as 32-bit floating point</src>
+    <src>Cube face index</src>
+  </ins>
+
+  <ins name="CUBEFACE1" title="Cube map transform step 1" dests="1" opcode="0xC0">
+    <desc>Select the maximum absolute value of its arguments.</desc>
+    <src abneg="true">X coordinate as 32-bit floating point</src>
+    <src abneg="true">Y coordinate as 32-bit floating point</src>
+    <src abneg="true">Z coordinate as 32-bit floating point</src>
+  </ins>
+
+  <ins name="CUBEFACE2" title="Cube map transform step 2" dests="1" opcode="0xC1">
+    <desc>Select the cube face index corresponding to the arguments.</desc>
+    <src abneg="true">X coordinate as 32-bit floating point</src>
+    <src abneg="true">Y coordinate as 32-bit floating point</src>
+    <src abneg="true">Z coordinate as 32-bit floating point</src>
   </ins>
 
   <ins name="FADD_IMM.f32" title="Floating-point addition with immediate" dests="1" opcode="0x114">
