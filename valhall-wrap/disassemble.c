@@ -885,12 +885,16 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
 			else if (bytes[2] == 0x0B)
 				disassemble_float_alu(fp, bytes, true, false, false, 1, "F16_TO_F32");
+			else if (bytes[2] == 0x0C)
+				disassemble_float_alu(fp, bytes, false, false, false, 1, "F32_TO_S32");
 			else if ((bytes[2] & ~0x2) == 0x0D)
 				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "FROUND");
-			else if ((bytes[2] & ~0x2) == 0x0C)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_I");
-			else if ((bytes[2] & ~0x2) == 0x1C)
-				disassemble_float_alu(fp, bytes, (bytes[2] & 0x2), false, false, 1, "F_TO_U");
+			else if (bytes[2] == 0x0E)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "F16_TO_S16");
+			else if (bytes[2] == 0x1C)
+				disassemble_float_alu(fp, bytes, false, false, false, 1, "F32_TO_U32");
+			else if (bytes[2] == 0x1E)
+				disassemble_float_alu(fp, bytes, true, false, false, 1, "F16_TO_U16");
 			else
 				disassemble_unk(fp, bytes);
 			break;
@@ -900,6 +904,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 					bytes[2] == 0 ? "FADD" :
 					bytes[2] == 2 ? "FMIN" :
 					bytes[2] == 3 ? "FMAX" :
+					bytes[2] == 6 ? "FRSCALE" : // used in arg reduction for fexp2
+					bytes[2] == 8 ? "FEXP" : // fp32 only, takes f32_to_s32(scale), orig, base 2
 					"FUNKNOWN");
 			break;
 		case VA_OP_FADD_IMM_32:
