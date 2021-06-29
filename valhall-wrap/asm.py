@@ -27,6 +27,8 @@ def encode_source(op, discard=False):
 
         # Encode register, number, discard
         return number | (0x40 if discard else 0)
+    elif op[0] == 'i':
+        return int(op[3:]) | 0xC0
     else:
         assert(0) #TODO: more operands
 
@@ -134,10 +136,6 @@ def parse_asm(line):
             die(f"TODO: mod {mod}")
 
     return encoded
-
-print(hex(parse_asm("IMUL.u32 r3, `r2, r1")))
-print(hex(parse_asm("FADD.f32 r3, `r2, r1")))
-print(hex(parse_asm("FADD.f32 r3, `r2.abs, r1.neg")))
 
 # ---
 import struct

@@ -1,4 +1,39 @@
 <valhall>
+  <lut name="Immediates">
+    <constant desc="Zero">0x00000000</constant>
+    <constant desc="All ones; integer $-1$">0xFFFFFFFF</constant>
+    <constant desc="Maximum integer; floating-point NaN">0x7FFFFFFF</constant>
+    <constant desc="Integers $(-2, -3, -4, -5)$">0xFAFCFDFE</constant>
+    <constant desc="16-bit integer $2^8$">0x01000000</constant>
+    <constant desc="Multiples of 16 $(0, 32, 0, 128)$">0x80002000</constant>
+    <constant desc="Multiples of 16 $(48, 80, 96, 112)$">0x70605030</constant>
+    <constant desc="Multiples of 16 $(144, 160, 176, 192)$">0xC0B0A090</constant>
+    <constant desc="Integers $(0, 1, 2, 3)$">0x03020100</constant>
+    <constant desc="Integers $(4, 5, 6, 7)$">0x07060504</constant>
+    <constant desc="Integers $(8, 9, 10, 11)$">0x0B0A0908</constant>
+    <constant desc="Integers $(12, 13, 14, 15)$">0x0F0E0D0C</constant>
+    <constant desc="Integers $(16, 17, 18, 19)$">0x13121110</constant>
+    <constant desc="Integers $(20, 21, 22, 23)$">0x17161514</constant>
+    <constant desc="Integers $(24, 25, 26, 27)$">0x1B1A1918</constant>
+    <constant desc="Integers $(28, 29, 30, 31)$">0x1F1E1D1C</constant>
+    <constant desc="Float $1.0$">0x3F800000</constant>
+    <constant desc="Float $0.1$">0x3DCCCCCD</constant>
+    <constant desc="Float $1 / \pi$">0x3EA2F983</constant>
+    <constant desc="Float $\log(2)$">0x3F317218</constant>
+    <constant desc="Float $\pi$">0x40490FDB</constant>
+    <constant desc="Float $0.0$">0x00000000</constant>
+    <constant desc="Float $65535.0 = 2^16 - 1$">0x477FFF00</constant>
+    <constant desc="Half-float $(255.0, 256.0) = (2^8 - 1, 2^8)$">0x5C005BF8</constant>
+    <constant desc="Half-float $0.1 = 1 / 10$">0x2E660000</constant>
+    <constant desc="Half-float $0.25 = 2^{-2}$">0x34000000</constant>
+    <constant desc="Half-float $0.5 = 2^{-1}$">0x38000000</constant>
+    <constant desc="Half-float $1.0 = 2^0$">0x3C000000</constant>
+    <constant desc="Half-float $2.0 = 2^1$">0x40000000</constant>
+    <constant desc="Half-float $4.0 = 2^2$">0x44000000</constant>
+    <constant desc="Half-float $8.0 = 2^3$">0x48000000</constant>
+    <constant desc="Half-float $\pi$">0x42480000</constant>
+  </lut>
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
