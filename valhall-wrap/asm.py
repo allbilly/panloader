@@ -138,3 +138,15 @@ def parse_asm(line):
 print(hex(parse_asm("IMUL.u32 r3, `r2, r1")))
 print(hex(parse_asm("FADD.f32 r3, `r2, r1")))
 print(hex(parse_asm("FADD.f32 r3, `r2.abs, r1.neg")))
+
+# ---
+import struct
+US    = parse_asm("IADD.u32 r2, r60, r60")
+SHADD = 0x01ABC00020273C80
+STORE = 0x7861420218000040
+INSTRS = [US, SHADD, STORE]
+
+packed = b''.join([struct.pack('<Q', x) for x in INSTRS])
+with open("dump.bin", "wb") as f:
+    f.write(packed)
+
