@@ -83,7 +83,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
      break;
 
     
-   case 0x54:
+   case 0x154:
     fputs("CSEL.f32", fp);
     va_print_metadata(fp, instr >> 56);
     va_print_cmp(instr, fp);

@@ -32,11 +32,23 @@
 
   <ins name="TODO.postfrag" title="TODO" opcode="0x2F"/>
 
-  <group name="CSEL" title="Conditional select" dests="1">
+  <group name="CSEL" title="Floating-point conditional select" dests="1">
+    <ins name="CSEL.f32" opcode="0x154"/>
+    <ins name="CSEL.v2f16" opcode="0x55"/>
+    <desc>
+      Evaluates the given condition and outputs either the true source or the
+      false source.
+    </desc>
+    <cmp/>
+    <src float="true">Left value to compare</src>
+    <src float="true">Right value to compare</src>
+    <src float="true">Return value if true</src>
+    <src float="true">Return value if false</src>
+  </group>
+
+  <group name="CSEL" title="Integer conditional select" dests="1">
     <ins name="CSEL.u32" opcode="0x50"/>
     <ins name="CSEL.v2u16" opcode="0x51"/>
-    <ins name="CSEL.f32" opcode="0x54"/>
-    <ins name="CSEL.v2f16" opcode="0x55"/>
     <ins name="CSEL.i32" opcode="0x58"/>
     <ins name="CSEL.v2i16" opcode="0x59"/>
     <desc>
@@ -49,6 +61,8 @@
     <src>Return value if true</src>
     <src>Return value if false</src>
   </group>
+
+
 
   <group name="LD_VAR_IMM_F32" title="Load immediate varying" dests="1">
     <desc>Interpolates a given varying</desc>
@@ -221,7 +235,7 @@
       in APIs. With the log modifier, the floating point format is adjusted to
       be compatible with Valhall's argument reduction for logarithm computation.
     </desc>
-    <src/>
+    <src float="true"/>
   </group>
 
   <group name="SFU" title="Special function unit" dests="1" opcode="0x9C">
@@ -240,7 +254,7 @@
       logarithm instruction (FLOGD.f32) requires an argument reduction. See the
       transcendentals section for more information.
     </desc>
-    <src/>
+    <src float="true"/>
   </group>
 
   <group name="FADD" title="Floating-point add" dests="1" opcode2="0">
@@ -590,7 +604,7 @@
       constant is available inline, `FADD.v2f16` is preferred. Adding only a
       single 16-bit constant requires replication of the constant.
     </desc>
-    <src>A</src>
+    <src float="true">A</src>
     <imm name="constant" start="8" size="32"/>
   </ins>
 
