@@ -249,6 +249,13 @@ static const char *va_clamps[] = {
 };
 
 static inline void
+va_print_roundmode(uint64_t instr, FILE *fp)
+{
+	enum va_round_mode mode = (instr >> 30) & 0x3;
+	fputs(valhall_round_modes[mode], fp);
+}
+
+static inline void
 va_print_clamp(uint64_t instr, FILE *fp)
 {
 	unsigned clamp = (instr >> 32) & 3;
@@ -262,6 +269,18 @@ va_print_absneg(uint64_t instr, FILE *fp, unsigned src)
 	bool abs = instr & BIT(32 + 3 +  ((2 - src) * 2));
 	if (abs) fputs(".abs", fp);
 	if (neg) fputs(".neg", fp);
+}
+
+static inline void
+va_print_saturate(uint64_t instr, FILE *fp)
+{
+	if (instr & BIT(30)) fputs(".sat", fp);
+}
+
+static inline void
+va_print_rhadd(uint64_t instr, FILE *fp)
+{
+	if (instr & BIT(30)) fputs(".rhadd", fp);
 }
 
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to

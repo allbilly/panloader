@@ -335,7 +335,7 @@
     <ins name="IMUL.s32" opcode="0x1A0"/>
     <ins name="IMUL.v2s16" opcode="0x1A1"/>
     <ins name="IMUL.v4s8" opcode="0x1A2"/>
-    <desc>A * B with optional saturation.</desc>
+    <desc>A * B</desc>
   </group>
 
   <group name="HADD" title="Integer half-add" dests="1" srcs="2" opcode2="0x0B">

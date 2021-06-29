@@ -5,6 +5,7 @@ void
 va_disasm_instr(FILE *fp, uint64_t instr)
 {
    unsigned primary_opc = (instr >> 48) & MASK(9);
+   unsigned secondary_opc = 0;
 
    switch (primary_opc) {
     
@@ -12,7 +13,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs("NOP", fp);
     va_print_metadata(fp, instr >> 56);
     fputs(" ", fp);
-     /* TODO decode */
      break;
 
     
@@ -24,7 +24,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", offset:0x%X",
             (uint32_t) ((instr >> 8) & MASK(27)));
-     /* TODO decode */
      break;
 
     
@@ -40,7 +39,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
     va_print_absneg(instr, fp, 1);
-     /* TODO decode */
      break;
 
     
@@ -48,7 +46,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs("TODO.postfrag", fp);
     va_print_metadata(fp, instr >> 56);
     fputs(" ", fp);
-     /* TODO decode */
      break;
 
     
@@ -66,7 +63,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -84,7 +80,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -102,7 +97,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -120,7 +114,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -138,7 +131,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -156,7 +148,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 16);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
     
@@ -172,7 +163,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -188,7 +178,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -204,7 +193,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -222,7 +210,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 8);
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
-     /* TODO decode */
      break;
 
     
@@ -232,7 +219,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
-     /* TODO decode */
      break;
 
     
@@ -243,7 +229,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     fputs(", ", fp);
     va_print_src(fp, instr >> 0);
-     /* TODO decode */
      break;
 
     
@@ -254,7 +239,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     fputs(", ", fp);
     va_print_src(fp, instr >> 0);
-     /* TODO decode */
      break;
 
     
@@ -263,7 +247,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_metadata(fp, instr >> 56);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
-     /* TODO decode */
      break;
 
     
@@ -276,7 +259,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -293,45 +275,790 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 8);
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
-     /* TODO decode */
      break;
 
     
    case 0x90:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 8) & MASK(8);
+    if (secondary_opc == 0x0) { 
+    fputs("S8_TO_S32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x1) { 
+    fputs("S8_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x2) { 
+    fputs("S8_TO_S16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x3) { 
+    fputs("S8_TO_F16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x4) { 
+    fputs("S16_TO_S32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x5) { 
+    fputs("S16_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x7) { 
+    fputs("S16_TO_F16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x9) { 
+    fputs("S32_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xB) { 
+    fputs("F16_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xC) { 
+    fputs("F32_TO_S32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xD) { 
+    fputs("FROUND.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xE) { 
+    fputs("F16_TO_S16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xF) { 
+    fputs("FROUND.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x10) { 
+    fputs("U8_TO_U32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x11) { 
+    fputs("U8_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x12) { 
+    fputs("U8_TO_U16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x13) { 
+    fputs("U8_TO_F16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x14) { 
+    fputs("U16_TO_U32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x15) { 
+    fputs("U16_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x17) { 
+    fputs("U16_TO_F16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x19) { 
+    fputs("U32_TO_F32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x1C) { 
+    fputs("F32_TO_U32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x1E) { 
+    fputs("F16_TO_U16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_roundmode(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+     break;
+
     
    case 0x91:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 8) & MASK(8);
+    if (secondary_opc == 0x0) { 
+    fputs("MOV.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x4) { 
+    fputs("CLZ.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0x8) { 
+    fputs("ABS.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xC) { 
+    fputs("POPCOUNT.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 0xD) { 
+    fputs("BITREV.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+     break;
+
     
    case 0x99:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 8) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("FREXPM.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 1) { 
+    fputs("FREXPM.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 2) { 
+    fputs("FREXPE.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 3) { 
+    fputs("FREXPE.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+     break;
+
     
    case 0x9c:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 8) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("FRCP.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 1) { 
+    fputs("FRCP.f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 2) { 
+    fputs("FRSQ.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 3) { 
+    fputs("FRSQ.f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 4) { 
+    fputs("FSIN_TABLE.u6", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 5) { 
+    fputs("FCOS_TABLE.u6", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+    if (secondary_opc == 8) { 
+    fputs("FLOGD.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    }
+     break;
+
     
    case 0xa4:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("FADD.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 2) { 
+    fputs("FMIN.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 3) { 
+    fputs("FMAX.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 6) { 
+    fputs("FRSCALE.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 8) { 
+    fputs("FEXP.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 9) { 
+    fputs("FADD_LSCALE.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+     break;
+
     
    case 0xa5:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("FADD.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 2) { 
+    fputs("FMIN.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 3) { 
+    fputs("FMAX.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+    if (secondary_opc == 6) { 
+    fputs("FRSCALE.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_clamp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    }
+     break;
+
     
    case 0xa0:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.u32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.u32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.u32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.u32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0xa1:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.v2u16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.v2u16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.v2u16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.v2u16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0xa2:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.v4u8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.v4u8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.v4u8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.v4u8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0x1a0:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.s32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.s32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.s32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.s32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0x1a1:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.v2s16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.v2s16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.v2s16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.v2s16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0x1a2:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 16) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("IADD.v4s8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 1) { 
+    fputs("ISUB.v4s8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_saturate(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0A) { 
+    fputs("IMUL.v4s8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+    if (secondary_opc == 0x0B) { 
+    fputs("HADD.v4s8", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_rhadd(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    }
+     break;
+
     
    case 0xb2:
     fputs("FMA.f32", fp);
@@ -348,7 +1075,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     va_print_absneg(instr, fp, 2);
-     /* TODO decode */
      break;
 
     
@@ -367,18 +1093,257 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     va_print_absneg(instr, fp, 2);
-     /* TODO decode */
      break;
 
     
    case 0xb4:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 24) & MASK(9);
+    if (secondary_opc == 0x100) { 
+    fputs("LSHIFT_AND.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x000) { 
+    fputs("RSHIFT_AND.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x101) { 
+    fputs("LSHIFT_OR.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x001) { 
+    fputs("RSHIFT_OR.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x102) { 
+    fputs("LSHIFT_XOR.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x002) { 
+    fputs("RSHIFT_XOR.i32", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+     break;
+
     
    case 0xb5:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 24) & MASK(9);
+    if (secondary_opc == 0x100) { 
+    fputs("LSHIFT_AND.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x000) { 
+    fputs("RSHIFT_AND.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x101) { 
+    fputs("LSHIFT_OR.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x001) { 
+    fputs("RSHIFT_OR.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x102) { 
+    fputs("LSHIFT_XOR.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x002) { 
+    fputs("RSHIFT_XOR.v2i16", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+     break;
+
     
    case 0xb6:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 24) & MASK(9);
+    if (secondary_opc == 0x100) { 
+    fputs("LSHIFT_AND.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x000) { 
+    fputs("RSHIFT_AND.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x101) { 
+    fputs("LSHIFT_OR.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x001) { 
+    fputs("RSHIFT_OR.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x102) { 
+    fputs("LSHIFT_XOR.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+    if (secondary_opc == 0x002) { 
+    fputs("RSHIFT_XOR.v4i8", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    if (instr & BIT(35)) fputs(".not", fp);
+    }
+     break;
+
     
    case 0xb8:
     fputs("MUX.i32", fp);
@@ -391,12 +1356,41 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 8);
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
-     /* TODO decode */
      break;
 
     
    case 0xbc:
-     /* TODO disambiguate */
+	secondary_opc = (instr >> 24) & MASK(8);
+    if (secondary_opc == 0) { 
+    fputs("CUBE_SSEL", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    }
+    if (secondary_opc == 1) { 
+    fputs("CUBE_TSEL", fp);
+    va_print_metadata(fp, instr >> 56);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 0);
+    va_print_absneg(instr, fp, 0);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 8);
+    va_print_absneg(instr, fp, 1);
+    fputs(", ", fp);
+    va_print_src(fp, instr >> 16);
+    }
+     break;
+
     
    case 0xc0:
     fputs("CUBEFACE1", fp);
@@ -412,7 +1406,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     va_print_absneg(instr, fp, 2);
-     /* TODO decode */
      break;
 
     
@@ -430,7 +1423,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     va_print_absneg(instr, fp, 2);
-     /* TODO decode */
      break;
 
     
@@ -445,7 +1437,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -460,7 +1451,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -475,7 +1465,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -492,7 +1481,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
     va_print_absneg(instr, fp, 1);
-     /* TODO decode */
      break;
 
     
@@ -509,7 +1497,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
     va_print_absneg(instr, fp, 1);
-     /* TODO decode */
      break;
 
     
@@ -524,7 +1511,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -539,7 +1525,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -554,7 +1539,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
     va_print_src(fp, instr >> 8);
-     /* TODO decode */
      break;
 
     
@@ -567,7 +1551,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
-     /* TODO decode */
      break;
 
     
@@ -580,7 +1563,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
-     /* TODO decode */
      break;
 
     
@@ -593,7 +1575,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
-     /* TODO decode */
      break;
 
     
@@ -606,7 +1587,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
-     /* TODO decode */
      break;
 
     
@@ -619,7 +1599,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_src(fp, instr >> 0);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
-     /* TODO decode */
      break;
 
     
@@ -629,7 +1608,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
-     /* TODO decode */
      break;
 
     
@@ -639,7 +1617,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
-     /* TODO decode */
      break;
 
     
@@ -649,7 +1626,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
-     /* TODO decode */
      break;
 
     
@@ -670,7 +1646,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_absneg(instr, fp, 2);
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
-     /* TODO decode */
      break;
 
    }
