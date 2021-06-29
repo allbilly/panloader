@@ -137,7 +137,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     <%
         ops = OPCODES[bucket]
         ambiguous = (len(ops) > 1)
-        secondary_shift = len(ops[0].srcs) * 8
+        secondary_shift = max(len(ops[0].srcs) * 8, 16)
         instr_size = hex(int(bucket, base = 0) & 3) # TODO: overrides?
         secondary_bits = 9 if "left" in [x.name for x in ops[0].modifiers] else 8
     %>

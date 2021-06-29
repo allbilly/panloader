@@ -184,6 +184,7 @@
     <ins name="F32_TO_U32" opcode2="0x1C"/>
     <ins name="F16_TO_U16" opcode2="0x1E"/>
 
+    <!-- TODO: swizzles? lanes? -->
     <roundmode/>
     <src>Value to convert</src>
   </group>
@@ -233,7 +234,7 @@
       in APIs. With the log modifier, the floating point format is adjusted to
       be compatible with Valhall's argument reduction for logarithm computation.
     </desc>
-    <src float="true"/>
+    <src float="true" swizzles="true"/>
   </group>
 
   <group name="SFU" title="Special function unit" dests="1" opcode="0x9C">
