@@ -1,8 +1,58 @@
-from valhall import import instructions, typesize
+from valhall import instructions, immediates, typesize
 from mako.template import Template
+from mako import exceptions
 
 template = """
 #include "disassemble.h"
+
+static const uint32_t va_immediates[32] = {
+% for imm in IMMEDIATES:
+    ${hex(imm)},
+% endfor
+};
+
+static inline void
+va_print_src(FILE *fp, uint8_t src)
+{
+	unsigned type = (src >> 6);
+	unsigned value = (src & 0x3F);
+
+	if (type == VA_SRC_IMM_TYPE) {
+        assert(value < 32 && "overflow in LUT");
+		fprintf(fp, "%X", va_immediate[value]);
+	} else if (type == VA_SRC_UNIFORM_TYPE) {
+		fprintf(fp, "u%u", value);
+	} else {
+		bool discard = (type & 1);
+		fprintf(fp, "%sr%u", discard ? "`" : "", value);
+	}
+}
+
+static inline void
+va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
+{
+	unsigned type = (src >> 6);
+	unsigned value = (src & 0x3F);
+
+	if (type == VA_SRC_IMM_TYPE) {
+		/* Handle modifiers more naturally */
+		if (neg)
+			fprintf(fp, "-");
+
+        assert(value < 32 && "overflow in LUT");
+        assert(!abs && "useless abs bit");
+        fprintf(fp, "%f", va_immediates[value]);
+		return;
+	}
+
+	va_print_src(fp, src);
+
+	if (neg)
+		fprintf(fp, ".neg");
+
+	if (abs)
+		fprintf(fp, ".abs");
+}
 
 void
 va_disasm_instr(FILE *fp, uint64_t instr)
@@ -17,7 +67,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
         ambiguous = (len(ops) > 1)
     %>
 % if len(ops) > 0:
-   case ${hex(int(bucket, base=0))}:
+   case ${hex(bucket)}:
 % if ambiguous:
 	secondary_opc = (instr >> ${ops[0].secondary_shift}) & MASK(${ops[0].secondary_bits});
 % endif
@@ -98,4 +148,7 @@ for op in OPCODE_BUCKETS:
         assert(ins.opcode2 not in SECONDARY)
         SECONDARY[ins.opcode2] = ins
 
-print(Template(template).render(OPCODES = OPCODE_BUCKETS, typesize = typesize))
+try:
+    print(Template(template).render(OPCODES = OPCODE_BUCKETS, IMMEDIATES = immediates, typesize = typesize))
+except:
+    print(exceptions.text_error_template().render())

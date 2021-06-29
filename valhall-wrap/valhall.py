@@ -6,6 +6,11 @@ root = tree.getroot()
 # All instructions in the ISA
 instructions = []
 
+# All immediates in the ISA
+ilut = root.findall('lut')[0]
+assert(ilut.attrib['name'] == "Immediates")
+immediates = [int(imm.text, base=0) for imm in ilut.findall('constant')]
+
 class Modifier:
     def __init__(self, name, start, size):
         self.name = name
@@ -128,8 +133,7 @@ def build_group(el):
 for child in root:
     if child.tag == 'group':
         build_group(child)
-    else:
-        assert(child.tag == 'ins')
+    elif child.tag == 'ins':
         build_instr(child)
 
 # Parses out the size part of an opocde name
@@ -145,5 +149,3 @@ def typesize(opcode):
             return int(opcode[-2:])
         except:
             return 32
-
-

@@ -15,38 +15,6 @@
 #define VA_SRC_UNIFORM_TYPE 0x2
 #define VA_SRC_IMM_TYPE 0x3
 
-/* Immediate values (TODO: the rest? Definitely missing something here) */
-enum va_fixed_imm {
-	VA_IMM_0_0  = 0x00,
-	VA_IMM_1_0  = 0x10,
-	VA_IMM_PI   = 0x14,
-	VA_IMM_0_25 = 0x19,
-	VA_IMM_0_5  = 0x1A,
-	VA_IMM_1_0H = 0x1B, /* 1.0 in the high */
-	VA_IMM_2_0  = 0x1C,
-	VA_IMM_4_0  = 0x1D,
-	VA_IMM_8_0  = 0x1E,
-	VA_IMM_PI_H = 0x1F, /* pi in the high */
-};
-
-static inline void
-print_va_fixed_imm(FILE *fp, enum va_fixed_imm imm)
-{
-	switch (imm) {
-	case VA_IMM_0_0: fprintf(fp, "0.0"); break;
-	case VA_IMM_1_0: fprintf(fp, "1.0f"); break;
-	case VA_IMM_1_0H: fprintf(fp, "1.0h"); break;
-	case VA_IMM_PI : fprintf(fp, "pi_f"); break;
-	case VA_IMM_PI_H: fprintf(fp, "pi_h"); break;
-	case VA_IMM_0_25: fprintf(fp, "0.25"); break;
-	case VA_IMM_0_5: fprintf(fp, "0.5"); break;
-	case VA_IMM_2_0: fprintf(fp, "2.0"); break;
-	case VA_IMM_4_0: fprintf(fp, "4.0"); break;
-	case VA_IMM_8_0: fprintf(fp, "8.0"); break;
-	default: fprintf(fp, "unk%X", imm); break;
-	}
-}
-
 enum va_round_mode {
 	VA_ROUND_RTE = 0,
 	VA_ROUND_RTP = 1,
@@ -264,52 +232,6 @@ va_print_metadata(FILE *fp, uint8_t meta)
 
 	if (m.unk3)
 		fprintf(fp, ".unk3");
-}
-
-static inline void
-va_print_src(FILE *fp, uint8_t src)
-{
-	unsigned type = (src >> 6);
-	unsigned value = (src & 0x3F);
-
-	if (type == VA_SRC_IMM_TYPE) {
-		fprintf(fp, "imm%u", value);
-	} else if (type == VA_SRC_UNIFORM_TYPE) {
-		fprintf(fp, "u%u", value);
-	} else {
-		bool discard = (type & 1);
-		fprintf(fp, "%sr%u", discard ? "`" : "", value);
-	}
-}
-
-static inline void
-va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
-{
-	unsigned type = (src >> 6);
-	unsigned value = (src & 0x3F);
-
-	if (type == VA_SRC_IMM_TYPE) {
-		/* Handle modifiers more naturally */
-		if (neg)
-			fprintf(fp, "-");
-
-		print_va_fixed_imm(fp, value);
-
-		/* Shouldn't be seen, unnecessary */
-		if (abs)
-			fprintf(fp, ".unk");
-
-		/* Bypass other modifier printing */
-		return;
-	}
-
-	va_print_src(fp, src);
-
-	if (neg)
-		fprintf(fp, ".neg");
-
-	if (abs)
-		fprintf(fp, ".abs");
 }
 
 static inline void
