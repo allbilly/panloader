@@ -599,6 +599,12 @@
   </ins>
 
   <ins name="TODO.tex" title="Texture load" dests="1" opcode="0x128">
+    <imm name="offset_index" start="1" size="6"/>
+    <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="lod_mode" start="13" size="3"/>
+    <mod name="sreg_count" start="33" size="3"/>
+    <mod name="skip" start="39" size="1"/>
     <slot/>
   </ins>
 

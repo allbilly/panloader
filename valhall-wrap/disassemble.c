@@ -1615,8 +1615,15 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs("TODO.tex", fp);
     va_print_metadata(fp, instr >> 56);
     va_print_slot(instr, fp);
+    va_print_explicit_offset(instr, fp);
+    va_print_shadow(instr, fp);
+    va_print_lod_mode(instr, fp);
+    va_print_sreg_count(instr, fp);
+    va_print_skip(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
+    fprintf(fp, ", offset_index:0x%X",
+            (uint32_t) ((instr >> 1) & MASK(6)));
      break;
 
     
