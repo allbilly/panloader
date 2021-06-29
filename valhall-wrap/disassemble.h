@@ -76,7 +76,7 @@ enum va_round_mode {
 	VA_ROUND_RTZ = 3,
 };
 
-static const char *valhall_round_modes[4] = { "rte", "rtp", "rtn", "rtz" };
+static const char *valhall_round_modes[4] = { ".rte", ".rtp", ".rtn", ".rtz" };
 
 /* Same as Bifrost */
 enum va_result_type {
@@ -85,7 +85,7 @@ enum va_result_type {
 	VA_RESULT_TYPE_M1 = 2,
 };
 
-static const char *valhall_result_types[4] = { "i1", "f1", "m1", "unk3" };
+static const char *valhall_result_types[4] = { ".i1", ".f1", ".m1", ".unk3" };
 
 /* Same as Bifrost */
 enum va_widen {
@@ -103,7 +103,7 @@ struct va_swizzle_16 {
 	enum va_round_mode round : 2;
 } __attribute__((packed));
 
-static const char *va_swizzles[4] = { "h00", "h10", "h01", "h11" };
+static const char *va_swizzles[4] = { ".h00", ".h10", ".h01", ".h11" };
 
 /* Byte 4 of Valhall ALU instructions */
 struct va_float_mods {
@@ -147,7 +147,7 @@ enum va_cond {
 	/* VA_COND_TOTAL = 0x7, */
 };
 
-static const char *va_conditions[8] = { "eq", "gt", "ge", "ne", "lt", "le", "gtlt", "total" };
+static const char *va_conditions[8] = { ".eq", ".gt", ".ge", ".ne", ".lt", ".le", ".gtlt", ".total" };
 
 /* Byte 5 specifies the ALU destination */
 struct va_alu_dest {
@@ -179,7 +179,7 @@ static const char *valhall_lod_modes[8] = {
 };
 
 
-static const char *valhall_tex_dimensions[4] = { "1d", "2d", "3d", "cube" };
+static const char *valhall_tex_dimensions[4] = { ".1d", ".2d", ".3d", ".cube" };
 
 /* TODO: What else? */
 enum va_register_format {
@@ -191,7 +191,7 @@ enum va_register_format {
 	 * 64-bit was already gone in v7. Maybe there's .auto here? */
 };
 
-static const char *valhall_register_formats[8] = { "unk0", "unk1", "f32", "f16", "u32", "unk5", "unk6", "unk7" };
+static const char *valhall_register_formats[8] = { ".unk0", ".unk1", ".f32", ".f16", ".u32", ".unk5", ".unk6", ".unk7" };
 
 static inline void
 va_print_regfmt(uint64_t instr, FILE *fp)
