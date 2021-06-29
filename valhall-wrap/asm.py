@@ -1,7 +1,8 @@
 import sys
 from valhall import instructions
 
-test = "IADD.u32.sat r3, `r2, r1"
+#test = "IADD.u32.sat r3, `r2, r1"
+test = "IMUL.u32 r3, `r2, r1"
 
 def die(str):
     print(str)
@@ -51,7 +52,7 @@ def encode_dest(op):
     return number | (wrmask << 6)
 
 def parse_asm(line):
-    encoded = [0] * 8
+    encoded = 0
 
     # Figure out mnemonic
     head = line.split(" ")[0]
@@ -83,20 +84,24 @@ def parse_asm(line):
 
     # Encode each operand
     for op, dest in zip(operands, ins.dests):
-        encoded[5] = encode_dest(op)
+        encoded |= encode_dest(op) << 40
 
     for i, (op, src) in enumerate(zip(operands[len(ins.dests):], ins.srcs)):
         parts = op.split('.')
-        encoded[i] = encode_source(parts[0])
+        encoded |= encode_source(parts[0]) << (i * 8)
         assert(len(parts) == 1) #TODO: modifiers
 
     # Encode the operation itself
-    encoded[6] |= ins.opcode & 0xFF
-    encoded[7] |= (ins.opcode >> 8)
-    assert(ins.opcode2 == 0) # TODO: secondary
+    encoded |= (ins.opcode << 48)
+
+    (secondary_shift, _) = ins.secondary_info()
+    encoded |= ins.opcode2 << secondary_shift
 
     # Encode modifiers
     for mod in mods:
+        if len(mod) == 0:
+            continue
+
         if mod == 'sat':
             imod = [x for x in ins.modifiers if x.name == 'saturate']
             if len(imod) == 0:
@@ -105,10 +110,10 @@ def parse_asm(line):
             assert(len(imod) == 1)
             imod = imod[0]
 
-            encoded[imod.start // 8] |= (1 << (imod.start % 8))
+            encoded |= (1 << imod.start)
         else:
             die(f"TODO: mod {mod}")
 
     return encoded
 
-print([hex(a) for a in parse_asm(test)])
+print(hex(parse_asm(test)))
