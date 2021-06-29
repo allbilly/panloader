@@ -372,7 +372,7 @@ va_print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 {
 	if (size == VA_OP_SIZE_32)  {
 		if (swz != VA_WIDEN_NONE)
-			fprintf(fp, "h%u", swz - VA_WIDEN_H0);
+			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
 	} else if (size == VA_OP_SIZE_16) {
 		fputs(va_swizzles[swz], fp);
 	} else {

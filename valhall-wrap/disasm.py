@@ -119,6 +119,20 @@ for child in root:
         assert(child.tag == 'ins')
         build_instr(child)
 
+# Parses out the size part of an opocde name
+def typesize(opcode):
+    if opcode[-3:] == '128':
+        return 128
+    if opcode[-2:] == '48':
+        return 48
+    elif opcode[-1] == '8':
+        return 8
+    else:
+        try:
+            return int(opcode[-2:])
+        except:
+            return 32
+
 #-----------------------------------------------------------------------------------
 
 from mako.template import Template
@@ -138,7 +152,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
         ops = OPCODES[bucket]
         ambiguous = (len(ops) > 1)
         secondary_shift = max(len(ops[0].srcs) * 8, 16)
-        instr_size = hex(int(bucket, base = 0) & 3) # TODO: overrides?
         secondary_bits = 9 if "left" in [x.name for x in ops[0].modifiers] else 8
     %>
 % if len(ops) > 0:
@@ -178,7 +191,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_src(fp, instr >> ${8 * i});
 % endif
 % if src.swizzle:
-            va_print_swizzle(fp, ${instr_size}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
+            va_print_swizzle(fp, VA_OP_SIZE_${typesize(op.name)}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
 % endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);
@@ -223,4 +236,4 @@ for op in OPCODE_BUCKETS:
         assert(ins.opcode2 not in SECONDARY)
         SECONDARY[ins.opcode2] = ins
 
-print(Template(template).render(OPCODES = OPCODE_BUCKETS))
+print(Template(template).render(OPCODES = OPCODE_BUCKETS, typesize = typesize))
