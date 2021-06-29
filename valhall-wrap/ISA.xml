@@ -34,7 +34,7 @@
 
   <group name="CSEL" title="Floating-point conditional select" dests="1">
     <ins name="CSEL.f32" opcode="0x154"/>
-    <ins name="CSEL.v2f16" opcode="0x55"/>
+    <ins name="CSEL.v2f16" opcode="0x155"/>
     <desc>
       Evaluates the given condition and outputs either the true source or the
       false source.
@@ -47,10 +47,10 @@
   </group>
 
   <group name="CSEL" title="Integer conditional select" dests="1">
-    <ins name="CSEL.u32" opcode="0x50"/>
-    <ins name="CSEL.v2u16" opcode="0x51"/>
-    <ins name="CSEL.i32" opcode="0x58"/>
-    <ins name="CSEL.v2i16" opcode="0x59"/>
+    <ins name="CSEL.u32" opcode="0x150"/>
+    <ins name="CSEL.v2u16" opcode="0x151"/>
+    <ins name="CSEL.i32" opcode="0x158"/>
+    <ins name="CSEL.v2i16" opcode="0x159"/>
     <desc>
       Evaluates the given condition and outputs either the true source or the
       false source.
@@ -61,8 +61,6 @@
     <src>Return value if true</src>
     <src>Return value if false</src>
   </group>
-
-
 
   <group name="LD_VAR_IMM_F32" title="Load immediate varying" dests="1">
     <desc>Interpolates a given varying</desc>
