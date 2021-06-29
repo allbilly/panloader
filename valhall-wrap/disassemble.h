@@ -273,18 +273,6 @@ va_print_absneg(uint64_t instr, FILE *fp, unsigned src)
 	if (neg) fputs(".neg", fp);
 }
 
-static inline void
-va_print_saturate(uint64_t instr, FILE *fp)
-{
-	if (instr & BIT(30)) fputs(".sat", fp);
-}
-
-static inline void
-va_print_rhadd(uint64_t instr, FILE *fp)
-{
-	if (instr & BIT(30)) fputs(".rhadd", fp);
-}
-
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
@@ -399,54 +387,6 @@ print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 	} else {
 		fprintf(fp, ".bunk%X", swz);
 	}
-}
-
-static inline void
-disassemble_tex(FILE *fp, const uint8_t *bytes)
-{
-	unsigned offset_index = (bytes[0] >> 1) & 0x3F;
-
-	bool explicit_offset = bytes[1] & 0x08;
-	bool shadow = (bytes[1] & 0x10);
-	enum va_lod_mode lod_mode = (bytes[1] & 0xE0) >> 5;
-
-	unsigned dest = bytes[2] & 0x3F;
-
-	/* 0-3 unk */
-	unsigned slot = bytes[3] >> 6;
-	enum va_dim dim = (bytes[3] & 0x30) >> 4;
-
-	/* TODO: can we ever pass 8+ registers? */
-	unsigned sreg_count = (bytes[4] >> 1) & 0x7;
-	bool skip = bytes[4] & 0x80;
-
-	unsigned base_reg = bytes[5] & 0x3F;
-	/* 0x80, 0x40 unk */
-
-	fprintf(fp, "TEX");
-	fprintf(fp, ".slot%u", slot);
-
-	if (skip)
-		fprintf(fp, ".skip");
-
-	if (explicit_offset)
-		fprintf(fp, ".offset");
-
-	if (shadow)
-		fprintf(fp, ".shadow");
-
-	fprintf(fp, ".%s", valhall_tex_dimensions[dim]);
-	fprintf(fp, "%s", valhall_lod_modes[lod_mode]);
-
-	fprintf(fp, " r%u, ", dest);
-
-	for (unsigned i = 0; i < sreg_count; ++i)
-		fprintf(fp, "%sr%u", (i > 0) ? ":" : "", base_reg + i);
-
-	/* TODO: What does this index into? Something in the data structures?
-	 * Why does it only work for negative offsets? */
-	if (offset_index)
-		fprintf(fp, " + offset%u", offset_index);
 }
 
 void va_disasm_instr(FILE *fp, uint64_t instr);
