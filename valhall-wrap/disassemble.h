@@ -215,23 +215,25 @@ va_print_cmp(uint64_t instr, FILE *fp)
 }
 
 static inline void
-va_print_z(uint64_t instr, FILE *fp)
-{
-	if (instr & BIT(25)) fputs(".z", fp);
-}
-
-static inline void
-va_print_stencil(uint64_t instr, FILE *fp)
-{
-	if (instr & BIT(24)) fputs(".stencil", fp);
-}
-
-static inline void
 va_print_vecsize(uint64_t instr, FILE *fp)
 {
 	unsigned vecsize = (instr >> 28) & 0x3;
 	if (vecsize)
 		fprintf(fp, ".v%u", vecsize + 1);
+}
+
+static inline void
+va_print_lod_mode(uint64_t instr, FILE *fp)
+{
+	unsigned mode = (instr >> 13) & 7;
+	fputs(valhall_lod_modes[mode], fp);
+}
+
+static inline void
+va_print_sreg_count(uint64_t instr, FILE *fp)
+{
+	unsigned count = (instr >> 33) & 7;
+    fprintf(fp, ".sr%u", count);
 }
 
 static inline void

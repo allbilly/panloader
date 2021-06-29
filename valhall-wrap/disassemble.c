@@ -154,8 +154,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0x5c:
     fputs("LD_VAR_IMM_F32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_vecsize(instr, fp);
     va_print_regfmt(instr, fp);
+    va_print_vecsize(instr, fp);
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
@@ -169,8 +169,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0x5d:
     fputs("LD_VAR_IMM_F16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_vecsize(instr, fp);
     va_print_regfmt(instr, fp);
+    va_print_vecsize(instr, fp);
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
@@ -184,8 +184,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0x66:
     fputs("LD_ATTR_IMM", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_vecsize(instr, fp);
     va_print_regfmt(instr, fp);
+    va_print_vecsize(instr, fp);
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
@@ -199,8 +199,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0x67:
     fputs("LD_ATTR", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_vecsize(instr, fp);
     va_print_regfmt(instr, fp);
+    va_print_vecsize(instr, fp);
     va_print_slot(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
@@ -265,8 +265,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0x7e:
     fputs("ZS_EMIT", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_z(instr, fp);
-    va_print_stencil(instr, fp);
+    if (instr & BIT(25)) fputs(".z", fp);
+    if (instr & BIT(24)) fputs(".stencil", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -777,7 +777,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.u32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -788,7 +788,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.u32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -809,7 +809,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.u32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -825,7 +825,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.v2u16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -836,7 +836,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.v2u16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -857,7 +857,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.v2u16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -873,7 +873,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.v4u8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -884,7 +884,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.v4u8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -905,7 +905,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.v4u8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -921,7 +921,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.s32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -932,7 +932,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.s32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -953,7 +953,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.s32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -969,7 +969,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.v2s16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -980,7 +980,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.v2s16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1001,7 +1001,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.v2s16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1017,7 +1017,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0) { 
     fputs("IADD.v4s8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1028,7 +1028,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 1) { 
     fputs("ISUB.v4s8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_saturate(instr, fp);
+    if (instr & BIT(30)) fputs(".saturate", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1049,7 +1049,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     if (secondary_opc == 0x0B) { 
     fputs("HADD.v4s8", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_rhadd(instr, fp);
+    if (instr & BIT(30)) fputs(".rhadd", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1429,8 +1429,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf0:
     fputs("ICMP.u32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1443,8 +1443,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf1:
     fputs("ICMP.v2u16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1457,8 +1457,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf2:
     fputs("ICMP.v2u16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1471,8 +1471,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf4:
     fputs("FCMP.f32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1487,8 +1487,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf5:
     fputs("FCMP.v2f16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1503,8 +1503,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf8:
     fputs("ICMP.s32", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1517,8 +1517,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xf9:
     fputs("ICMP.v2s16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1531,8 +1531,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    case 0xfa:
     fputs("ICMP.v2s16", fp);
     va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
     va_print_result_type(instr, fp);
+    va_print_cmp(instr, fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
@@ -1615,11 +1615,11 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs("TODO.tex", fp);
     va_print_metadata(fp, instr >> 56);
     va_print_slot(instr, fp);
-    va_print_explicit_offset(instr, fp);
-    va_print_shadow(instr, fp);
+    if (instr & BIT(11)) fputs(".explicit_offset", fp);
+    if (instr & BIT(12)) fputs(".shadow", fp);
     va_print_lod_mode(instr, fp);
     va_print_sreg_count(instr, fp);
-    va_print_skip(instr, fp);
+    if (instr & BIT(39)) fputs(".skip", fp);
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fprintf(fp, ", offset_index:0x%X",
