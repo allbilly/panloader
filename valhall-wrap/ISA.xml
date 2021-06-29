@@ -271,8 +271,8 @@
     <ins name="FMIN.v2f16" opcode="0xA5"/>
     <desc>min(A, B)</desc>
     <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
+    <src absneg="true" swizzle="true">A</src>
+    <src absneg="true" swizzle="true">B</src>
   </group>
 
   <group name="FMAX" title="Floating-point maximum" dests="1" opcode2="3">
@@ -280,8 +280,8 @@
     <ins name="FMAX.v2f16" opcode="0xA5"/>
     <desc>max(A, B)</desc>
     <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
+    <src absneg="true" swizzle="true">A</src>
+    <src absneg="true" swizzle="true">B</src>
   </group>
 
   <group name="FRSCALE" title="Floating-point rescaling" dests="1" opcode2="6">
@@ -294,8 +294,8 @@
       not be used outside fixed instruction sequences.
     </desc>
     <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
+    <src absneg="true" swizzle="true">A</src>
+    <src absneg="true" swizzle="true">B</src>
   </group>
 
   <ins name="FEXP.f32" title="Floating-point exponent" dests="1" opcode="0xA4" opcode2="8">
