@@ -15,13 +15,11 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     <%
         ops = OPCODES[bucket]
         ambiguous = (len(ops) > 1)
-        secondary_shift = max(len(ops[0].srcs) * 8, 16)
-        secondary_bits = 9 if "left" in [x.name for x in ops[0].modifiers] else 8
     %>
 % if len(ops) > 0:
    case ${hex(int(bucket, base=0))}:
 % if ambiguous:
-	secondary_opc = (instr >> ${secondary_shift}) & MASK(${secondary_bits});
+	secondary_opc = (instr >> ${ops[0].secondary_shift}) & MASK(${ops[0].secondary_bits});
 % endif
 % for op in ops:
 % if ambiguous:

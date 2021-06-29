@@ -93,9 +93,7 @@ def parse_asm(line):
 
     # Encode the operation itself
     encoded |= (ins.opcode << 48)
-
-    (secondary_shift, _) = ins.secondary_info()
-    encoded |= ins.opcode2 << secondary_shift
+    encoded |= (ins.opcode2 << ins.secondary_shift)
 
     # Encode modifiers
     for mod in mods:
