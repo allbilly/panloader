@@ -1612,7 +1612,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 
     
    case 0x128:
-    fputs("TODO.tex", fp);
+    fputs("TEX", fp);
     va_print_metadata(fp, instr >> 56);
     va_print_slot(instr, fp);
     if (instr & BIT(11)) fputs(".explicit_offset", fp);
@@ -1621,7 +1621,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     va_print_sreg_count(instr, fp);
     if (instr & BIT(39)) fputs(".skip", fp);
     fputs(" ", fp);
-    va_print_dest(fp, (instr >> 40), true);
     fprintf(fp, ", offset_index:0x%X",
             (uint32_t) ((instr >> 1) & MASK(6)));
      break;

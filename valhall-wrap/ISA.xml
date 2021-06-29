@@ -598,7 +598,8 @@
     <slot/>
   </ins>
 
-  <ins name="TODO.tex" title="Texture load" dests="1" opcode="0x128">
+  <ins name="TEX" title="Texture load" opcode="0x128">
+    <desc>Ordinary texturing instruction using a sampler.</desc>
     <imm name="offset_index" start="1" size="6"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
