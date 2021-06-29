@@ -12,22 +12,8 @@
 #define BIT(b) (1ull << (b))
 #define MASK(count) ((1ull << (count)) - 1)
 
-/* Bytes 0, 1, 2 of Valhall ALU instructions describe sources */
-struct va_src_reg {
-	/* 64 registers of 32-bits each */
-	unsigned reg : 6;
-	bool discard : 1; // Last read, discard from register cache. Reads after are undefined.
-	unsigned type : 1; // 0
-} __attribute__((packed));
-
-/* Fast Access Uniforms */
-struct va_src_uniform {
-	/* 64 registers of 32-bits each */
-	unsigned index : 6;
-
 #define VA_SRC_UNIFORM_TYPE 0x2
-	unsigned type : 2;
-} __attribute__((packed));
+#define VA_SRC_IMM_TYPE 0x3
 
 /* Immediate values (TODO: the rest? Definitely missing something here) */
 enum va_fixed_imm {
@@ -61,14 +47,6 @@ print_va_fixed_imm(FILE *fp, enum va_fixed_imm imm)
 	}
 }
 
-struct va_src_imm {
-	/* Value. TODO: Is this a pattern or just indexing into a table? */
-	unsigned value : 6;
-
-#define VA_SRC_IMM_TYPE 0x3
-	unsigned type : 2;
-} __attribute__((packed));
-
 enum va_round_mode {
 	VA_ROUND_RTE = 0,
 	VA_ROUND_RTP = 1,
@@ -93,15 +71,6 @@ enum va_widen {
 	VA_WIDEN_H0 = 1,
 	VA_WIDEN_H1 = 2,
 };
-
-/* Byte 3 of 16-bit ALU. For CMP, round becomes result_type. For 32-bit ALU,
-* interpret swizzles as va_widen */
-struct va_swizzle_16 {
-	unsigned swz2 : 2;
-	unsigned swz1 : 2;
-	unsigned swz0 : 2;
-	enum va_round_mode round : 2;
-} __attribute__((packed));
 
 static const char *va_swizzles[4] = { ".h00", ".h10", ".h01", ".h11" };
 
@@ -148,15 +117,6 @@ enum va_cond {
 };
 
 static const char *va_conditions[8] = { ".eq", ".gt", ".ge", ".ne", ".lt", ".le", ".gtlt", ".total" };
-
-/* Byte 5 specifies the ALU destination */
-struct va_alu_dest {
-	unsigned reg : 6;
-
-	/* Acts as a write mask for 16-bit vec2. Leave both true for 16-bit */
-	unsigned write_lo : 1;
-	unsigned write_hi : 1;
-} __attribute__((packed));
 
 /* Same interpretation as Bifrost, different ordering */
 enum va_dim {
