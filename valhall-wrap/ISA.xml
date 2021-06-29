@@ -234,7 +234,8 @@
       in APIs. With the log modifier, the floating point format is adjusted to
       be compatible with Valhall's argument reduction for logarithm computation.
     </desc>
-    <src float="true" swizzles="true"/>
+    <mod name="log" start="25" size="1"/>
+    <src float="true" swizzle="true"/>
   </group>
 
   <group name="SFU" title="Special function unit" dests="1" opcode="0x9C">

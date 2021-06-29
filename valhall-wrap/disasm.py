@@ -148,47 +148,48 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 % for op in ops:
 % if ambiguous:
-    if (secondary_opc == ${op.opcode2}) { 
+
+        if (secondary_opc == ${op.opcode2}) { 
 % endif
-    fputs("${op.name}", fp);
-    va_print_metadata(fp, instr >> 56);
+            fputs("${op.name}", fp);
+            va_print_metadata(fp, instr >> 56);
 % for mod in op.modifiers:
 % if mod.name != "left":
 % if mod.size == 1:
-    if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
+            if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
 % else:
-    va_print_${mod.name}(instr, fp);
+            va_print_${mod.name}(instr, fp);
 % endif
 % endif
 % endfor
-    fputs(" ", fp);
+            fputs(" ", fp);
 % if len(op.dests) > 0:
-    va_print_dest(fp, (instr >> 40), true);
+            va_print_dest(fp, (instr >> 40), true);
 % endif
 % for i, src in enumerate(op.srcs):
-    fputs(", ", fp);
+            fputs(", ", fp);
 % if src.absneg:
-    va_print_float_src(fp, instr >> ${8 * i},
-            instr & BIT(${32 + 2 + ((2 - i) * 2)}),
-            instr & BIT(${32 + 3 + ((2 - i) * 2)}));
+            va_print_float_src(fp, instr >> ${8 * i},
+                    instr & BIT(${32 + 2 + ((2 - i) * 2)}),
+                    instr & BIT(${32 + 3 + ((2 - i) * 2)}));
 % elif src.is_float:
-    va_print_float_src(fp, instr >> ${8 * i}, false, false);
+            va_print_float_src(fp, instr >> ${8 * i}, false, false);
 % else:
-    va_print_src(fp, instr >> ${8 * i});
+            va_print_src(fp, instr >> ${8 * i});
 % endif
 % if src.swizzle:
-    va_print_swizzle(fp, ${instr_size}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
+            va_print_swizzle(fp, ${instr_size}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
 % endif
 % if src.notted:
-    if (instr & BIT(35)) fputs(".not", fp);
+            if (instr & BIT(35)) fputs(".not", fp);
 % endif
 % endfor
 % for imm in op.immediates:
-    fprintf(fp, ", ${"#" if imm.name == "constant" else imm.name + ":"}0x%X",
-            (uint32_t) ((instr >> ${imm.start}) & MASK(${imm.size})));
+            fprintf(fp, ", ${"#" if imm.name == "constant" else imm.name + ":"}0x%X",
+                    (uint32_t) ((instr >> ${imm.start}) & MASK(${imm.size})));
 % endfor
 % if ambiguous:
-    }
+        }
 % endif
 % endfor
      break;
