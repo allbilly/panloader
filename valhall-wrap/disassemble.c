@@ -462,7 +462,7 @@ disassemble_float_alu(FILE *fp, const uint8_t *bytes, bool is_16, bool can_clamp
 
 	if (has_swizzles) {
 		if (has_cmp) {
-			fprintf(fp, ".%s", valhall_result_types[swizzles.round]);
+			fprintf(fp, ".%s", valhall_rosult_types[swizzles.round]);
 		} else {
 			if (swizzles.round)
 				fprintf(fp, ".%s", valhall_round_modes[swizzles.round]);
