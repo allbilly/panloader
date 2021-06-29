@@ -623,7 +623,17 @@ pandecode_shader(mali_ptr addr, const char *label)
 
 	struct pandecode_mapped_memory *cmem =
 		pandecode_find_mapped_gpu_mem_containing(desc.binary);
-        const uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
+        uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
+
+	/* Shader replacement */
+	if (1) {
+		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
+		fseek(fp, 0L, SEEK_END);
+		unsigned size = ftell(fp);
+		rewind(fp);
+		fread(code, 1, size, fp);
+		memset(code + size, 0, 32);
+	}
 
 	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);
 	disassemble_valhall(pandecode_dump_stream, code, 256);
@@ -824,7 +834,7 @@ pandecode_find_mapped_gpu_mem_containing(uint64_t addr)
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing_rw(addr);
 
         if (mem && mem->addr && !mem->ro) {
-                mprotect(mem->addr, mem->length, PROT_READ);
+//                mprotect(mem->addr, mem->length, PROT_READ);
                 mem->ro = true;
                 ro_mappings[ro_mapping_count++] = mem;
                 assert(ro_mapping_count < MAX_MAPPINGS);
@@ -838,8 +848,8 @@ pandecode_map_read_write(void)
 {
         for (unsigned i = 0; i < ro_mapping_count; ++i) {
                 ro_mappings[i]->ro = false;
-                mprotect(ro_mappings[i]->addr, ro_mappings[i]->length,
-                                PROT_READ | PROT_WRITE);
+//                mprotect(ro_mappings[i]->addr, ro_mappings[i]->length,
+ //                               PROT_READ | PROT_WRITE);
         }
 
         ro_mapping_count = 0;
