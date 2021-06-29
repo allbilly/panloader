@@ -1,12 +1,13 @@
 import sys
 from valhall import instructions
 
-#test = "IADD.u32.sat r3, `r2, r1"
-test = "IMUL.u32 r3, `r2, r1"
-
-def die(str):
-    print(str)
+def die(s):
+    print(s)
     sys.exit(1)
+
+def die_if(cond, s):
+    if cond:
+        die(s)
 
 def encode_source(op, discard=False):
     if op[0] == '`':
@@ -89,7 +90,27 @@ def parse_asm(line):
     for i, (op, src) in enumerate(zip(operands[len(ins.dests):], ins.srcs)):
         parts = op.split('.')
         encoded |= encode_source(parts[0]) << (i * 8)
-        assert(len(parts) == 1) #TODO: modifiers
+
+        for mod in parts[1:]:
+            # Check the modifier is legal
+            if mod in ["abs", "neg"]:
+                die_if(not src.absneg, f"{ins.name} does not support {mod} on src {i}")
+            elif mod == "not":
+                die_if(not src.notted, f"{ins.name} does not support not on src {i}")
+            elif mod in ["h00", "h01", "h10", "h11", "h0", "h1"]:
+                die_if(not src.swizzle, f"{ins.name} does not support swizzles on src {i}")
+            else:
+                die(f"Unknown modifier {mod}")
+
+            # Encode the modifier
+            if mod == "abs":
+                encoded |= (1 << ins.bit_abs(i))
+            elif mod == "neg":
+                encoded |= (1 << ins.bit_neg(i))
+            elif mod == "not":
+                encoded |= (1 << 35)
+            elif mod[0] == "h":
+                die("TODO") # TODO
 
     # Encode the operation itself
     encoded |= (ins.opcode << 48)
@@ -114,4 +135,6 @@ def parse_asm(line):
 
     return encoded
 
-print(hex(parse_asm(test)))
+print(hex(parse_asm("IMUL.u32 r3, `r2, r1")))
+print(hex(parse_asm("FADD.f32 r3, `r2, r1")))
+print(hex(parse_asm("FADD.f32 r3, `r2.abs, r1.neg")))

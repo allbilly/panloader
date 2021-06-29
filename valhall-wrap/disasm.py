@@ -45,8 +45,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fputs(", ", fp);
 % if src.absneg:
             va_print_float_src(fp, instr >> ${8 * i},
-                    instr & BIT(${32 + 2 + ((2 - i) * 2)}),
-                    instr & BIT(${32 + 3 + ((2 - i) * 2)}));
+                    instr & BIT(${op.bit_neg(i)}),
+                    instr & BIT(${op.bit_abs(i)}));
 % elif src.is_float:
             va_print_float_src(fp, instr >> ${8 * i}, false, false);
 % else:

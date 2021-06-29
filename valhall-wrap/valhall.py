@@ -59,6 +59,14 @@ class Instruction:
         self.secondary_shift = max(len(self.srcs) * 8, 16)
         self.secondary_bits = 9 if "left" in [x.name for x in self.modifiers] else 8
 
+    def bit_neg(self, i):
+        assert(self.srcs[i].absneg)
+        return 32 + 2 + ((2 - i) * 2)
+
+    def bit_abs(self, i):
+        assert(self.srcs[i].absneg)
+        return 33 + 2 + ((2 - i) * 2)
+
     def __str__(self):
         return self.name
 
