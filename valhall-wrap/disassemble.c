@@ -34,11 +34,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
      break;
 
     
@@ -46,6 +48,40 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs("TODO.postfrag", fp);
     va_print_metadata(fp, instr >> 56);
     fputs(" ", fp);
+     break;
+
+    
+   case 0x154:
+    fputs("CSEL.f32", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_cmp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 0, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 8, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 16, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 24, false, false);
+     break;
+
+    
+   case 0x55:
+    fputs("CSEL.v2f16", fp);
+    va_print_metadata(fp, instr >> 56);
+    va_print_cmp(instr, fp);
+    fputs(" ", fp);
+    va_print_dest(fp, (instr >> 40), true);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 0, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 8, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 16, false, false);
+    fputs(", ", fp);
+    va_print_float_src(fp, instr >> 24, false, false);
      break;
 
     
@@ -68,40 +104,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     
    case 0x51:
     fputs("CSEL.v2u16", fp);
-    va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
-    fputs(" ", fp);
-    va_print_dest(fp, (instr >> 40), true);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 24);
-     break;
-
-    
-   case 0x154:
-    fputs("CSEL.f32", fp);
-    va_print_metadata(fp, instr >> 56);
-    va_print_cmp(instr, fp);
-    fputs(" ", fp);
-    va_print_dest(fp, (instr >> 40), true);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    fputs(", ", fp);
-    va_print_src(fp, instr >> 24);
-     break;
-
-    
-   case 0x55:
-    fputs("CSEL.v2f16", fp);
     va_print_metadata(fp, instr >> 56);
     va_print_cmp(instr, fp);
     fputs(" ", fp);
@@ -543,7 +545,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 1) { 
     fputs("FREXPM.v2f16", fp);
@@ -551,7 +553,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 2) { 
     fputs("FREXPE.f32", fp);
@@ -559,7 +561,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 3) { 
     fputs("FREXPE.v2f16", fp);
@@ -567,7 +569,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
      break;
 
@@ -580,7 +582,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 1) { 
     fputs("FRCP.f16", fp);
@@ -588,7 +590,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 2) { 
     fputs("FRSQ.f32", fp);
@@ -596,7 +598,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 3) { 
     fputs("FRSQ.f16", fp);
@@ -604,7 +606,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 4) { 
     fputs("FSIN_TABLE.u6", fp);
@@ -612,7 +614,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 5) { 
     fputs("FCOS_TABLE.u6", fp);
@@ -620,7 +622,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
     if (secondary_opc == 8) { 
     fputs("FLOGD.f32", fp);
@@ -628,7 +630,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     }
      break;
 
@@ -642,11 +644,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 2) { 
     fputs("FMIN.f32", fp);
@@ -655,11 +659,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 3) { 
     fputs("FMAX.f32", fp);
@@ -668,11 +674,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 6) { 
     fputs("FRSCALE.f32", fp);
@@ -681,11 +689,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 8) { 
     fputs("FEXP.f32", fp);
@@ -696,8 +706,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(", ", fp);
     va_print_src(fp, instr >> 0);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 9) { 
     fputs("FADD_LSCALE.f32", fp);
@@ -706,11 +717,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
      break;
 
@@ -724,11 +737,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 2) { 
     fputs("FMIN.v2f16", fp);
@@ -737,11 +752,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 3) { 
     fputs("FMAX.v2f16", fp);
@@ -750,11 +767,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
     if (secondary_opc == 6) { 
     fputs("FRSCALE.v2f16", fp);
@@ -763,11 +782,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     }
      break;
 
@@ -1067,14 +1088,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    va_print_absneg(instr, fp, 2);
+    va_print_float_src(fp, instr >> 16,
+            instr & BIT(34),
+            instr & BIT(35));
      break;
 
     
@@ -1085,14 +1109,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    va_print_absneg(instr, fp, 2);
+    va_print_float_src(fp, instr >> 16,
+            instr & BIT(34),
+            instr & BIT(35));
      break;
 
     
@@ -1367,11 +1394,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     }
@@ -1381,11 +1410,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
     va_print_src(fp, instr >> 16);
     }
@@ -1398,14 +1429,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    va_print_absneg(instr, fp, 2);
+    va_print_float_src(fp, instr >> 16,
+            instr & BIT(34),
+            instr & BIT(35));
      break;
 
     
@@ -1415,14 +1449,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    va_print_absneg(instr, fp, 2);
+    va_print_float_src(fp, instr >> 16,
+            instr & BIT(34),
+            instr & BIT(35));
      break;
 
     
@@ -1476,11 +1513,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
      break;
 
     
@@ -1492,11 +1531,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
      break;
 
     
@@ -1596,7 +1637,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
+    va_print_float_src(fp, instr >> 0, false, false);
     fprintf(fp, ", #0x%X",
             (uint32_t) ((instr >> 8) & MASK(32)));
      break;
@@ -1642,14 +1683,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     fputs(" ", fp);
     va_print_dest(fp, (instr >> 40), true);
     fputs(", ", fp);
-    va_print_src(fp, instr >> 0);
-    va_print_absneg(instr, fp, 0);
+    va_print_float_src(fp, instr >> 0,
+            instr & BIT(38),
+            instr & BIT(39));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 8);
-    va_print_absneg(instr, fp, 1);
+    va_print_float_src(fp, instr >> 8,
+            instr & BIT(36),
+            instr & BIT(37));
     fputs(", ", fp);
-    va_print_src(fp, instr >> 16);
-    va_print_absneg(instr, fp, 2);
+    va_print_float_src(fp, instr >> 16,
+            instr & BIT(34),
+            instr & BIT(35));
     fputs(", ", fp);
     va_print_src(fp, instr >> 24);
      break;

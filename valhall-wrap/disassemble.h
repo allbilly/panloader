@@ -264,15 +264,6 @@ va_print_clamp(uint64_t instr, FILE *fp)
 	fputs(va_clamps[clamp], fp);
 }
 
-static inline void
-va_print_absneg(uint64_t instr, FILE *fp, unsigned src)
-{
-	bool neg = instr & BIT(32 + 2 +  ((2 - src) * 2));
-	bool abs = instr & BIT(32 + 3 +  ((2 - src) * 2));
-	if (abs) fputs(".abs", fp);
-	if (neg) fputs(".neg", fp);
-}
-
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
