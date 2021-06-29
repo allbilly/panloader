@@ -368,13 +368,13 @@ va_print_dest(FILE *fp, uint8_t dest, bool can_mask)
 }
 
 static inline void
-print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
+va_print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 {
 	if (size == VA_OP_SIZE_32)  {
 		if (swz != VA_WIDEN_NONE)
-			fprintf(fp, ".h%u", swz - VA_WIDEN_H0);
+			fprintf(fp, "h%u", swz - VA_WIDEN_H0);
 	} else if (size == VA_OP_SIZE_16) {
-		fprintf(fp, ".%s", va_swizzles[swz]);
+		fputs(va_swizzles[swz], fp);
 	} else {
 		fprintf(fp, ".bunk%X", swz);
 	}

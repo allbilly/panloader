@@ -260,8 +260,8 @@
     <ins name="FADD.v2f16" opcode="0xA5"/>
     <desc>A + B</desc>
     <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
+    <src absneg="true" swizzle="true">A</src>
+    <src absneg="true" swizzle="true">B</src>
   </group>
 
   <group name="FMIN" title="Floating-point minimum" dests="1" opcode2="2">
