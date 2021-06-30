@@ -34,6 +34,25 @@
     <constant desc="Half-float $\pi$">0x42480000</constant>
   </lut>
 
+  <enum name="8-bit swizzles">
+    <value>b0123</value>
+    <value>b3210</value>
+    <value>b0101</value>
+    <value>b2323</value>
+    <value>b0000</value>
+    <value>b1111</value>
+    <value>b2222</value>
+    <value>b3333</value>
+    <value>b2301</value>
+    <value>b1032</value>
+    <value>b0011</value>
+    <value>b2233</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
