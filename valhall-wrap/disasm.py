@@ -125,20 +125,23 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % else:
             va_print_src(fp, instr >> ${8 * i});
 % endif
-% if src.swizzle:
 <%
     ts = typesize(op.name)
     swz_shift = 24 + ((2 - i) * 2)
-    assert(ts == 32 or ts == 16)
+    assert(not src.swizzle or (ts == 32 or ts == 16))
+    widen_shift = 26 if i == 1 else 36
 %>
+% if src.swizzle:
 % if ts == 32:
             fputs(valhall_widen[(instr >> ${swz_shift}) & 3], fp);
 % else:
             fputs(valhall_swizzles_16_bit[(instr >> ${swz_shift}) & 3], fp);
 % endif
 % endif
-% if src.widen:
-            va_print_widen(fp, VA_OP_SIZE_${typesize(op.name)}, (instr >> ${26 if i == 1 else 36}) & 0xF);
+% if src.lanes and ts == 16:
+            fputs(valhall_lanes_8_bit[(instr >> ${widen_shift}) & 0xF], fp);
+% elif src.widen or src.lanes:
+            va_print_widen(fp, VA_OP_SIZE_${ts}, (instr >> ${widen_shift}) & 0xF);
 % endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);

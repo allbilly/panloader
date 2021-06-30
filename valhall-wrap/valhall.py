@@ -85,12 +85,13 @@ MODIFIERS = {
 
 # Model a single instruction
 class Source:
-    def __init__(self, is_float = False, swizzle = False, widen = False, absneg = False, notted = False):
+    def __init__(self, is_float = False, swizzle = False, widen = False, lanes = False, absneg = False, notted = False):
         self.is_float = is_float or absneg
         self.absneg = absneg
         self.notted = notted
         self.swizzle = swizzle
         self.widen = widen
+        self.lanes = lanes
 
 class Dest:
     def __init__(self):
@@ -116,6 +117,8 @@ class Instruction:
         self.secondary_mask = 0xF
         if "left" in [x.name for x in self.modifiers]:
             self.secondary_mask |= 0x100
+        if len(srcs) >= 2 and (srcs[1].widen or srcs[1].lanes):
+            self.secondary_mask &= ~0xC # conflicts
 
     def bit_neg(self, i):
         assert(self.srcs[i].absneg)
@@ -134,6 +137,7 @@ def build_source(el):
             is_float = el.get('float', False),
             swizzle = el.get('swizzle', False),
             widen = el.get('widen', False),
+            lanes = el.get('lanes', False),
             notted = el.get('not', False))
 
 def build_imm(el):

@@ -53,19 +53,39 @@
     <reserved/>
   </enum>
 
+  <enum name="Lanes (8-bit)">
+    <desc>Used to select the 2 bytes for shifts of 16-bit vectors</desc>
+    <value>b02</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value>b00</value>
+    <value>b11</value>
+    <value>b22</value>
+    <value>b33</value>
+    <reserved/>
+    <reserved/>
+    <value>b01</value>
+    <value>b23</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
   <enum name="Swizzles (16-bit)">
-    <value>h00</value>
+    <value>h00</value> <!-- 0,2 -->
     <value>h10</value>
     <value default="true">h01</value>
     <value>h11</value>
-    <value>b00</value>
-    <value>b20</value>
-    <value>b02</value>
-    <value>b22</value>
+    <value>b00</value> <!-- 0,0 -->
+    <value>b20</value> <!-- 1,1 -->
+    <value>b02</value> <!-- 2,2 -->
+    <value>b22</value> <!-- 3,3 -->
     <value>b11</value>
     <value>b31</value>
-    <value>b13</value>
-    <value>b33</value>
+    <value>b13</value> <!-- 0,1 -->
+    <value>b33</value> <!-- 2,3 -->
     <value>b01</value>
     <value>b23</value>
     <reserved/>
@@ -592,8 +612,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -607,8 +627,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -622,8 +642,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -637,8 +657,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -652,8 +672,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -667,8 +687,8 @@
       second source, optionally inverting the second source or the result.
     </desc>
     <not_result/>
-    <src>A</src>
-    <src>shift</src>
+    <src widen="true">A</src>
+    <src lanes="true">shift</src>
     <src not="true">B</src>
   </group>
 
