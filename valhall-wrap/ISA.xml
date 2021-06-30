@@ -106,13 +106,13 @@
   <enum name="Swizzles (64-bit)">
     <value default="true">none</value>
     <reserved/>
-    <reserved/>
-    <reserved/>
-    <reserved/>
-    <reserved/>
-    <reserved/>
-    <reserved/>
-    <reserved/>
+    <value>h0</value>
+    <value>h1</value>
+    <value>b0</value>
+    <value>b1</value>
+    <value>b2</value>
+    <value>b3</value>
+    <value>w0</value>
     <reserved/>
     <reserved/>
     <reserved/>
@@ -587,6 +587,7 @@
     <ins name="ISUB.s32" opcode="0xA8"/>
     <ins name="ISUB.v2s16" opcode="0xA9"/>
     <ins name="ISUB.v4s8" opcode="0x1A2"/>
+    <ins name="ISUB.u64" opcode="0x1A3"/>
     <desc>A - B with optional saturation</desc>
     <src widen="true"/>
     <src widen="true"/>
@@ -602,8 +603,15 @@
     <ins name="IMUL.s32" opcode="0xA8"/>
     <ins name="IMUL.v2s16" opcode="0xA9"/>
     <ins name="IMUL.v4s8" opcode="0x1A2"/>
+    <ins name="IMULD.u64" opcode="0x1A3"/>
     <!-- <ins name="IMUL.s32" opcode="0x1A0"/> -->
-    <desc>A * B with optional saturation</desc>
+    <desc>
+      A * B with optional saturation. Note the multipliers can only handle up to
+      32-bit by 32-bit multiplies. The 64-bit "multiply" acts like IMUL.u32 but
+      additionally writes the high half of the product to the high half of the
+      64-bit destination. Along with IADD.u32 and IADD.u64, this allows the
+      construction of a 64-bit multiply in 5 instructions (6 clocks).
+    </desc>
     <src widen="true"/>
     <src widen="true"/>
     <saturate/>
