@@ -86,7 +86,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
             fputs("${op.name}", fp);
 % for mod in op.modifiers:
-% if mod.name != "left":
+% if mod.name not in ["left", "staging_register_count"]:
 % if mod.size == 1:
             if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
 % else:
@@ -99,7 +99,10 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if len(op.dests) > 0:
             va_print_dest(fp, (instr >> 40), true);
 % elif op.staging is not None:
-            fprintf(fp, "@r%u", (instr >> 40) & 0x3F);
+            for (unsigned i = 0; i < ((instr >> 33) & MASK(3)); ++i) {
+                fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
+                        (uint32_t) (((instr >> 40) & 0x3F) + i));
+            }
 % endif
 % for i, src in enumerate(op.srcs):
             fputs(", ", fp);
@@ -140,7 +143,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     prefix = "#" if imm.name == "constant" else imm.name + ":"
     fmt = "%d" if imm.signed else "0x%X"
 %>
-            fprintf(fp, ", ${prefix}${fmt}", ${"SEXT(" if imm.signed else ""}
+            fprintf(fp, ", ${prefix}${fmt}", (uint32_t) ${"SEXT(" if imm.signed else ""}
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
 % if ambiguous:
