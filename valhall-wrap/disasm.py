@@ -62,21 +62,6 @@ va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
 		fprintf(fp, ".abs");
 }
 
-static inline void
-va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
-{
-	if (size == VA_OP_SIZE_8) {
-		assert(widen < 16);
-		fputs(valhall_swizzles_8_bit[widen], fp);
-	} else if (size == VA_OP_SIZE_16) {
-		assert(widen < 16);
-		fputs(valhall_swizzles_16_bit[widen], fp);
-	} else {
-		widen &= 0x7;
-		fputs(valhall_swizzles_32_bit[widen], fp);
-	}
-}
-
 void
 va_disasm_instr(FILE *fp, uint64_t instr)
 {
@@ -130,6 +115,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     swz_shift = 24 + ((2 - i) * 2)
     assert(not src.swizzle or (ts == 32 or ts == 16))
     widen_shift = 26 if i == 1 else 36
+    widen_mask = 0x7 if ts == 32 else 0xF
 %>
 % if src.swizzle:
 % if ts == 32:
@@ -141,7 +127,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if src.lanes and ts == 16:
             fputs(valhall_lanes_8_bit[(instr >> ${widen_shift}) & 0xF], fp);
 % elif src.widen or src.lanes:
-            va_print_widen(fp, VA_OP_SIZE_${ts}, (instr >> ${widen_shift}) & 0xF);
+		    fputs(valhall_swizzles_${ts}_bit[(instr >> ${widen_shift}) & ${widen_mask}], fp);
 % endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);
