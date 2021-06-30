@@ -1,6 +1,8 @@
 import textwrap
 import xml.etree.ElementTree as ET
-tree = ET.parse('ISA.xml')
+import sys
+
+tree = ET.parse(sys.argv[1])
 root = tree.getroot()
 
 # All instructions in the ISA
@@ -35,11 +37,12 @@ MODIFIERS = {
 
 # Model a single instruction
 class Source:
-    def __init__(self, is_float = False, swizzle = False, absneg = False, notted = False):
+    def __init__(self, is_float = False, swizzle = False, widen = False, absneg = False, notted = False):
         self.is_float = is_float or absneg
         self.absneg = absneg
         self.notted = notted
         self.swizzle = swizzle
+        self.widen = widen
 
 class Dest:
     def __init__(self):
@@ -80,6 +83,7 @@ def build_source(el):
     return Source(absneg = el.get('absneg', False),
             is_float = el.get('float', False),
             swizzle = el.get('swizzle', False),
+            widen = el.get('widen', False),
             notted = el.get('not', False))
 
 def build_imm(el):

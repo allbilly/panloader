@@ -263,6 +263,18 @@ va_print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 	}
 }
 
+static inline void
+va_print_widen(FILE *fp, unsigned widen)
+{
+	const char *widens[] = {
+		"", ".unk1", ".h0", ".h1",
+		".b0", ".b1", ".b2", ".b3"
+	};
+
+	assert(widen < 8);
+	fputs(widens[widen], fp);
+}
+
 void va_disasm_instr(FILE *fp, uint64_t instr);
 
 static inline void

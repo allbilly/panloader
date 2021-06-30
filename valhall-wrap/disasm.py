@@ -105,6 +105,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if src.swizzle:
             va_print_swizzle(fp, VA_OP_SIZE_${typesize(op.name)}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
 % endif
+% if src.widen:
+            va_print_widen(fp, (instr >> ${26 if i == 0 else 36}) & 0x7);
+% endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);
 % endif
