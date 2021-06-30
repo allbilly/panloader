@@ -366,7 +366,7 @@
   <group name="IADD" title="Integer addition (8 and 16-bit)" dests="1" srcs="2" opcode2="0">
     <ins name="IADD.v2u16" opcode="0xA1"/>
     <ins name="IADD.v4u8" opcode="0xA2"/>
-    <ins name="IADD.v2s16" opcode="0x1A1"/>
+    <ins name="IADD.v2s16" opcode="0xA9"/>
     <ins name="IADD.v4s8" opcode="0x1A2"/>
     <desc>A + B with optional saturation</desc>
     <saturate/>
@@ -385,7 +385,7 @@
   <group name="ISUB" title="Integer subtract (8 and 16-bit)" dests="1" srcs="2" opcode2="1">
     <ins name="ISUB.v2u16" opcode="0xA1"/>
     <ins name="ISUB.v4u8" opcode="0xA2"/>
-    <ins name="ISUB.v2s16" opcode="0x1A1"/>
+    <ins name="ISUB.v2s16" opcode="0xA9"/>
     <ins name="ISUB.v4s8" opcode="0x1A2"/>
     <desc>A - B with optional saturation</desc>
     <saturate/>
@@ -406,7 +406,7 @@
   <group name="IMUL" title="Integer multiply (8 and 16-bit)" dests="1" srcs="2" opcode2="0x0A">
     <ins name="IMUL.v2u16" opcode="0xA1"/>
     <ins name="IMUL.v4u8" opcode="0xA2"/>
-    <ins name="IMUL.v2s16" opcode="0x1A1"/>
+    <ins name="IMUL.v2s16" opcode="0xA9"/>
     <ins name="IMUL.v4s8" opcode="0x1A2"/>
     <desc>A * B with optional saturation</desc>
     <saturate/>
@@ -428,7 +428,7 @@
   <group name="HADD" title="Integer half-add (8 and 16-bit)" dests="1" srcs="2" opcode2="0x0B">
     <ins name="HADD.v2u16" opcode="0xA1"/>
     <ins name="HADD.v4u8" opcode="0xA2"/>
-    <ins name="HADD.v2s16" opcode="0x1A1"/>
+    <ins name="HADD.v2s16" opcode="0xA9"/>
     <ins name="HADD.v4s8" opcode="0x1A2"/>
     <mod name="rhadd" start="30" size="1"/>
     <desc>
