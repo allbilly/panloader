@@ -106,7 +106,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if mod.size == 1:
             if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
 % else:
-            va_print_${mod.name}(instr, fp);
+            fputs(valhall_${safe_name(mod.name)}[(instr >> ${mod.start}) & ${hex((1 << mod.size) - 1)}], fp);
 % endif
 % endif
 % endfor
@@ -126,7 +126,16 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_src(fp, instr >> ${8 * i});
 % endif
 % if src.swizzle:
-            va_print_swizzle(fp, VA_OP_SIZE_${typesize(op.name)}, (instr >> ${24 + ((2 - i) * 2)}) & 3);
+<%
+    ts = typesize(op.name)
+    swz_shift = 24 + ((2 - i) * 2)
+    assert(ts == 32 or ts == 16)
+%>
+% if ts == 32:
+            fputs(valhall_widen[(instr >> ${swz_shift}) & 3], fp);
+% else:
+            fputs(valhall_swizzles_16_bit[(instr >> ${swz_shift}) & 3], fp);
+% endif
 % endif
 % if src.widen:
             va_print_widen(fp, VA_OP_SIZE_${typesize(op.name)}, (instr >> ${26 if i == 1 else 36}) & 0xF);

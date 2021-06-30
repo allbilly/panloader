@@ -71,15 +71,15 @@ def Flag(name, start):
     return Modifier(name, start, 1)
 
 MODIFIERS = {
-    "regfmt": Modifier("regfmt", 24, 3),
-    "vecsize": Modifier("vecsize", 28, 2),
+    "regfmt": Modifier("register_format", 24, 3),
+    "vecsize": Modifier("vector_size", 28, 2),
 
     "slot": Modifier("slot", 30, 2),
-    "roundmode": Modifier("roundmode", 30, 2),
+    "roundmode": Modifier("round_mode", 30, 2),
     "saturate": Flag("saturate", 30),
     "result_type": Modifier("result_type", 30, 2),
 
-    "cmp": Modifier("cmp", 32, 3),
+    "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 3),
 }
 
