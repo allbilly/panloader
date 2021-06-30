@@ -284,10 +284,8 @@ va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
 		widen &= 0x7;
 
 	if (size == VA_OP_SIZE_8) {
-		fprintf(fp, "(%u)\n", widen);
 		assert(widen < 16);
 		fputs(widen8[widen], fp);
-		fprintf(fp, "(%u)\n", widen);
 	} else {
 		assert(widen < 8);
 		fputs(widen32[widen], fp);
