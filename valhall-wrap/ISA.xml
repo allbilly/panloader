@@ -214,15 +214,6 @@
     <reserved/>
   </enum>
 
-  <enum name="Opcode size">
-    <desc>Identifies the size of many primary ALU opcode</desc>
-    <value desc="32-bit">32</value>
-    <value desc="16-bit">16</value>
-    <value desc="8-bit">8</value>
-    <value desc="64-bit">64</value>
-  </enum>
-
-
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required

@@ -17,13 +17,6 @@ static inline float fui(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 #define VA_SRC_UNIFORM_TYPE 0x2
 #define VA_SRC_IMM_TYPE 0x3
 
-enum va_op_size {
-	VA_OP_SIZE_32 = 0,
-	VA_OP_SIZE_16 = 1,
-	VA_OP_SIZE_8 = 2,
-	VA_OP_SIZE_64 = 3,
-};
-
 /* Byte 7 specifies metadata for the instruction. It plays a similar role to
  * the clause header on Bifrost. TODO: possibly here based on bifrost clause
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
