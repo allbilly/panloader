@@ -76,8 +76,9 @@ MODIFIERS = {
 
     "slot": Modifier("slot", 30, 2),
     "roundmode": Modifier("round_mode", 30, 2),
-    "saturate": Flag("saturate", 30),
     "result_type": Modifier("result_type", 30, 2),
+    "saturate": Flag("saturate", 30),
+    "not_result": Flag("not_result", 30),
 
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 3),
