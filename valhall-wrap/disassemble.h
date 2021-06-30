@@ -264,15 +264,34 @@ va_print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 }
 
 static inline void
-va_print_widen(FILE *fp, unsigned widen)
+va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
 {
-	const char *widens[] = {
+	const char *widen8[] = {
+		"", /* .b0123 */, ".b3210", ".b0101", ".b2323",
+		".b0000", ".b1111", ".b2222", ".b3333",
+		".b2301", ".b1032", ".b0011", ".b2233",
+		// read back zero, do not use
+		".reserved", ".reserved", ".reserved", ".reserved",
+	};
+
+
+	const char *widen32[] = {
 		"", ".unk1", ".h0", ".h1",
 		".b0", ".b1", ".b2", ".b3"
 	};
 
-	assert(widen < 8);
-	fputs(widens[widen], fp);
+	if (size != VA_OP_SIZE_8)
+		widen &= 0x7;
+
+	if (size == VA_OP_SIZE_8) {
+		fprintf(fp, "(%u)\n", widen);
+		assert(widen < 16);
+		fputs(widen8[widen], fp);
+		fprintf(fp, "(%u)\n", widen);
+	} else {
+		assert(widen < 8);
+		fputs(widen32[widen], fp);
+	}
 }
 
 void va_disasm_instr(FILE *fp, uint64_t instr);

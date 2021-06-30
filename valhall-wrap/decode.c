@@ -626,13 +626,14 @@ pandecode_shader(mali_ptr addr, const char *label)
         uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
 
 	/* Shader replacement */
-	if (0) {
+	if (1) {
 		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
 		fseek(fp, 0L, SEEK_END);
 		unsigned size = ftell(fp);
 		rewind(fp);
 		fread(code, 1, size, fp);
-		memset(code + size, 0, 32);
+		fclose(fp);
+		memset(code + (size/sizeof(code[0])), 0, 64);
 	}
 
 	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);

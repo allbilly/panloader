@@ -363,12 +363,14 @@
     <saturate/>
   </group>
 
-  <group name="IADD" title="Integer addition (8 and 16-bit)" dests="1" srcs="2" opcode2="0">
+  <group name="IADD" title="Integer addition (8 and 16-bit)" dests="1" opcode2="0">
     <ins name="IADD.v2u16" opcode="0xA1"/>
     <ins name="IADD.v4u8" opcode="0xA2"/>
     <ins name="IADD.v2s16" opcode="0xA9"/>
     <ins name="IADD.v4s8" opcode="0x1A2"/>
     <desc>A + B with optional saturation</desc>
+    <src widen="true"/>
+    <src widen="true"/>
     <saturate/>
   </group>
 
