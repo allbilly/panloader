@@ -85,7 +85,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
         if (secondary_opc == ${op.opcode2}) { 
 % endif
             fputs("${op.name}", fp);
-            va_print_metadata(fp, instr >> 56);
 % for mod in op.modifiers:
 % if mod.name != "left":
 % if mod.size == 1:
@@ -95,9 +94,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 % endif
 % endfor
+            va_print_metadata(fp, instr >> 56);
             fputs(" ", fp);
 % if len(op.dests) > 0:
             va_print_dest(fp, (instr >> 40), true);
+% elif op.staging is not None:
+            fprintf(fp, "@r%u", (instr >> 40) & 0x3F);
 % endif
 % for i, src in enumerate(op.srcs):
             fputs(", ", fp);

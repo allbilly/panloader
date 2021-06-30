@@ -72,6 +72,7 @@ def Flag(name, start):
 
 MODIFIERS = {
     "regfmt": Modifier("register_format", 24, 3),
+    "memory_size": Modifier("memory_size", 27, 3),
     "vecsize": Modifier("vector_size", 28, 2),
 
     "slot": Modifier("slot", 30, 2),
@@ -82,6 +83,7 @@ MODIFIERS = {
 
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 3),
+    "sr_count": Modifier("staging_register_count", 33, 3),
 }
 
 # Model a single instruction
@@ -98,6 +100,11 @@ class Dest:
     def __init__(self):
         pass
 
+class Staging:
+    def __init__(self, read = False, write = False):
+        self.read = read
+        self.write = write
+
 class Immediate:
     def __init__(self, name, start, size):
         self.name = name
@@ -105,7 +112,7 @@ class Immediate:
         self.size = size
 
 class Instruction:
-    def __init__(self, name, opcode, opcode2, srcs = [], dests = [], immediates = [], modifiers = []):
+    def __init__(self, name, opcode, opcode2, srcs = [], dests = [], immediates = [], modifiers = [], staging = None):
         self.name = name
         self.srcs = srcs
         self.dests = dests
@@ -113,6 +120,7 @@ class Instruction:
         self.opcode2 = opcode2
         self.immediates = immediates
         self.modifiers = modifiers
+        self.staging = staging
 
         self.secondary_shift = max(len(self.srcs) * 8, 16)
         self.secondary_mask = 0xF
@@ -120,6 +128,15 @@ class Instruction:
             self.secondary_mask |= 0x100
         if len(srcs) >= 2 and (srcs[1].widen or srcs[1].lanes):
             self.secondary_mask &= ~0xC # conflicts
+        if opcode == 0x90:
+            # XXX: XMLify this, but disambiguates sign of conversions
+            self.secondary_mask |= 0x10
+
+        assert(len(dests) == 0 or not staging)
+        # TODO: fix widens on imul
+        #print(name)
+        #print(opcode2, self.secondary_mask)
+        #        assert((opcode2 & self.secondary_mask) == opcode2)
 
     def bit_neg(self, i):
         assert(self.srcs[i].absneg)
@@ -161,6 +178,13 @@ def build_instr(el, overrides = {}):
     sources = sources + ([Source()] * int(el.attrib.get('srcs', 0)))
     dests = dests + ([Dest()] * int(el.attrib.get('dests', 0)))
 
+    # Get staging register
+    staging = None
+    for sr in el.findall('sr'):
+        r = sr.attrib.get('read', 'false')
+        w = sr.attrib.get('write', 'false')
+        staging = Staging(r, w)
+
     # Get immediates
     imms = [build_imm(imm) for imm in el.findall('imm')]
 
@@ -174,7 +198,7 @@ def build_instr(el, overrides = {}):
     for mod in el.findall('mod'):
         modifiers.append(Modifier(mod.attrib['name'], int(mod.attrib['start']), int(mod.attrib['size'])))
 
-    instr = Instruction(name, opcode, opcode2, srcs = sources, dests = dests, immediates = imms, modifiers = modifiers)
+    instr = Instruction(name, opcode, opcode2, srcs = sources, dests = dests, immediates = imms, modifiers = modifiers, staging = staging)
 
     instructions.append(instr)
 

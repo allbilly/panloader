@@ -194,9 +194,21 @@
     <value desc="4 channels">v4</value>
   </enum>
 
+  <enum name="Memory size">
+    <desc>Number of bits loaded/stored for general memory access.</desc>
+    <value desc="8-bits">8</value>
+    <value desc="16-bits">16</value>
+    <value desc="24-bits">24</value>
+    <value desc="32-bits">32</value>
+    <value desc="48-bits">48</value>
+    <value desc="64-bits">64</value>
+    <value desc="96-bits">96</value>
+    <value desc="128-bits">128</value>
+  </enum>
+
   <enum name="Slot">
     <desc>Dependency slot set on a message-passing instruction that writes to registers. Before reading the destination, a future instruction must wait on the specified slot.</desc>
-    <value default="true" desc="Slot #0">slot0</value>
+    <value desc="Slot #0">slot0</value>
     <value desc="Slot #1">slot1</value>
     <value desc="Slot #2">slot2</value>
     <reserved/>
@@ -320,6 +332,9 @@
   <ins name="TODO.store" title="Global memory store" opcode="0x61">
     <desc>Stores to main memory</desc>
     <!-- TODO -->
+    <sr read="true"/>
+    <memory_size/>
+    <sr_count/>
     <slot/>
     <src/>
   </ins>
@@ -431,6 +446,13 @@
   <ins name="BITREV.i32" title="Bitwise reverse" dests="1" opcode="0x91" opcode2="0xD">
     <desc>
       Only available as 32-bit. Other bitsizes may be derived with swizzles.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="NOT.i32" title="Bitwise complement" dests="1" opcode="0x91" opcode2="0xE">
+    <desc>
+      For fully featured bitwise operation, see the shift opcodes.
     </desc>
     <src/>
   </ins>
@@ -841,8 +863,8 @@
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
-    <mod name="staging_register_count" start="33" size="3"/>
     <mod name="skip" start="39" size="1"/>
+    <sr_count/>
     <slot/>
   </ins>
 
