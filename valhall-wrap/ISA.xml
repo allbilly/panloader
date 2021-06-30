@@ -196,14 +196,14 @@
 
   <enum name="Memory size">
     <desc>Number of bits loaded/stored for general memory access.</desc>
-    <value desc="8-bits">8</value>
-    <value desc="16-bits">16</value>
-    <value desc="24-bits">24</value>
-    <value desc="32-bits">32</value>
-    <value desc="48-bits">48</value>
-    <value desc="64-bits">64</value>
-    <value desc="96-bits">96</value>
-    <value desc="128-bits">128</value>
+    <value desc="8-bits">i8</value>
+    <value desc="16-bits">i16</value>
+    <value desc="24-bits">i24</value>
+    <value desc="32-bits">i32</value>
+    <value desc="48-bits">i48</value>
+    <value desc="64-bits">i64</value>
+    <value desc="96-bits">i96</value>
+    <value desc="128-bits">i128</value>
   </enum>
 
   <enum name="Slot">
@@ -329,14 +329,14 @@
     <src/>
   </ins>
 
-  <ins name="TODO.store" title="Global memory store" opcode="0x61">
+  <ins name="STORE" title="Global memory store" opcode="0x61">
     <desc>Stores to main memory</desc>
-    <!-- TODO -->
     <sr read="true"/>
     <memory_size/>
     <sr_count/>
     <slot/>
     <src/>
+    <imm name="offset" start="8" size="16"/>
   </ins>
 
   <ins name="BLEND" title="Blend render target" opcode="0x7C">
