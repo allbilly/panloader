@@ -38,7 +38,7 @@
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
       by the first actual instruction of the block, to reconcile dependencies
-      after a branch.
+      after a branch. Also useful as the sole instruction of an empty shader.
     </desc>
   </ins>
 
