@@ -41,7 +41,7 @@ va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
 
         assert(value < 32 && "overflow in LUT");
         assert(!abs && "useless abs bit");
-        fprintf(fp, "%f", fui(va_immediates[value]));
+        fprintf(fp, "%X", va_immediates[value]);
 		return;
 	}
 
