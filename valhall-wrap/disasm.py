@@ -140,7 +140,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     prefix = "#" if imm.name == "constant" else imm.name + ":"
     fmt = "%d" if imm.signed else "0x%X"
 %>
-            fprintf(fp, ", ${prefix}${format}", ${"SEXT(" if imm.signed else ""}
+            fprintf(fp, ", ${prefix}${fmt}", ${"SEXT(" if imm.signed else ""}
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
 % if ambiguous:

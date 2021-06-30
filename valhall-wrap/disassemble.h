@@ -11,7 +11,7 @@
 
 #define BIT(b) (1ull << (b))
 #define MASK(count) ((1ull << (count)) - 1)
-#define SEXT(b, count) ((b ^ MASK(count)) - MASK(count))
+#define SEXT(b, count) ((b ^ BIT(count - 1)) - BIT(count - 1))
 static inline float fui(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 
 #define VA_SRC_UNIFORM_TYPE 0x2
