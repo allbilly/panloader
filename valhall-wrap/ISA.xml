@@ -414,7 +414,7 @@
 
   <group name="HADD" title="Integer half-add (32-bit)" dests="1" opcode2="0x0B">
     <ins name="HADD.u32" opcode="0xA0"/>
-    <ins name="HADD.s32" opcode="0x1A0"/>
+    <ins name="HADD.s32" opcode="0xA8"/>
     <mod name="rhadd" start="30" size="1"/>
     <src widen="true"/>
     <src widen="true"/>
