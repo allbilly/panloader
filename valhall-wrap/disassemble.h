@@ -267,7 +267,7 @@ static inline void
 va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
 {
 	const char *widen8[] = {
-		"", /* .b0123 */, ".b3210", ".b0101", ".b2323",
+		"" /* .b0123 */, ".b3210", ".b0101", ".b2323",
 		".b0000", ".b1111", ".b2222", ".b3333",
 		".b2301", ".b1032", ".b0011", ".b2233",
 		// read back zero, do not use

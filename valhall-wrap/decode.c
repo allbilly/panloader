@@ -626,7 +626,7 @@ pandecode_shader(mali_ptr addr, const char *label)
         uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
 
 	/* Shader replacement */
-	if (1) {
+	if (0) {
 		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
 		fseek(fp, 0L, SEEK_END);
 		unsigned size = ftell(fp);
