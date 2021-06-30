@@ -19,7 +19,7 @@ va_print_src(FILE *fp, uint8_t src)
 
 	if (type == VA_SRC_IMM_TYPE) {
         assert(value < 32 && "overflow in LUT");
-		fprintf(fp, "%X", va_immediate[value]);
+		fprintf(fp, "%X", va_immediates[value]);
 	} else if (type == VA_SRC_UNIFORM_TYPE) {
 		fprintf(fp, "u%u", value);
 	} else {
@@ -41,7 +41,7 @@ va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
 
         assert(value < 32 && "overflow in LUT");
         assert(!abs && "useless abs bit");
-        fprintf(fp, "%f", va_immediates[value]);
+        fprintf(fp, "%f", fui(va_immediates[value]));
 		return;
 	}
 
