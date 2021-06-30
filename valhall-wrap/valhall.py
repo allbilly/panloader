@@ -1,3 +1,29 @@
+#encoding=utf-8
+
+# Copyright (C) 2016 Intel Corporation
+# Copyright (C) 2016 Broadcom
+# Copyright (C) 2020 Collabora, Ltd.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a
+# copy of this software and associated documentation files (the "Software"),
+# to deal in the Software without restriction, including without limitation
+# the rights to use, copy, modify, merge, publish, distribute, sublicense,
+# and/or sell copies of the Software, and to permit persons to whom the
+# Software is furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice (including the next
+# paragraph) shall be included in all copies or substantial portions of the
+# Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+# FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+# IN THE SOFTWARE.
+
+
 import textwrap
 import xml.etree.ElementTree as ET
 import sys
@@ -12,6 +38,26 @@ instructions = []
 ilut = root.findall('lut')[0]
 assert(ilut.attrib['name'] == "Immediates")
 immediates = [int(imm.text, base=0) for imm in ilut.findall('constant')]
+
+class EnumValue:
+    def __init__(self, value):
+        self.value = value
+
+class Enum:
+    def __init__(self, name, values):
+        self.name = name
+        self.values = values
+
+def build_enum(el):
+    values = []
+
+    for child in el:
+        if child.tag == 'value':
+            values.append(EnumValue(child.text))
+        elif child.tag == 'reserved':
+            values.append(EnumValue("reserved"))
+
+    return Enum(el.attrib['name'], values)
 
 class Modifier:
     def __init__(self, name, start, size):
@@ -139,6 +185,43 @@ for child in root:
         build_group(child)
     elif child.tag == 'ins':
         build_instr(child)
+
+# Parse out the enums in the ISA
+enums = [build_enum(x) for x in root.findall('enum')]
+
+def to_alphanum(name):
+    substitutions = {
+        ' ': '_',
+        '/': '_',
+        '[': '',
+        ']': '',
+        '(': '',
+        ')': '',
+        '-': '_',
+        ':': '',
+        '.': '',
+        ',': '',
+        '=': '',
+        '>': '',
+        '#': '',
+        '&': '',
+        '*': '',
+        '"': '',
+        '+': '',
+        '\'': '',
+    }
+
+    for i, j in substitutions.items():
+        name = name.replace(i, j)
+
+    return name
+
+def safe_name(name):
+    name = to_alphanum(name)
+    if not name[0].isalpha():
+        name = '_' + name
+
+    return name
 
 # Parses out the size part of an opocde name
 def typesize(opcode):

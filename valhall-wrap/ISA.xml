@@ -34,7 +34,7 @@
     <constant desc="Half-float $\pi$">0x42480000</constant>
   </lut>
 
-  <enum name="8-bit swizzles">
+  <enum name="Swizzles (8-bit)">
     <value>b0123</value>
     <value>b3210</value>
     <value>b0101</value>
@@ -51,6 +51,36 @@
     <reserved/>
     <reserved/>
     <reserved/>
+  </enum>
+
+  <enum name="Swizzles (16-bit)">
+    <value>h00</value>
+    <value>h10</value>
+    <value>h01</value>
+    <value>h11</value>
+    <value>b00</value>
+    <value>b20</value>
+    <value>b02</value>
+    <value>b22</value>
+    <value>b11</value>
+    <value>b31</value>
+    <value>b13</value>
+    <value>b33</value>
+    <value>b01</value>
+    <value>b23</value>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Swizzles (32-bit)">
+    <value></value>
+    <reserved/>
+    <value>h0</value>
+    <value>h1</value>
+    <value>b0</value>
+    <value>b1</value>
+    <value>b2</value>
+    <value>b3</value>
   </enum>
 
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">

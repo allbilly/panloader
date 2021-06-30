@@ -95,7 +95,9 @@ def parse_asm(line):
 
         for mod in parts[1:]:
             # Check the modifier is legal
-            if mod in ["abs", "neg"]:
+            if mod[0] == "w":
+                pass
+            elif mod in ["abs", "neg"]:
                 die_if(not src.absneg, f"{ins.name} does not support {mod} on src {i}")
             elif mod == "not":
                 die_if(not src.notted, f"{ins.name} does not support not on src {i}")
@@ -111,6 +113,8 @@ def parse_asm(line):
                 encoded |= (1 << ins.bit_neg(i))
             elif mod == "not":
                 encoded |= (1 << 35)
+            elif mod[0] == "w":
+                encoded |= int(mod[1:]) << 26
             elif mod[0] == "h":
                 die("TODO") # TODO
 

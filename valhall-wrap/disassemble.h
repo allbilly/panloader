@@ -266,29 +266,15 @@ va_print_swizzle(FILE *fp, enum va_op_size size, unsigned swz)
 static inline void
 va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
 {
-	const char *widen8[] = {
-		"" /* .b0123 */, ".b3210", ".b0101", ".b2323",
-		".b0000", ".b1111", ".b2222", ".b3333",
-		".b2301", ".b1032", ".b0011", ".b2233",
-		// read back zero, do not use
-		".reserved", ".reserved", ".reserved", ".reserved",
-	};
-
-
-	const char *widen32[] = {
-		"", ".unk1", ".h0", ".h1",
-		".b0", ".b1", ".b2", ".b3"
-	};
-
-	if (size != VA_OP_SIZE_8)
-		widen &= 0x7;
-
 	if (size == VA_OP_SIZE_8) {
 		assert(widen < 16);
-		fputs(widen8[widen], fp);
+		fputs(valhall_swizzles_8_bit[widen], fp);
+	} else if (size == VA_OP_SIZE_16) {
+		assert(widen < 16);
+		fputs(valhall_swizzles_16_bit[widen], fp);
 	} else {
-		assert(widen < 8);
-		fputs(widen32[widen], fp);
+		widen &= 0x7;
+		fputs(valhall_swizzles_32_bit[widen], fp);
 	}
 }
 

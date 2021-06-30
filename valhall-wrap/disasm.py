@@ -1,10 +1,18 @@
-from valhall import instructions, immediates, typesize
+from valhall import instructions, immediates, enums, typesize, safe_name
 from mako.template import Template
 from mako import exceptions
 
 template = """
 #include "disassemble.h"
 
+% for en in ENUMS:
+static const char *valhall_${safe_name(en.name).lower()}[] = {
+% for v in en.values:
+    "${v.value}",
+% endfor
+};
+
+% endfor
 static const uint32_t va_immediates[32] = {
 % for imm in IMMEDIATES:
     ${hex(imm)},
@@ -152,6 +160,6 @@ for op in OPCODE_BUCKETS:
         SECONDARY[ins.opcode2] = ins
 
 try:
-    print(Template(template).render(OPCODES = OPCODE_BUCKETS, IMMEDIATES = immediates, typesize = typesize))
+    print(Template(template).render(OPCODES = OPCODE_BUCKETS, IMMEDIATES = immediates, ENUMS = enums, typesize = typesize, safe_name = safe_name))
 except:
     print(exceptions.text_error_template().render())
