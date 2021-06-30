@@ -113,7 +113,9 @@ class Instruction:
         self.modifiers = modifiers
 
         self.secondary_shift = max(len(self.srcs) * 8, 16)
-        self.secondary_bits = 9 if "left" in [x.name for x in self.modifiers] else 8
+        self.secondary_mask = 0xF
+        if "left" in [x.name for x in self.modifiers]:
+            self.secondary_mask |= 0x100
 
     def bit_neg(self, i):
         assert(self.srcs[i].absneg)

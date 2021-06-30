@@ -92,7 +92,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if len(ops) > 0:
    case ${hex(bucket)}:
 % if ambiguous:
-	secondary_opc = (instr >> ${ops[0].secondary_shift}) & MASK(${ops[0].secondary_bits});
+	secondary_opc = (instr >> ${ops[0].secondary_shift}) & ${hex(ops[0].secondary_mask)};
 % endif
 % for op in ops:
 % if ambiguous:
