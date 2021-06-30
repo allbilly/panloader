@@ -444,14 +444,20 @@
 
   <ins name="ABS.i32" title="Absolute value" dests="1" opcode="0x91" opcode2="0x8">
     <desc>
-      Only available as 32-bit. Other bitsizes require explicit conversions.
+      Only available as 32-bit. Smaller bitsizes require explicit conversions.
+      64-bit abs may be constructed in 4 instructions (5 clocks) by checking the
+      sign with `ICMP.s32.lt.m1 hi, 0` and negating based on the result with
+      `IADD.s64` and `LSHIFT_XOR.i32` on each half.
     </desc>
     <src/>
   </ins>
 
   <ins name="POPCOUNT.i32" title="Population count" dests="1" opcode="0x91" opcode2="0xC">
     <desc>
-      Only available as 32-bit. Other bitsizes require explicit conversions.
+      Only available as 32-bit. Smaller bitsizes require explicit conversions.
+      64-bit popcount may be constructed in 3 clocks by separate 32-bit
+      popcounts of each half and a 32-bit add, which is guaranteed not to
+      overflow.
     </desc>
     <src/>
   </ins>
@@ -464,6 +470,13 @@
   </ins>
 
   <ins name="NOT.i32" title="Bitwise complement" dests="1" opcode="0x91" opcode2="0xE">
+    <desc>
+      For fully featured bitwise operation, see the shift opcodes.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="NOT.i64" title="Bitwise complement" dests="1" opcode="0x191" opcode2="0xE">
     <desc>
       For fully featured bitwise operation, see the shift opcodes.
     </desc>
@@ -573,6 +586,7 @@
     <ins name="IADD.v2s16" opcode="0xA9"/>
     <ins name="IADD.v4s8" opcode="0x1A2"/>
     <ins name="IADD.u64" opcode="0x1A3"/>
+    <ins name="IADD.s64" opcode="0x1AB"/>
     <!-- <ins name="IADD.s32" opcode="0x1A0"/> -->
     <desc>A + B with optional saturation</desc>
     <src widen="true"/>
@@ -588,10 +602,24 @@
     <ins name="ISUB.v2s16" opcode="0xA9"/>
     <ins name="ISUB.v4s8" opcode="0x1A2"/>
     <ins name="ISUB.u64" opcode="0x1A3"/>
+    <ins name="ISUB.s64" opcode="0x1AB"/>
     <desc>A - B with optional saturation</desc>
     <src widen="true"/>
     <src widen="true"/>
     <saturate/>
+  </group>
+
+  <group name="SHADDX" title="Shift, extend, and 64-bit add" dests="1" opcode2="7">
+    <desc>
+      Sign or zero extend B to 64-bits, left-shift by `shift`, and add the
+      64-bit value A. These instructions accelerate address arithmetic, but may
+      be used in full generality for 64-bit integer arithmetic.
+    </desc>
+    <ins name="SHADDX.u64" opcode="0x1A3"/>
+    <ins name="SHADDX.s64" opcode="0x1AB"/>
+    <imm name="shift" start="20" size="3"/>
+    <src>A</src>
+    <src widen="true">B</src>
   </group>
 
   <!-- TODO: FMKVEC -->
@@ -634,7 +662,7 @@
     </desc>
   </group>
 
-  <!-- TODO: unknowns, 64-bit -->
+  <!-- TODO: unknowns -->
 
   <group name="FMA" title="Fused floating-point multiply add" dests="1">
     <ins name="FMA.f32" opcode="0xB2"/>
@@ -650,6 +678,7 @@
     <ins name="LSHIFT_AND.i32" opcode="0xB4"/>
     <ins name="LSHIFT_AND.v2i16" opcode="0xB5"/>
     <ins name="LSHIFT_AND.v4i8" opcode="0xB6"/>
+    <ins name="LSHIFT_AND.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Left shifts its first source by a specified amount and bitwise ANDs it with the
@@ -665,6 +694,7 @@
     <ins name="RSHIFT_AND.i32" opcode="0xB4"/>
     <ins name="RSHIFT_AND.v2i16" opcode="0xB5"/>
     <ins name="RSHIFT_AND.v4i8" opcode="0xB6"/>
+    <ins name="RSHIFT_AND.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise ANDs it with the
@@ -680,6 +710,7 @@
     <ins name="LSHIFT_OR.i32" opcode="0xB4"/>
     <ins name="LSHIFT_OR.v2i16" opcode="0xB5"/>
     <ins name="LSHIFT_OR.v4i8" opcode="0xB6"/>
+    <ins name="LSHIFT_OR.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Left shifts its first source by a specified amount and bitwise ORs it with the
@@ -695,6 +726,7 @@
     <ins name="RSHIFT_OR.i32" opcode="0xB4"/>
     <ins name="RSHIFT_OR.v2i16" opcode="0xB5"/>
     <ins name="RSHIFT_OR.v4i8" opcode="0xB6"/>
+    <ins name="RSHIFT_OR.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise ORs it with the
@@ -710,6 +742,7 @@
     <ins name="LSHIFT_XOR.i32" opcode="0xB4"/>
     <ins name="LSHIFT_XOR.v2i16" opcode="0xB5"/>
     <ins name="LSHIFT_XOR.v4i8" opcode="0xB6"/>
+    <ins name="LSHIFT_XOR.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Left shifts its first source by a specified amount and bitwise XORs it with the
@@ -725,6 +758,7 @@
     <ins name="RSHIFT_XOR.i32" opcode="0xB4"/>
     <ins name="RSHIFT_XOR.v2i16" opcode="0xB5"/>
     <ins name="RSHIFT_XOR.v4i8" opcode="0xB6"/>
+    <ins name="RSHIFT_XOR.i64" opcode="0x1B7"/>
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise XORs it with the
