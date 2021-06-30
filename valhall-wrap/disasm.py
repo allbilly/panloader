@@ -8,7 +8,7 @@ template = """
 % for en in ENUMS:
 static const char *valhall_${safe_name(en.name).lower()}[] = {
 % for v in en.values:
-    "${"" if v.default else v.value}",
+    "${"" if v.default else "." + v.value}",
 % endfor
 };
 
