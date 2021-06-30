@@ -103,6 +103,25 @@
     <value>b3</value>
   </enum>
 
+  <enum name="Swizzles (64-bit)">
+    <value default="true">none</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
   <enum name="Round mode">
     <value desc="Round to even" default="true">rte</value>
     <value desc="Round to positive">rtp</value>
@@ -553,6 +572,7 @@
     <ins name="IADD.s32" opcode="0xA8"/>
     <ins name="IADD.v2s16" opcode="0xA9"/>
     <ins name="IADD.v4s8" opcode="0x1A2"/>
+    <ins name="IADD.u64" opcode="0x1A3"/>
     <!-- <ins name="IADD.s32" opcode="0x1A0"/> -->
     <desc>A + B with optional saturation</desc>
     <src widen="true"/>
