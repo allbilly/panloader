@@ -136,8 +136,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 % endfor
 % for imm in op.immediates:
-            fprintf(fp, ", ${"#" if imm.name == "constant" else imm.name + ":"}0x%X",
-                    (uint32_t) ((instr >> ${imm.start}) & MASK(${imm.size})));
+<%
+    prefix = "#" if imm.name == "constant" else imm.name + ":"
+    fmt = "%d" if imm.signed else "0x%X"
+%>
+            fprintf(fp, ", ${prefix}${format}", ${"SEXT(" if imm.signed else ""}
+                    ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
 % if ambiguous:
         }

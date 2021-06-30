@@ -106,10 +106,11 @@ class Staging:
         self.write = write
 
 class Immediate:
-    def __init__(self, name, start, size):
+    def __init__(self, name, start, size, signed):
         self.name = name
         self.start = start
         self.size = size
+        self.signed = signed
 
 class Instruction:
     def __init__(self, name, opcode, opcode2, srcs = [], dests = [], immediates = [], modifiers = [], staging = None):
@@ -159,7 +160,8 @@ def build_source(el):
             notted = el.get('not', False))
 
 def build_imm(el):
-    return Immediate(el.attrib['name'], int(el.attrib['start']), int(el.attrib['size']))
+    return Immediate(el.attrib['name'], int(el.attrib['start']),
+            int(el.attrib['size']), bool(el.attrib.get('signed', False)))
 
 # Build a single instruction from XML and group based overrides
 def build_instr(el, overrides = {}):

@@ -239,7 +239,7 @@
       divergence.
     </desc>
     <src>Value to compare against zero</src>
-    <imm name="offset" start="8" size="27"/>
+    <imm name="offset" start="8" size="27" signed="true"/>
   </ins>
 
   <ins name="DISCARD" title="Discard fragment" opcode="0x20">
@@ -329,7 +329,7 @@
     <sr_count/>
     <slot/>
     <src>Address to load from after adding offset</src>
-    <imm name="offset" start="8" size="16"/>
+    <imm name="offset" start="8" size="16" signed="true"/>
   </ins>
 
   <ins name="STORE" title="Global memory store" opcode="0x61">
@@ -339,7 +339,7 @@
     <sr_count/>
     <slot/>
     <src>Address to store to after adding offset</src>
-    <imm name="offset" start="8" size="16"/>
+    <imm name="offset" start="8" size="16" signed="true"/>
   </ins>
 
   <ins name="BLEND" title="Blend render target" opcode="0x7C">
