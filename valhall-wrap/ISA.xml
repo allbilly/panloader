@@ -83,6 +83,114 @@
     <value>b3</value>
   </enum>
 
+  <enum name="Round mode">
+    <value desc="Round to even" default="true">rte</value>
+    <value desc="Round to positive">rtp</value>
+    <value desc="Round to negative">rtn</value>
+    <value desc="Round to zero">rtz</value>
+  </enum>
+
+  <enum name="Result type">
+    <value desc="Integer 1">i1</value>
+    <value desc="Float 1">f1</value>
+    <value desc="Minus 1">m1</value>
+    <reserved/>
+  </enum>
+
+  <enum name="Widen">
+    <value default="true">none</value>
+    <value>h0</value>
+    <value>h1</value>
+    <reserved/>
+  </enum>
+
+  <enum name="Clamp">
+    <desc>Clamp applied to the destination of a floating-point instruction.</desc>
+    <value default="true" desc="Identity">none</value>
+    <value desc="Clamp positive">clamp_0_inf</value>
+    <value desc="Clamp to $[-1, 1]$">clamp_m1_1</value>
+    <value desc="Clamp to $[0, 1]$">clamp_0_1</value>
+  </enum>
+
+  <enum name="Condition">
+    <value desc="Equal">eq</value>
+    <value desc="Greater than">gt</value>
+    <value desc="Greater than or equal">ge</value>
+    <value desc="Not equal">ne</value>
+    <value desc="Less than">lt</value>
+    <value desc="Less than or equal">le</value>
+    <value desc="Greater than or less than">gtlt</value>
+    <value desc="Totally ordered">total</value>
+  </enum>
+
+  <enum name="Dimension">
+    <desc>Texture dimension.</desc>
+    <value desc="1D or buffer">1D</value>
+    <value desc="2D or 2D array">2D</value>
+    <value desc="3D or 3D array">3D</value>
+    <value desc="Cube map or cube map array">cube</value>
+  </enum>
+
+  <enum name="LOD mode">
+    <desc>Level-of-detail selection mode in a texture instruction.</desc>
+    <value desc="Set to zero">zero</value>
+    <reserved/>
+    <reserved/>
+    <value desc="Computed based on neighboring fragments">computed</value>
+    <value desc="Explicitly specified in a register">explicit</value>
+    <value desc="Computed based on neighboring fragments added with bias in a register">computed_bias</value>
+    <value desc="Derived from a gradient descriptor in registers">grdesc</value>
+    <reserved/>
+  </enum>
+
+  <enum name="Register format">
+    <desc>Format of data loaded to / stored from registers for general memory access.</desc>
+    <reserved/>
+    <reserved/>
+    <value desc="32-bit floats">f32</value>
+    <value desc="16-bit floats">f16</value>
+    <value desc="32-bit unsigned integers">u32</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Staging register count">
+    <value>sr0</value>
+    <value>sr1</value>
+    <value>sr2</value>
+    <value>sr3</value>
+    <value>sr4</value>
+    <value>sr5</value>
+    <value>sr6</value>
+    <value>sr7</value>
+  </enum>
+
+  <enum name="Vector size">
+    <desc>Number of channels loaded/stored for general memory access.</desc>
+    <value default="true" desc="Scalar">none</value>
+    <value desc="2 channels">v2</value>
+    <value desc="3 channels">v3</value>
+    <value desc="4 channels">v4</value>
+  </enum>
+
+  <enum name="Slot">
+    <desc>Dependency slot set on a message-passing instruction that writes to registers. Before reading the destination, a future instruction must wait on the specified slot.</desc>
+    <value default="true" desc="Slot #0">slot0</value>
+    <value desc="Slot #1">slot1</value>
+    <value desc="Slot #2">slot2</value>
+    <reserved/>
+  </enum>
+
+  <enum name="Opcode size">
+    <desc>Identifies the size of many primary ALU opcode</desc>
+    <value desc="32-bit">32</value>
+    <value desc="16-bit">16</value>
+    <value desc="8-bit">8</value>
+    <value desc="64-bit">64</value>
+  </enum>
+
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
