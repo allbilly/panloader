@@ -355,7 +355,8 @@
 
   <group name="IADD" title="Integer addition (32-bit)" dests="1" opcode2="0">
     <ins name="IADD.u32" opcode="0xA0"/>
-    <ins name="IADD.s32" opcode="0x1A0"/>
+    <ins name="IADD.s32" opcode="0xA8"/>
+    <!-- <ins name="IADD.s32" opcode="0x1A0"/> -->
     <desc>A + B with optional saturation</desc>
     <src widen="true"/>
     <src widen="true"/>
@@ -371,34 +372,62 @@
     <saturate/>
   </group>
 
-  <group name="ISUB" title="Integer subtraction" dests="1" srcs="2" opcode2="1">
+  <group name="ISUB" title="Integer subtract (32-bit)" dests="1" opcode2="1">
     <ins name="ISUB.u32" opcode="0xA0"/>
+    <ins name="ISUB.s32" opcode="0xA8"/>
+    <!-- <ins name="ISUB.s32" opcode="0x1A0"/> -->
+    <desc>A - B with optional saturation</desc>
+    <src widen="true"/>
+    <src widen="true"/>
+    <saturate/>
+  </group>
+
+  <group name="ISUB" title="Integer subtract (8 and 16-bit)" dests="1" srcs="2" opcode2="1">
     <ins name="ISUB.v2u16" opcode="0xA1"/>
     <ins name="ISUB.v4u8" opcode="0xA2"/>
-    <ins name="ISUB.s32" opcode="0x1A0"/>
     <ins name="ISUB.v2s16" opcode="0x1A1"/>
     <ins name="ISUB.v4s8" opcode="0x1A2"/>
+    <desc>A - B with optional saturation</desc>
     <saturate/>
-    <desc>A - B with optional saturation.</desc>
   </group>
 
   <!-- TODO: FMKVEC -->
 
-  <group name="IMUL" title="Integer multiplication" dests="1" srcs="2" opcode2="0x0A">
+  <group name="IMUL" title="Integer multiply (32-bit)" dests="1" opcode2="0x0A">
     <ins name="IMUL.u32" opcode="0xA0"/>
-    <ins name="IMUL.v2u16" opcode="0xA1"/>
-    <ins name="IMUL.v4u8" opcode="0xA2"/>
-    <ins name="IMUL.s32" opcode="0x1A0"/>
-    <ins name="IMUL.v2s16" opcode="0x1A1"/>
-    <ins name="IMUL.v4s8" opcode="0x1A2"/>
-    <desc>A * B</desc>
+    <ins name="IMUL.s32" opcode="0xA8"/>
+    <!-- <ins name="IMUL.s32" opcode="0x1A0"/> -->
+    <desc>A * B with optional saturation</desc>
+    <src widen="true"/>
+    <src widen="true"/>
+    <saturate/>
   </group>
 
-  <group name="HADD" title="Integer half-add" dests="1" srcs="2" opcode2="0x0B">
+  <group name="IMUL" title="Integer multiply (8 and 16-bit)" dests="1" srcs="2" opcode2="0x0A">
+    <ins name="IMUL.v2u16" opcode="0xA1"/>
+    <ins name="IMUL.v4u8" opcode="0xA2"/>
+    <ins name="IMUL.v2s16" opcode="0x1A1"/>
+    <ins name="IMUL.v4s8" opcode="0x1A2"/>
+    <desc>A * B with optional saturation</desc>
+    <saturate/>
+  </group>
+
+  <group name="HADD" title="Integer half-add (32-bit)" dests="1" opcode2="0x0B">
     <ins name="HADD.u32" opcode="0xA0"/>
+    <ins name="HADD.s32" opcode="0x1A0"/>
+    <mod name="rhadd" start="30" size="1"/>
+    <src widen="true"/>
+    <src widen="true"/>
+    <desc>
+      `(A + B) >> 1` without intermediate overflow, corresponding to `hadd()` in
+      OpenCL. With the `.rhadd` modifier set, it instead calculates
+      `(A + B + 1) >> 1`, corresponding to `rhadd()` in OpenCL.
+    </desc>
+  </group>
+
+  <group name="HADD" title="Integer half-add (8 and 16-bit)" dests="1" srcs="2" opcode2="0x0B">
     <ins name="HADD.v2u16" opcode="0xA1"/>
     <ins name="HADD.v4u8" opcode="0xA2"/>
-    <ins name="HADD.s32" opcode="0x1A0"/>
     <ins name="HADD.v2s16" opcode="0x1A1"/>
     <ins name="HADD.v4s8" opcode="0x1A2"/>
     <mod name="rhadd" start="30" size="1"/>
