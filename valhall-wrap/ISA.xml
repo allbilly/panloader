@@ -322,11 +322,14 @@
     <todo/>
   </ins>
 
-  <ins name="TODO.load" title="Global memory load" opcode="0x60">
+  <ins name="LOAD" title="Global memory load" opcode="0x60">
     <desc>Loads from main memory</desc>
-    <!-- TODO -->
+    <sr write="true"/>
+    <memory_size/>
+    <sr_count/>
     <slot/>
-    <src/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16"/>
   </ins>
 
   <ins name="STORE" title="Global memory store" opcode="0x61">
@@ -335,7 +338,7 @@
     <memory_size/>
     <sr_count/>
     <slot/>
-    <src/>
+    <src>Address to store to after adding offset</src>
     <imm name="offset" start="8" size="16"/>
   </ins>
 
