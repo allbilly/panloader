@@ -40,8 +40,9 @@ assert(ilut.attrib['name'] == "Immediates")
 immediates = [int(imm.text, base=0) for imm in ilut.findall('constant')]
 
 class EnumValue:
-    def __init__(self, value):
+    def __init__(self, value, default):
         self.value = value
+        self.default = default
 
 class Enum:
     def __init__(self, name, values):
@@ -53,9 +54,10 @@ def build_enum(el):
 
     for child in el:
         if child.tag == 'value':
-            values.append(EnumValue(child.text))
+            is_default = child.attrib.get('default', False)
+            values.append(EnumValue(child.text, is_default))
         elif child.tag == 'reserved':
-            values.append(EnumValue("reserved"))
+            values.append(EnumValue("reserved", False))
 
     return Enum(el.attrib['name'], values)
 

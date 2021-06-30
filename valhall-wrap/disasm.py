@@ -8,7 +8,7 @@ template = """
 % for en in ENUMS:
 static const char *valhall_${safe_name(en.name).lower()}[] = {
 % for v in en.values:
-    "${v.value}",
+    "${"" if v.default else v.value}",
 % endfor
 };
 
@@ -60,6 +60,21 @@ va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
 
 	if (abs)
 		fprintf(fp, ".abs");
+}
+
+static inline void
+va_print_widen(FILE *fp, enum va_op_size size, unsigned widen)
+{
+	if (size == VA_OP_SIZE_8) {
+		assert(widen < 16);
+		fputs(valhall_swizzles_8_bit[widen], fp);
+	} else if (size == VA_OP_SIZE_16) {
+		assert(widen < 16);
+		fputs(valhall_swizzles_16_bit[widen], fp);
+	} else {
+		widen &= 0x7;
+		fputs(valhall_swizzles_32_bit[widen], fp);
+	}
 }
 
 void

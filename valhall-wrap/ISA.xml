@@ -35,7 +35,7 @@
   </lut>
 
   <enum name="Swizzles (8-bit)">
-    <value>b0123</value>
+    <value default="true">b0123</value>
     <value>b3210</value>
     <value>b0101</value>
     <value>b2323</value>
@@ -56,7 +56,7 @@
   <enum name="Swizzles (16-bit)">
     <value>h00</value>
     <value>h10</value>
-    <value>h01</value>
+    <value default="true">h01</value>
     <value>h11</value>
     <value>b00</value>
     <value>b20</value>
@@ -73,7 +73,7 @@
   </enum>
 
   <enum name="Swizzles (32-bit)">
-    <value></value>
+    <value default="true">none</value>
     <reserved/>
     <value>h0</value>
     <value>h1</value>
