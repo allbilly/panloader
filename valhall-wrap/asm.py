@@ -75,6 +75,7 @@ def parse_asm(line):
         die(f"Expected . after instruction in {head}")
 
     mods = head[len(ins.name) + 1:].split(".")
+    modifier_map = {}
 
     tail = line[(len(head) + 1):]
     operands = [x.strip() for x in tail.split(",")]
@@ -101,7 +102,7 @@ def parse_asm(line):
                 'Expected consecutive staging registers, got {sr}')
 
         encoded |= ((0x40 | base) << 40)
-        encoded |= (sr_count << 33)
+        modifier_map["staging_register_count"] = sr_count
         operands = operands[1:]
 
     for op, dest in zip(operands, ins.dests):
@@ -166,7 +167,6 @@ def parse_asm(line):
     encoded |= (ins.opcode2 << ins.secondary_shift)
 
     # Encode modifiers
-    modifier_map = {}
     for mod in mods:
         if len(mod) == 0:
             continue

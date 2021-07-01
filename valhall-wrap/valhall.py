@@ -78,7 +78,7 @@ class Modifier:
             assert(len(defaults) <= 1)
             
             if len(defaults) > 0:
-                self.default = self.bare_values.index(defaults[0])
+                self.default = self.bare_values.index(defaults[0].value)
             else:
                 self.default = None
 
