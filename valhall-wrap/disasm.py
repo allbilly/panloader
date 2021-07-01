@@ -5,8 +5,8 @@ from mako import exceptions
 template = """
 #include "disassemble.h"
 
-% for en in ENUMS:
-static const char *valhall_${safe_name(en.name)}[] = {
+% for name, en in ENUMS.items():
+static const char *valhall_${name}[] = {
 % for v in en.values:
     "${"" if v.default else "." + v.value}",
 % endfor
