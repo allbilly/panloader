@@ -626,7 +626,7 @@ pandecode_shader(mali_ptr addr, const char *label)
         uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
 
 	/* Shader replacement */
-	if (0) {
+	if (1) {
 		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
 		fseek(fp, 0L, SEEK_END);
 		unsigned size = ftell(fp);
@@ -985,6 +985,11 @@ pandecode_dump_mappings(void)
 
       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF) {
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (growable)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
+      } else if (!(mmap_array[i].flags & MALI_MEM_PROT_CPU_RD)) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (invisible)\n\n",
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
 	      continue;

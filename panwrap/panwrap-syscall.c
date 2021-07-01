@@ -233,7 +233,7 @@ int ioctl(int fd, int _request, ...)
 					pandecode_jc(atoms[i].jc, bifrost, product_id);
 			}
 
-//         pandecode_dump_mappings();
+         pandecode_dump_mappings();
 		} else {
 			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
 		}
@@ -245,10 +245,8 @@ int ioctl(int fd, int _request, ...)
 		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
-#if 0
 		if (args->in.flags & MALI_MEM_PROT_CPU_WR)
 			args->in.flags |= MALI_MEM_PROT_CPU_RD;
-#endif
 
 		alloc_va_pages = args->in.va_pages;
 #else

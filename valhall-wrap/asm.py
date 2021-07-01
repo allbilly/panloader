@@ -136,6 +136,8 @@ def parse_asm(line):
             imod = imod[0]
 
             encoded |= (1 << imod.start)
+        elif mod =='unk1':
+            encoded |= (1 << 57)
         else:
             die(f"TODO: mod {mod}")
 
