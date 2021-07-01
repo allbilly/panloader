@@ -26,10 +26,17 @@ va_print_src(FILE *fp, uint8_t src)
 	unsigned value = (src & 0x3F);
 
 	if (type == VA_SRC_IMM_TYPE) {
-        if (value >= 32)
+        if (value == 0x22)
+            fprintf(fp, "tls_ptr");
+        else if (value == 0x23)
+            fprintf(fp, "tls_ptr.hi");
+        else if (value == 0x26)
+            fprintf(fp, "wls_ptr");
+        else if (value == 0x27)
+            fprintf(fp, "wls_ptr.hi");
+        else if (value >= 32)
             fprintf(fp, "unk:%X", value);
         else
-//        assert(value < 32 && "overflow in LUT");
             fprintf(fp, "0x%X", va_immediates[value]);
 	} else if (type == VA_SRC_UNIFORM_TYPE) {
 		fprintf(fp, "u%u", value);
