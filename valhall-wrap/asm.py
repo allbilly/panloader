@@ -166,6 +166,7 @@ def parse_asm(line):
     encoded |= (ins.opcode2 << ins.secondary_shift)
 
     # Encode modifiers
+    modifier_map = {}
     for mod in mods:
         if len(mod) == 0:
             continue
@@ -200,8 +201,15 @@ def parse_asm(line):
             value = opts.bare_values.index(mod)
             assert(value is not None)
 
-            assert(value < (1 << opts.size))
-            encoded |= (value << opts.start)
+            die_if(opts.name in modifier_map, f"{opts.name} specified twice")
+            modifier_map[opts.name] = value
+
+    for mod in ins.modifiers:
+        value = modifier_map.get(mod.name, mod.default)
+        die_if(value is None, f"Missing required modifier {mod.name}")
+
+        assert(value < (1 << opts.size))
+        encoded |= (value << opts.start)
 
     return encoded
 

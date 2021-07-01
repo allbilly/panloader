@@ -70,8 +70,17 @@ class Modifier:
 
         if size == 1:
             self.bare_values = ['', '.' + name]
+            self.default = 0
         else:
-            self.bare_values = [x.value for x in enums[name].values]
+            enum = enums[name]
+            self.bare_values = [x.value for x in enum.values]
+            defaults = [x for x in enum.values if x.default]
+            assert(len(defaults) <= 1)
+            
+            if len(defaults) > 0:
+                self.default = self.bare_values.index(defaults[0])
+            else:
+                self.default = None
 
 def Flag(name, start):
     return Modifier(name, start, 1)
