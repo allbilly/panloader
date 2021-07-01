@@ -351,6 +351,8 @@
     <sr write="true"/>
     <memory_size/>
     <sr_count/>
+    <mod name="zext" start="36" size="1"/>
+    <mod name="unk39" start="39" size="1"/>
     <slot/>
     <src>Address to load from after adding offset</src>
     <imm name="offset" start="8" size="16" signed="true"/>
