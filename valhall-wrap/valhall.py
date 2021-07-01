@@ -88,13 +88,14 @@ MODIFIERS = {
 
 # Model a single instruction
 class Source:
-    def __init__(self, is_float = False, swizzle = False, widen = False, lanes = False, absneg = False, notted = False):
+    def __init__(self, is_float = False, swizzle = False, widen = False, lanes = False, lane = False, absneg = False, notted = False):
         self.is_float = is_float or absneg
         self.absneg = absneg
         self.notted = notted
         self.swizzle = swizzle
         self.widen = widen
         self.lanes = lanes
+        self.lane = lane
 
 class Dest:
     def __init__(self):
@@ -157,6 +158,7 @@ def build_source(el):
             swizzle = el.get('swizzle', False),
             widen = el.get('widen', False),
             lanes = el.get('lanes', False),
+            lane = el.get('lane', False),
             notted = el.get('not', False))
 
 def build_imm(el):
