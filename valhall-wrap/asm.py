@@ -94,14 +94,14 @@ def parse_asm(line):
 
         sr_count = len(regs)
         die_if(sr_count < 1, f'Expected staging register, got {sr}')
-        die_if(sr_count > 4, f'Too many staging registers {sr_count}')
+        die_if(sr_count > 7, f'Too many staging registers {sr_count}')
 
         base = regs[0]
         die_if(any([reg != (base + i) for i, reg in enumerate(regs)]),
                 'Expected consecutive staging registers, got {sr}')
 
-        encoded |= (base << 60)
-        encoded |= ((sr_count - 1) << 33)
+        encoded |= ((0x40 | base) << 40)
+        encoded |= (sr_count << 33)
         operands = operands[1:]
 
     for op, dest in zip(operands, ins.dests):
@@ -208,12 +208,8 @@ def parse_asm(line):
 # ---
 import struct
 with open("input.txt", "r") as f:
-    INSTRS = [parse_asm(ln) for ln in f.read().strip().split('\n')]
+    lines = f.read().strip().split('\n')
 
-SHADD = 0x01ABC00020273C80
-STORE = 0x7861420218000040
-INSTRS = INSTRS + [SHADD, STORE] # Write out r2 to u0:u1 + (r60 * 4)
-
-packed = b''.join([struct.pack('<Q', x) for x in INSTRS])
+packed = b''.join([struct.pack('<Q', parse_asm(ln)) for ln in lines])
 with open("dump.bin", "wb") as f:
     f.write(packed)
