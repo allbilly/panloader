@@ -20,16 +20,12 @@ def parse_int(s, minimum, maximum):
 
     return number
 
-def encode_source(op, discard=False):
+def encode_source(op):
     if op[0] == '`':
-        if op[1] != 'r':
-            die(f"Expected register after discard {op}")
-     
-        return encode_source(op[1:], discard = True)
-
-    if op[0] == 'r':
-        # Encode register, number, discard
-        return parse_int(op[1:], 0, 63) | (0x40 if discard else 0)
+        die_if(op[1] != 'r', f"Expected register after discard {op}")
+        return parse_int(op[2:], 0, 63) | 0x40
+    elif op[0] == 'r':
+        return parse_int(op[1:], 0, 63)
     elif op[0] == 'u':
         return parse_int(op[1:], 0, 63) | 0x80
     elif op[0] == 'i':
