@@ -40,6 +40,10 @@ assert(ilut.attrib['name'] == "Immediates")
 immediates = [int(imm.text, base=0) for imm in ilut.findall('constant')]
 enums = {}
 
+def xmlbool(s):
+    assert(s.lower() in ["false", "true"])
+    return False if s.lower() == "false" else True
+
 class EnumValue:
     def __init__(self, value, default):
         self.value = value
@@ -69,7 +73,7 @@ class Modifier:
         self.size = size
 
         if size == 1:
-            self.bare_values = ['', '.' + name]
+            self.bare_values = ['', name]
             self.default = 0
         else:
             enum = enums[name]
@@ -181,8 +185,8 @@ def build_instr(el, overrides = {}):
     # Get staging register
     staging = None
     for sr in el.findall('sr'):
-        r = sr.attrib.get('read', 'false')
-        w = sr.attrib.get('write', 'false')
+        r = xmlbool(sr.attrib.get('read', 'false'))
+        w = xmlbool(sr.attrib.get('write', 'false'))
         staging = Staging(r, w)
 
     # Get immediates

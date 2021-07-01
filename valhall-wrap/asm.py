@@ -101,7 +101,8 @@ def parse_asm(line):
         die_if(any([reg != (base + i) for i, reg in enumerate(regs)]),
                 'Expected consecutive staging registers, got {sr}')
 
-        encoded |= ((0x40 | base) << 40)
+        flags = (0x80 if ins.staging.write else 0) | (0x40 if ins.staging.read else 0)
+        encoded |= ((flags | base) << 40)
         modifier_map["staging_register_count"] = sr_count
         operands = operands[1:]
 
@@ -208,8 +209,8 @@ def parse_asm(line):
         value = modifier_map.get(mod.name, mod.default)
         die_if(value is None, f"Missing required modifier {mod.name}")
 
-        assert(value < (1 << opts.size))
-        encoded |= (value << opts.start)
+        assert(value < (1 << mod.size))
+        encoded |= (value << mod.start)
 
     return encoded
 
