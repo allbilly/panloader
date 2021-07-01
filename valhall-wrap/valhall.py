@@ -108,6 +108,7 @@ class Staging:
     def __init__(self, read = False, write = False):
         self.read = read
         self.write = write
+        self.encoded_flags = (0x80 if write else 0) | (0x40 if read else 0)
 
 class Immediate:
     def __init__(self, name, start, size, signed):

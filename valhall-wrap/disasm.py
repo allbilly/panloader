@@ -109,6 +109,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if len(op.dests) > 0:
             va_print_dest(fp, (instr >> 40), true);
 % elif op.staging is not None:
+            assert((instr & 0x80) == ${op.staging.encoded_flags});
             for (unsigned i = 0; i < ((instr >> 33) & MASK(3)); ++i) {
                 fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
                         (uint32_t) (((instr >> 40) & 0x3F) + i));

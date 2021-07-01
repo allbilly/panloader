@@ -101,8 +101,7 @@ def parse_asm(line):
         die_if(any([reg != (base + i) for i, reg in enumerate(regs)]),
                 'Expected consecutive staging registers, got {sr}')
 
-        flags = (0x80 if ins.staging.write else 0) | (0x40 if ins.staging.read else 0)
-        encoded |= ((flags | base) << 40)
+        encoded |= ((ins.staging.encoded_flags | base) << 40)
         modifier_map["staging_register_count"] = sr_count
         operands = operands[1:]
 
