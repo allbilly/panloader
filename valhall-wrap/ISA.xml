@@ -437,18 +437,38 @@
   <ins name="CLZ.i32" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x4">
     <desc>
       Used as a primitive for various bitwise operations.
-      Only available as 32-bit. Other bitsizes require explicit conversions.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="CLZ.v2i16" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x5">
+    <desc>
+      Used as a primitive for various bitwise operations.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="CLZ.v4i8" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x6">
+    <desc>
+      Used as a primitive for various bitwise operations.
     </desc>
     <src/>
   </ins>
 
   <ins name="ABS.i32" title="Absolute value" dests="1" opcode="0x91" opcode2="0x8">
     <desc>
-      Only available as 32-bit. Smaller bitsizes require explicit conversions.
       64-bit abs may be constructed in 4 instructions (5 clocks) by checking the
       sign with `ICMP.s32.lt.m1 hi, 0` and negating based on the result with
       `IADD.s64` and `LSHIFT_XOR.i32` on each half.
     </desc>
+    <src widen="true"/>
+  </ins>
+
+  <ins name="ABS.v2i16" title="Absolute value" dests="1" opcode="0x91" opcode2="0x9">
+    <src widen="true"/>
+  </ins>
+
+  <ins name="ABS.v4i8" title="Absolute value" dests="1" opcode="0x91" opcode2="0xa">
     <src/>
   </ins>
 
