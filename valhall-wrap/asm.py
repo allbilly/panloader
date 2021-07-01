@@ -80,6 +80,7 @@ def parse_asm(line):
     # Encode each operand
     if ins.staging:
         sr = operands[0]
+        die_if(sr[0] != '@', f'Expected staging register, got {sr}')
         print(sr)
         operands = operands[1:]
 
