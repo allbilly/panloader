@@ -806,15 +806,16 @@
     <field name="Scissor Maximum Y" size="16" start="7:16" type="uint"/>
   </struct>
 
-  <struct name="Local Storage" size="8">
-    <field name="TLS Size" size="5" start="0:0" type="uint"/>
+  <struct name="Thread Storage" size="8">
+    <field name="TLS Shift" size="5" start="0:0" type="uint"/>
     <field name="TLS Initial Stack Pointer Offset" size="27" start="0:5" type="uint"/>
     <field name="WLS Instances" size="5" start="1:0" type="uint" modifier="log2" prefix="MALI_LOCAL_STORAGE">
       <value name="No Workgroup Mem" value="0x80000000"/>
     </field>
     <field name="WLS Size Base" size="2" start="1:5" type="uint"/>
     <field name="WLS Size Scale" size="5" start="1:8" type="uint"/>
-    <field name="TLS Base Pointer" size="64" start="2:0" type="address"/>
+    <field name="TLS Base Pointer" size="32" start="2:0" type="address"/>
+    <field name="TLS Size" size="32" start="3:0" type="uint"/>
     <field name="WLS Base Pointer" size="64" start="4:0" type="address"/>
   </struct>
 
@@ -1166,7 +1167,6 @@
   </struct>
 
   <aggregate name="Multi-Target Framebuffer">
-    <section name="Local Storage" offset="0" type="Local Storage"/>
     <section name="Bifrost Parameters" offset="0" type="Bifrost Framebuffer Parameters"/>
     <section name="Parameters" offset="32" type="Multi-Target Framebuffer Parameters"/>
     <section name="Tiler Weights" offset="96" type="Midgard Tiler Weights"/>
@@ -1235,9 +1235,10 @@
 
   <struct name="Compute Payload" size="88">
   <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
-  Some specific things here ... this should be split out into a pair of valhall
-  draw descriptors once I figure the rest of the structure here -->
+    Some specific things here ... this should be split out into a valhall
+    draw descriptors once I figure the rest of the structure here -->
     <field name="Shader" start="18:0" size="64" type="address"/>
+    <field name="Thread Storage" start="20:0" size="64" type="address"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->

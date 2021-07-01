@@ -82,7 +82,7 @@ def parse_asm(line):
 
     tail = line[(len(head) + 1):]
     operands = [x.strip() for x in tail.split(",")]
-    if len(operands) != len(ins.srcs) + len(ins.dests):
+    if len(operands) != len(ins.srcs) + len(ins.dests) + len(ins.immediates):
         die(f"Wrong number of operands in {line}")
 
     # Encode each operand
@@ -117,6 +117,21 @@ def parse_asm(line):
                 encoded |= int(mod[1:]) << 26
             elif mod[0] == "h":
                 die("TODO") # TODO
+
+        for i, (op, imm) in enumerate(zip(operands[len(ins.dests) + len(ins.srcs):], ins.immediates)):
+            if op[0] == '#':
+                die_if(imm.name != 'constant', "Wrong syntax for immediate")
+            else:
+                parts = op.split(':')
+                die_if(len(parts) != 2, f"Wrong syntax for immediate, wrong number of colons in {op}")
+                die_if(parts[0] != imm.name, f"Wrong immediate, expected {imm.name}, got {parts[0]}")
+                try:
+                    val = int(parts[1], base = 0)
+                except ValueError:
+                    die(f"Could not parse value of {op}")
+                die_if(imm.signed, "TODO: sign extension") # TODO
+                die_if(val >= (1 << imm.size), f"Value {val} overflows range of immediate {imm.name}")
+                encoded |= (val << imm.start)
 
     # Encode the operation itself
     encoded |= (ins.opcode << 48)

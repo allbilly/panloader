@@ -173,11 +173,11 @@ struct pandecode_fbd {
 };
 
 static void
-pandecode_compute_fbd(uint64_t gpu_va, int job_no)
+pandecode_thread_storage(uint64_t gpu_va)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
-        const struct mali_local_storage_packed *PANDECODE_PTR_VAR(s, mem, (mali_ptr) gpu_va);
-        DUMP_CL(LOCAL_STORAGE, s, "Local Storage:\n");
+        const struct mali_thread_storage_packed *PANDECODE_PTR_VAR(s, mem, (mali_ptr) gpu_va);
+        DUMP_CL(THREAD_STORAGE, s, "Thread Storage:\n");
 }
 
 static void
@@ -517,9 +517,6 @@ pandecode_vertex_tiler_postfix_pre(
 {
         struct pandecode_mapped_memory *attr_mem;
 
-	if (p->fbd)
-		pandecode_compute_fbd(p->fbd & ~1, job_no);
-
         int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
         int texture_count = 0, sampler_count = 0;
 
@@ -665,6 +662,8 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
         pan_section_unpack(p, COMPUTE_JOB, PAYLOAD, payload);
 
 	pandecode_shader(payload.shader, "Shader");
+	if (payload.thread_storage)
+		pandecode_thread_storage(payload.thread_storage);
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
 
