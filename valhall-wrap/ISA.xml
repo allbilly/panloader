@@ -34,6 +34,24 @@
     <constant desc="Half-float $\pi$">0x42480000</constant>
   </lut>
 
+  <enum name="Special constants">
+    <desc>
+      Situated between the immediates hard-coded in the hardware and the
+      uniforms defined purely in software, Valhall has a some special
+      "constants" passing through data structures. These are encoded like the
+      table of immediate, as if special constant $i$ were lookup table entry
+      $32 + i$.
+    </desc>
+    <reserved/>
+    <reserved/>
+    <value desc="Thread local storage base pointer (low word)">tls_ptr</value>
+    <value desc="Thread local storage base pointer (high word)">tls_ptr.hi</value>
+    <reserved/>
+    <reserved/>
+    <value desc="Workgroup local storage base pointer (low word)">wls_ptr</value>
+    <value desc="Workgroup local storage base pointer (high word)">wls_ptr.hi</value>
+  </enum>
+
   <enum name="Swizzles (8-bit)">
     <value default="true">b0123</value>
     <value>b3210</value>
@@ -524,6 +542,14 @@
   <ins name="NOT.i64" title="Bitwise complement" dests="1" opcode="0x191" opcode2="0xE">
     <desc>
       For fully featured bitwise operation, see the shift opcodes.
+    </desc>
+    <src/>
+  </ins>
+
+  <ins name="WMASK" title="Warp mask" dests="1" opcode="0x95">
+    <desc>
+      Returns the mask of lanes ever active within the warp (subgroup). The
+      number of work-items in a subgroup is given as the popcount of this value.
     </desc>
     <src/>
   </ins>
