@@ -27,6 +27,17 @@ def encode_source(op, discard=False):
 
         # Encode register, number, discard
         return number | (0x40 if discard else 0)
+    elif op[0] == 'u':
+        try:
+            number = int(op[1:])
+        except ValueError:
+            die(f"Expected number after uniform {op}")
+
+        if number > 63 or number < 0:
+            die(f"Range error on register {op}")
+
+        # Encode number, uniform
+        return number | 0x80
     elif op[0] == 'i':
         return int(op[3:]) | 0xC0
     else:
@@ -121,17 +132,19 @@ def parse_asm(line):
         for i, (op, imm) in enumerate(zip(operands[len(ins.dests) + len(ins.srcs):], ins.immediates)):
             if op[0] == '#':
                 die_if(imm.name != 'constant', "Wrong syntax for immediate")
+                parts = [imm.name, op[1:]]
             else:
                 parts = op.split(':')
                 die_if(len(parts) != 2, f"Wrong syntax for immediate, wrong number of colons in {op}")
                 die_if(parts[0] != imm.name, f"Wrong immediate, expected {imm.name}, got {parts[0]}")
-                try:
-                    val = int(parts[1], base = 0)
-                except ValueError:
-                    die(f"Could not parse value of {op}")
-                die_if(imm.signed, "TODO: sign extension") # TODO
-                die_if(val >= (1 << imm.size), f"Value {val} overflows range of immediate {imm.name}")
-                encoded |= (val << imm.start)
+
+            try:
+                val = int(parts[1], base = 0)
+            except ValueError:
+                die(f"Could not parse value of {op}")
+            die_if(imm.signed, "TODO: sign extension") # TODO
+            die_if(val >= (1 << imm.size), f"Value {val} overflows range of immediate {imm.name}")
+            encoded |= (val << imm.start)
 
     # Encode the operation itself
     encoded |= (ins.opcode << 48)
