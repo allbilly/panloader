@@ -1,7 +1,10 @@
 import sys
 from valhall import instructions
 
+LINE = ''
+
 def die(s):
+    print(LINE)
     print(s)
     sys.exit(1)
 
@@ -46,6 +49,8 @@ def encode_dest(op):
     return parse_int(reg[1:], 0, 63) | (wrmask << 6)
 
 def parse_asm(line):
+    global LINE
+    LINE = line # For better errors
     encoded = 0
 
     # Figure out mnemonic
@@ -80,8 +85,23 @@ def parse_asm(line):
     # Encode each operand
     if ins.staging:
         sr = operands[0]
+
         die_if(sr[0] != '@', f'Expected staging register, got {sr}')
-        print(sr)
+        parts = sr[1:].split(':')
+
+        die_if(any([x[0] != 'r' for x in parts]), f'Expected registers, got {sr}')
+        regs = [parse_int(x[1:], 0, 63) for x in parts]
+
+        sr_count = len(regs)
+        die_if(sr_count < 1, f'Expected staging register, got {sr}')
+        die_if(sr_count > 4, f'Too many staging registers {sr_count}')
+
+        base = regs[0]
+        die_if(any([reg != (base + i) for i, reg in enumerate(regs)]),
+                'Expected consecutive staging registers, got {sr}')
+
+        encoded |= (base << 60)
+        encoded |= ((sr_count - 1) << 33)
         operands = operands[1:]
 
     for op, dest in zip(operands, ins.dests):
@@ -128,8 +148,15 @@ def parse_asm(line):
             die_if(len(parts) != 2, f"Wrong syntax for immediate, wrong number of colons in {op}")
             die_if(parts[0] != imm.name, f"Wrong immediate, expected {imm.name}, got {parts[0]}")
 
-        val = parse_int(parts[1], 0, (1 << imm.size))
-        die_if(imm.signed, "TODO: sign extension") # TODO
+        if imm.signed:
+            minimum = -(1 << (imm.size - 1))
+            maximum = +(1 << (imm.size - 1)) - 1
+        else:
+            minimum = 0
+            maximum = (1 << imm.size) - 1
+
+        val = parse_int(parts[1], minimum, maximum)
+        die_if(val < 0, "TODO: sign extension") # TODO
         encoded |= (val << imm.start)
 
     operands = operands[len(ins.immediates):]
