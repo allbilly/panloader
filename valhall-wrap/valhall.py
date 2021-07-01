@@ -38,6 +38,7 @@ instructions = []
 ilut = root.findall('lut')[0]
 assert(ilut.attrib['name'] == "Immediates")
 immediates = [int(imm.text, base=0) for imm in ilut.findall('constant')]
+enums = {}
 
 class EnumValue:
     def __init__(self, value, default):
@@ -67,24 +68,13 @@ class Modifier:
         self.start = start
         self.size = size
 
+        if size == 1:
+            self.bare_values = ['', '.' + name]
+        else:
+            self.bare_values = [x.value for x in enums[name].values]
+
 def Flag(name, start):
     return Modifier(name, start, 1)
-
-MODIFIERS = {
-    "regfmt": Modifier("register_format", 24, 3),
-    "memory_size": Modifier("memory_size", 27, 3),
-    "vecsize": Modifier("vector_size", 28, 2),
-
-    "slot": Modifier("slot", 30, 2),
-    "roundmode": Modifier("round_mode", 30, 2),
-    "result_type": Modifier("result_type", 30, 2),
-    "saturate": Flag("saturate", 30),
-    "not_result": Flag("not_result", 30),
-
-    "cmp": Modifier("condition", 32, 3),
-    "clamp": Modifier("clamp", 32, 3),
-    "sr_count": Modifier("staging_register_count", 33, 3),
-}
 
 # Model a single instruction
 class Source:
@@ -135,10 +125,7 @@ class Instruction:
             self.secondary_mask |= 0x10
 
         assert(len(dests) == 0 or not staging)
-        # TODO: fix widens on imul
-        #print(name)
-        #print(opcode2, self.secondary_mask)
-        #        assert((opcode2 & self.secondary_mask) == opcode2)
+        assert((opcode2 & self.secondary_mask) == opcode2)
 
     def bit_neg(self, i):
         assert(self.srcs[i].absneg)
@@ -216,16 +203,6 @@ def build_group(el):
             'opcode2': ins.attrib.get('opcode2'),
         })
 
-# Parse out the instructions
-for child in root:
-    if child.tag == 'group':
-        build_group(child)
-    elif child.tag == 'ins':
-        build_instr(child)
-
-# Parse out the enums in the ISA
-enums = [build_enum(x) for x in root.findall('enum')]
-
 def to_alphanum(name):
     substitutions = {
         ' ': '_',
@@ -258,7 +235,7 @@ def safe_name(name):
     if not name[0].isalpha():
         name = '_' + name
 
-    return name
+    return name.lower()
 
 # Parses out the size part of an opocde name
 def typesize(opcode):
@@ -273,3 +250,29 @@ def typesize(opcode):
             return int(opcode[-2:])
         except:
             return 32
+
+for child in root.findall('enum'):
+    enums[safe_name(child.attrib['name'])] = build_enum(child)
+
+MODIFIERS = {
+    "regfmt": Modifier("register_format", 24, 3),
+    "memory_size": Modifier("memory_size", 27, 3),
+    "vecsize": Modifier("vector_size", 28, 2),
+
+    "slot": Modifier("slot", 30, 2),
+    "roundmode": Modifier("round_mode", 30, 2),
+    "result_type": Modifier("result_type", 30, 2),
+    "saturate": Flag("saturate", 30),
+    "not_result": Flag("not_result", 30),
+
+    "cmp": Modifier("condition", 32, 3),
+    "clamp": Modifier("clamp", 32, 3),
+    "sr_count": Modifier("staging_register_count", 33, 3),
+}
+
+# Parse the ISA
+for child in root:
+    if child.tag == 'group':
+        build_group(child)
+    elif child.tag == 'ins':
+        build_instr(child)

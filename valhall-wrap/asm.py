@@ -1,5 +1,5 @@
 import sys
-from valhall import instructions
+from valhall import instructions, enums
 
 LINE = ''
 
@@ -170,19 +170,38 @@ def parse_asm(line):
         if len(mod) == 0:
             continue
 
-        if mod == 'sat':
-            imod = [x for x in ins.modifiers if x.name == 'saturate']
-            if len(imod) == 0:
-                die(f"Modifier {mod} used but {ins.name} doesn't support it")
-            
-            assert(len(imod) == 1)
-            imod = imod[0]
-
-            encoded |= (1 << imod.start)
-        elif mod =='unk1':
+        if mod =='unk1':
             encoded |= (1 << 57)
+        elif mod.startswith('wait'):
+            slots = mod[len('wait'):]
+            try:
+                slots = set([int(x) for x in slots])
+            except ValueError:
+                die(f"Expected slots in {mod}")
+
+            known_slots = set([0, 1, 2, 6])
+            die_if(not slots.issubset(known_slots), f"Unknown slots in {mod}")
+
+            if 0 in slots:
+                encoded |= (1 << 59)
+            if 1 in slots:
+                encoded |= (1 << 60)
+            if 2 in slots:
+                encoded |= (1 << 61)
+            if 6 in slots:
+                encoded |= (1 << 62)
         else:
-            die(f"TODO: mod {mod}")
+            candidates = [c for c in ins.modifiers if mod in c.bare_values]
+
+            die_if(len(candidates) == 0, f"Invalid modifier {mod} used")
+            assert(len(candidates) == 1) # No ambiguous modifiers
+            opts = candidates[0]
+
+            value = opts.bare_values.index(mod)
+            assert(value is not None)
+
+            assert(value < (1 << opts.size))
+            encoded |= (value << opts.start)
 
     return encoded
 

@@ -6,7 +6,7 @@ template = """
 #include "disassemble.h"
 
 % for en in ENUMS:
-static const char *valhall_${safe_name(en.name).lower()}[] = {
+static const char *valhall_${safe_name(en.name)}[] = {
 % for v in en.values:
     "${"" if v.default else "." + v.value}",
 % endfor
