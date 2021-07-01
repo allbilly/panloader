@@ -171,7 +171,7 @@ def parse_asm(line):
         if len(mod) == 0:
             continue
 
-        if mod =='unk1':
+        if mod == 'ts':
             encoded |= (1 << 57)
         elif mod.startswith('wait'):
             slots = mod[len('wait'):]

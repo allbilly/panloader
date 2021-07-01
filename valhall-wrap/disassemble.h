@@ -22,7 +22,7 @@ static inline float fui(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
  * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
 struct va_metadata {
 	bool opcode_high : 1;
-	bool unk1 : 1;
+	bool loads_thread_storage : 1;
 	bool unk2 : 1;
 
 	/* Wait on general dependency slots after this instruction completes */
@@ -42,8 +42,9 @@ va_print_metadata(FILE *fp, uint8_t meta)
 	struct va_metadata m;
 	memcpy(&m, &meta, 1);
 
-	if (m.unk1)
-		fprintf(fp, ".unk1");
+	if (m.loads_thread_storage)
+		fprintf(fp, ".ts");
+
 	if (m.unk2)
 		fprintf(fp, ".unk2");
 
