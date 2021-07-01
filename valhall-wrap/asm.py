@@ -9,6 +9,17 @@ def die_if(cond, s):
     if cond:
         die(s)
 
+def parse_int(s, minimum, maximum):
+    try:
+        number = int(s, base = 0)
+    except ValueError:
+        die(f"Expected number {s}")
+
+    if number > maximum or number < minimum:
+        die(f"Range error on {s}")
+
+    return number
+
 def encode_source(op, discard=False):
     if op[0] == '`':
         if op[1] != 'r':
@@ -17,35 +28,17 @@ def encode_source(op, discard=False):
         return encode_source(op[1:], discard = True)
 
     if op[0] == 'r':
-        try:
-            number = int(op[1:])
-        except ValueError:
-            die(f"Expected number after register {op}")
-
-        if number > 63 or number < 0:
-            die(f"Range error on register {op}")
-
         # Encode register, number, discard
-        return number | (0x40 if discard else 0)
+        return parse_int(op[1:], 0, 63) | (0x40 if discard else 0)
     elif op[0] == 'u':
-        try:
-            number = int(op[1:])
-        except ValueError:
-            die(f"Expected number after uniform {op}")
-
-        if number > 63 or number < 0:
-            die(f"Range error on register {op}")
-
-        # Encode number, uniform
-        return number | 0x80
+        return parse_int(op[1:], 0, 63) | 0x80
     elif op[0] == 'i':
         return int(op[3:]) | 0xC0
     else:
         assert(0) #TODO: more operands
 
 def encode_dest(op):
-    if op[0] != 'r':
-        die(f"Expected register destination {op}")
+    die_if(op[0]!= 'r', f"Expected register destination {op}")
 
     parts = op.split(".")
     reg = parts[0]
@@ -54,16 +47,7 @@ def encode_dest(op):
     assert(len(parts) == 1)
     wrmask = 0x3
 
-    try:
-        number = int(reg[1:])
-    except ValueError:
-        die(f"Expected number after register {op}")
-
-    if number > 63 or number < 0:
-        die(f"Range error on register {op}")
-
-    # Encode register, writemask
-    return number | (wrmask << 6)
+    return parse_int(reg[1:], 0, 63) | (wrmask << 6)
 
 def parse_asm(line):
     encoded = 0
@@ -93,14 +77,21 @@ def parse_asm(line):
 
     tail = line[(len(head) + 1):]
     operands = [x.strip() for x in tail.split(",")]
-    if len(operands) != len(ins.srcs) + len(ins.dests) + len(ins.immediates):
-        die(f"Wrong number of operands in {line}")
+    expected_op_count = len(ins.srcs) + len(ins.dests) + len(ins.immediates) + (1 if ins.staging else 0)
+    if len(operands) != expected_op_count:
+        die(f"Wrong number of operands in {line}, expected {expected_op_count}")
 
     # Encode each operand
+    if ins.staging:
+        sr = operands[0]
+        print(sr)
+        operands = operands[1:]
+
     for op, dest in zip(operands, ins.dests):
         encoded |= encode_dest(op) << 40
+    operands = operands[len(ins.dests):]
 
-    for i, (op, src) in enumerate(zip(operands[len(ins.dests):], ins.srcs)):
+    for i, (op, src) in enumerate(zip(operands, ins.srcs)):
         parts = op.split('.')
         encoded |= encode_source(parts[0]) << (i * 8)
 
@@ -129,22 +120,22 @@ def parse_asm(line):
             elif mod[0] == "h":
                 die("TODO") # TODO
 
-        for i, (op, imm) in enumerate(zip(operands[len(ins.dests) + len(ins.srcs):], ins.immediates)):
-            if op[0] == '#':
-                die_if(imm.name != 'constant', "Wrong syntax for immediate")
-                parts = [imm.name, op[1:]]
-            else:
-                parts = op.split(':')
-                die_if(len(parts) != 2, f"Wrong syntax for immediate, wrong number of colons in {op}")
-                die_if(parts[0] != imm.name, f"Wrong immediate, expected {imm.name}, got {parts[0]}")
+    operands = operands[len(ins.srcs):]
 
-            try:
-                val = int(parts[1], base = 0)
-            except ValueError:
-                die(f"Could not parse value of {op}")
-            die_if(imm.signed, "TODO: sign extension") # TODO
-            die_if(val >= (1 << imm.size), f"Value {val} overflows range of immediate {imm.name}")
-            encoded |= (val << imm.start)
+    for i, (op, imm) in enumerate(zip(operands, ins.immediates)):
+        if op[0] == '#':
+            die_if(imm.name != 'constant', "Wrong syntax for immediate")
+            parts = [imm.name, op[1:]]
+        else:
+            parts = op.split(':')
+            die_if(len(parts) != 2, f"Wrong syntax for immediate, wrong number of colons in {op}")
+            die_if(parts[0] != imm.name, f"Wrong immediate, expected {imm.name}, got {parts[0]}")
+
+        val = parse_int(parts[1], 0, (1 << imm.size))
+        die_if(imm.signed, "TODO: sign extension") # TODO
+        encoded |= (val << imm.start)
+
+    operands = operands[len(ins.immediates):]
 
     # Encode the operation itself
     encoded |= (ins.opcode << 48)
@@ -183,4 +174,3 @@ INSTRS = INSTRS + [SHADD, STORE] # Write out r2 to u0:u1 + (r60 * 4)
 packed = b''.join([struct.pack('<Q', x) for x in INSTRS])
 with open("dump.bin", "wb") as f:
     f.write(packed)
-
