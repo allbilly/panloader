@@ -209,6 +209,7 @@ def parse_asm(line):
 import struct
 with open("input.txt", "r") as f:
     lines = f.read().strip().split('\n')
+    lines = [l for l in lines if len(l) > 0 and l[0] != '#']
 
 packed = b''.join([struct.pack('<Q', parse_asm(ln)) for ln in lines])
 with open("dump.bin", "wb") as f:

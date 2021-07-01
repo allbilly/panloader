@@ -240,6 +240,13 @@
     <reserved/>
   </enum>
 
+  <enum name="Store segment">
+    <value default="none">global</value>
+    <reserved/>
+    <reserved/>
+    <value>tl</value>
+  </enum>
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
@@ -354,6 +361,7 @@
     <sr read="true"/>
     <memory_size/>
     <sr_count/>
+    <store_segment/>
     <slot/>
     <src>Address to store to after adding offset</src>
     <imm name="offset" start="8" size="16" signed="true"/>

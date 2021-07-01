@@ -245,8 +245,9 @@ int ioctl(int fd, int _request, ...)
 		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
-		if (args->in.flags & MALI_MEM_PROT_CPU_WR)
-			args->in.flags |= MALI_MEM_PROT_CPU_RD;
+		args->in.flags |= MALI_MEM_PROT_CPU_RD;
+		args->in.flags |= MALI_MEM_PROT_CPU_WR;
+		args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL);
 
 		alloc_va_pages = args->in.va_pages;
 #else

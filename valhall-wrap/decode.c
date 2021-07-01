@@ -178,6 +178,13 @@ pandecode_thread_storage(uint64_t gpu_va)
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
         const struct mali_thread_storage_packed *PANDECODE_PTR_VAR(s, mem, (mali_ptr) gpu_va);
         DUMP_CL(THREAD_STORAGE, s, "Thread Storage:\n");
+
+        pan_unpack(s, THREAD_STORAGE, temp);
+
+	struct pandecode_mapped_memory *mapped_mem = pandecode_find_mapped_gpu_mem_containing(temp.tls_base_pointer << 8);
+	hexdump(pandecode_dump_stream, mapped_mem->addr, mapped_mem->length, false);
+
+//	dump_buffer(temp.tls_base_pointer << 8, 16*16*16*4*256);
 }
 
 static void
@@ -623,7 +630,7 @@ pandecode_shader(mali_ptr addr, const char *label)
         uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
 
 	/* Shader replacement */
-	if (1) {
+	if (0) {
 		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
 		fseek(fp, 0L, SEEK_END);
 		unsigned size = ftell(fp);
