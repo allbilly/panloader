@@ -1135,8 +1135,12 @@
     <slot/>
   </ins>
 
-  <ins name="TODO.vartex" title="Fused varying-texturing" dests="1" opcode="0x130">
+  <ins name="TODO.vartex" title="Fused varying-texturing" opcode="0x130">
+    <desc>Only works for FP32 varyings.</desc>
+    <sr write="true"/>
+    <mod name="skip" start="39" size="1"/>
     <slot/>
+    <src>Image to read from</src>
   </ins>
 
   <ins name="FMA_RSCALE.f32" title="Fused floating-point multiply add with exponent bias" dests="1" opcode="0x160">
