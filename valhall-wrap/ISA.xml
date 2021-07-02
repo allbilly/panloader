@@ -278,6 +278,17 @@
     <value desc="Sixteen threads" default="true">subgroup16</value>
   </enum>
 
+  <enum name="Lane operation">
+    <desc>
+      Acts as a modifier on the lane specificier for a `CLPER` instruction. The
+      `accumulate` mode is required for efficient subgroup reductions.
+    </desc>
+    <value name="No operation" default="true">none</value>
+    <value name="Exclusive-or">xor</value>
+    <value name="Accumulate">accumulate</value>
+    <value name="Shift">shift</value>
+  </enum>
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
@@ -774,6 +785,7 @@
     <src/>
     <src widen="true"/>
     <subgroup/>
+    <lane_op/>
   </group>
 
   <group name="FMA" title="Fused floating-point multiply add" dests="1">

@@ -48,7 +48,9 @@ va_print_metadata(FILE *fp, uint8_t meta)
 	if (m.unk2)
 		fprintf(fp, ".unk2");
 
-	if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
+	if (m.wait_0 && m.wait_1 && m.wait_2 && m.wait_6) {
+		fprintf(fp, ".return");
+	} else if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
 		fprintf(fp, ".wait%s%s%s%s",
 				m.wait_0 ? "0" : "",
 				m.wait_1 ? "1" : "",

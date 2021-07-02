@@ -280,6 +280,7 @@ MODIFIERS = {
     "saturate": Flag("saturate", 30),
     "not_result": Flag("not_result", 30),
 
+    "lane_op": Modifier("lane_operation", 32, 2),
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 3),
     "sr_count": Modifier("staging_register_count", 33, 3),
