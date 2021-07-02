@@ -293,7 +293,7 @@
     <value desc="No special immediates" default="true">none</value>
     <value desc="Thread storage pointers">ts</value>
     <reserved/>
-    <value desc="Subgroup values">sg</value>
+    <value desc="Thread identification">id</value>
   </enum>
 
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">

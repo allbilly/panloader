@@ -85,6 +85,8 @@ va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
             } else if (imm_mode == 3) {
                 if (value == 0x22)
                     fprintf(fp, "lane_id");
+                else if (value == 0x26)
+                    fprintf(fp, "core_id");
                 else
                     fprintf(fp, "unk:%X", value);
             } else {
