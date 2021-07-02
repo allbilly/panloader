@@ -479,14 +479,14 @@
 
     <ins name="S16_TO_S32" opcode2="0x4"/>
     <ins name="S16_TO_F32" opcode2="0x5"/>
-    <ins name="S16_TO_F16" opcode2="0x7"/>
+    <ins name="V2S16_TO_V2F16" opcode2="0x7"/>
 
     <ins name="S32_TO_F32" opcode2="0x9"/>
     <ins name="F16_TO_F32" opcode2="0xB"/>
 
     <ins name="F32_TO_S32" opcode2="0xC"/>
     <ins name="FROUND.f32" opcode2="0xD"/>
-    <ins name="F16_TO_S16" opcode2="0xE"/>
+    <ins name="V2F16_TO_V2S16" opcode2="0xE"/>
     <ins name="FROUND.v2f16" opcode2="0xF"/>
 
     <ins name="U8_TO_U32" opcode2="0x10"/>
@@ -496,12 +496,12 @@
 
     <ins name="U16_TO_U32" opcode2="0x14"/>
     <ins name="U16_TO_F32" opcode2="0x15"/>
-    <ins name="U16_TO_F16" opcode2="0x17"/>
+    <ins name="V2U16_TO_V2F16" opcode2="0x17"/>
 
     <ins name="U32_TO_F32" opcode2="0x19"/>
 
     <ins name="F32_TO_U32" opcode2="0x1C"/>
-    <ins name="F16_TO_U16" opcode2="0x1E"/>
+    <ins name="V2F16_TO_V2U16" opcode2="0x1E"/>
 
     <!-- TODO: swizzles? lanes? -->
     <roundmode/>
@@ -805,8 +805,8 @@
     <ins name="FMA.v2f16" opcode="0xB3"/>
     <desc>(A * B) + C</desc>
     <clamp/>
-    <src absneg="true">A</src>
-    <src absneg="true">B</src>
+    <src absneg="true" swizzle="true">A</src>
+    <src absneg="true" swizzle="true">B</src>
     <src absneg="true">C</src>
   </group>
 
@@ -1116,6 +1116,7 @@
     <sr write="true"/>
     <sr_count/>
     <slot/>
+    <src>Image to read from</src>
   </ins>
 
   <ins name="TEX" title="Texture load" opcode="0x128">
