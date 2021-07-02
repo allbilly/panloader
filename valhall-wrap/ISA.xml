@@ -1111,9 +1111,11 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
-  <ins name="TODO.texfetch" title="Texel fetch" opcode="0x125">
+  <ins name="TEX_FETCH" title="Texel fetch" opcode="0x125">
+    <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
     <sr write="true"/>
+    <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
     <src>Image to read from</src>
@@ -1121,7 +1123,9 @@
 
   <ins name="TEX" title="Texture load" opcode="0x128">
     <desc>Ordinary texturing instruction using a sampler.</desc>
-    <imm name="offset_index" start="1" size="6"/>
+    <sr read="true"/>
+    <sr write="true"/>
+    <src>Image to read from</src>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
