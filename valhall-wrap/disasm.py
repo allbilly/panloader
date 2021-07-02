@@ -20,24 +20,35 @@ static const uint32_t va_immediates[32] = {
 };
 
 static inline void
-va_print_src(FILE *fp, uint8_t src)
+va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
 {
 	unsigned type = (src >> 6);
 	unsigned value = (src & 0x3F);
 
 	if (type == VA_SRC_IMM_TYPE) {
-        if (value == 0x22)
-            fprintf(fp, "tls_ptr");
-        else if (value == 0x23)
-            fprintf(fp, "tls_ptr.hi");
-        else if (value == 0x26)
-            fprintf(fp, "wls_ptr");
-        else if (value == 0x27)
-            fprintf(fp, "wls_ptr.hi");
-        else if (value >= 32)
-            fprintf(fp, "unk:%X", value);
-        else
+        if (value >= 32) {
+            if (imm_mode == 1) {
+                if (value == 0x22)
+                    fprintf(fp, "tls_ptr");
+                else if (value == 0x23)
+                    fprintf(fp, "tls_ptr.hi");
+                else if (value == 0x26)
+                    fprintf(fp, "wls_ptr");
+                else if (value == 0x27)
+                    fprintf(fp, "wls_ptr.hi");
+                else
+                    fprintf(fp, "unk:%X", value);
+            } else if (imm_mode == 3) {
+                if (value == 0x22)
+                    fprintf(fp, "lane_id");
+                else
+                    fprintf(fp, "unk:%X", value);
+            } else {
+                    fprintf(fp, "unk:%X", value);
+            }
+        } else {
             fprintf(fp, "0x%X", va_immediates[value]);
+        }
 	} else if (type == VA_SRC_UNIFORM_TYPE) {
 		fprintf(fp, "u%u", value);
 	} else {
@@ -47,7 +58,7 @@ va_print_src(FILE *fp, uint8_t src)
 }
 
 static inline void
-va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
+va_print_float_src(FILE *fp, uint8_t src, unsigned imm_mode, bool neg, bool abs)
 {
 	unsigned type = (src >> 6);
 	unsigned value = (src & 0x3F);
@@ -63,7 +74,7 @@ va_print_float_src(FILE *fp, uint8_t src, bool neg, bool abs)
 		return;
 	}
 
-	va_print_src(fp, src);
+	va_print_src(fp, src, imm_mode);
 
 	if (neg)
 		fprintf(fp, ".neg");
@@ -76,6 +87,7 @@ void
 va_disasm_instr(FILE *fp, uint64_t instr)
 {
    unsigned primary_opc = (instr >> 48) & MASK(9);
+   unsigned imm_mode = (instr >> 57) & MASK(2);
    unsigned secondary_opc = 0;
 
    switch (primary_opc) {
@@ -124,13 +136,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 <% no_comma = False %>
 % if src.absneg:
-            va_print_float_src(fp, instr >> ${8 * i},
+            va_print_float_src(fp, instr >> ${8 * i}, imm_mode,
                     instr & BIT(${op.bit_neg(i)}),
                     instr & BIT(${op.bit_abs(i)}));
 % elif src.is_float:
-            va_print_float_src(fp, instr >> ${8 * i}, false, false);
+            va_print_float_src(fp, instr >> ${8 * i}, imm_mode, false, false);
 % else:
-            va_print_src(fp, instr >> ${8 * i});
+            va_print_src(fp, instr >> ${8 * i}, imm_mode);
 % endif
 <%
     ts = typesize(op.name)
