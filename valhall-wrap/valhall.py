@@ -283,6 +283,8 @@ MODIFIERS = {
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 3),
     "sr_count": Modifier("staging_register_count", 33, 3),
+
+    "subgroup": Modifier("subgroup_size", 36, 2),
 }
 
 # Parse the ISA

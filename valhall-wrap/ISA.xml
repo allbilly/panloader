@@ -265,6 +265,19 @@
     <value>tl</value>
   </enum>
 
+  <enum name="Subgroup size">
+    <desc>
+      Selects the effective subgroup size from subgroup operations. The hardware
+      warps are sixteen threads on Valhall, but subdividing a warp may be useful
+      for API requirements. In particular, derivatives may be calculated with
+      quads (four threads).
+    </desc>
+    <value desc="Two threads">subgroup2</value>
+    <value desc="Four threads">subgroup4</value>
+    <value desc="Eight threads">subgroup8</value>
+    <value desc="Sixteen threads" default="true">subgroup16</value>
+  </enum>
+
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
@@ -548,10 +561,18 @@
 
   <ins name="WMASK" title="Warp mask" dests="1" opcode="0x95">
     <desc>
-      Returns the mask of lanes ever active within the warp (subgroup). The
-      number of work-items in a subgroup is given as the popcount of this value.
+      Returns the mask of lanes ever active within the warp (subgroup), such
+      that the source is nonzero. The number of work-items in a subgroup is
+      given as the popcount of this value with a nonzero input.
+
+      An all() subgroup operation may be constructed as `WMASK` of the input
+      compared for equality with `WMASK` of an nonzero value.
+
+      An any() subgroup operation may be constructed as `WMASK` of the input
+      compared against zero.
     </desc>
     <src/>
+    <subgroup/>
   </ins>
 
   <group name="FREXP" title="Fraction/exponent extract" dests="1" opcode="0x99">
@@ -739,7 +760,21 @@
     </desc>
   </group>
 
-  <!-- TODO: unknowns -->
+  <group name="CLPER" title="Cross-lane permute" dests="1" opcode2="0xF">
+    <ins name="CLPER.u32" opcode="0xA0"/>
+    <ins name="CLPER.v2u16" opcode="0xA1"/>
+    <ins name="CLPER.v4u8" opcode="0xA2"/>
+    <ins name="CLPER.s32" opcode="0xA8"/>
+    <ins name="CLPER.v2s16" opcode="0xA9"/>
+    <ins name="CLPER.v4s8" opcode="0x1A2"/>
+    <ins name="CLPER.u64" opcode="0x1A3"/>
+    <ins name="CLPER.s64" opcode="0x1AB"/>
+    <!-- <ins name="CLPER.s32" opcode="0x1A0"/> -->
+    <desc>Selects the value of A in the subgroup lane given by B. This implements subgroup broadcasts. It may be used as a primitive for screen space derivatives in fragment shaders.</desc>
+    <src/>
+    <src widen="true"/>
+    <subgroup/>
+  </group>
 
   <group name="FMA" title="Fused floating-point multiply add" dests="1">
     <ins name="FMA.f32" opcode="0xB2"/>
