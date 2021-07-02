@@ -83,6 +83,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     <%
         ops = OPCODES[bucket]
         ambiguous = (len(ops) > 1)
+        no_comma = True
     %>
 % if len(ops) > 0:
    case ${hex(bucket)}:
@@ -107,8 +108,10 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_metadata(fp, instr >> 56);
             fputs(" ", fp);
 % if len(op.dests) > 0:
+<% no_comma = false %>
             va_print_dest(fp, (instr >> 40), true);
 % elif op.staging is not None:
+<% no_comma = false %>
             assert(((instr >> 40) & 0xC0) == ${op.staging.encoded_flags});
             for (unsigned i = 0; i < ((instr >> 33) & MASK(3)); ++i) {
                 fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
@@ -116,7 +119,10 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             }
 % endif
 % for i, src in enumerate(op.srcs):
+% if not no_comma:
             fputs(", ", fp);
+% endif
+<% no_comma = False %>
 % if src.absneg:
             va_print_float_src(fp, instr >> ${8 * i},
                     instr & BIT(${op.bit_neg(i)}),
