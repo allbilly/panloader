@@ -17,53 +17,6 @@ static inline float fui(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 #define VA_SRC_UNIFORM_TYPE 0x2
 #define VA_SRC_IMM_TYPE 0x3
 
-/* Byte 7 specifies metadata for the instruction. It plays a similar role to
- * the clause header on Bifrost. TODO: possibly here based on bifrost clause
- * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
-struct va_metadata {
-	bool opcode_high : 1;
-	bool loads_thread_storage : 1;
-	bool unk2 : 1;
-
-	/* Wait on general dependency slots after this instruction completes */
-	bool wait_0 : 1;
-	bool wait_1 : 1;
-	bool wait_2 : 1;
-
-	/* Wait on slot #6 (presumed, via Bifrost) for ATEST */
-	bool wait_6 : 1;
-
-	bool unk3 : 1;
-} __attribute__((packed));
-
-static inline void
-va_print_metadata(FILE *fp, uint8_t meta)
-{
-	struct va_metadata m;
-	memcpy(&m, &meta, 1);
-
-	if (m.loads_thread_storage)
-		fprintf(fp, ".ts");
-
-	if (m.unk2)
-		fprintf(fp, ".unk2");
-
-	if (m.wait_0 && m.wait_1 && m.wait_2 && m.wait_6) {
-		fprintf(fp, ".return");
-	} else if (!m.wait_0 && m.wait_1 && !m.wait_2 && m.wait_6) {
-		fprintf(fp, ".reconverge");
-	} else if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
-		fprintf(fp, ".wait%s%s%s%s",
-				m.wait_0 ? "0" : "",
-				m.wait_1 ? "1" : "",
-				m.wait_2 ? "2" : "",
-				m.wait_6 ? "6" : "");
-	}
-
-	if (m.unk3)
-		fprintf(fp, ".unk3");
-}
-
 static inline void
 va_print_dest(FILE *fp, uint8_t dest, bool can_mask)
 {
