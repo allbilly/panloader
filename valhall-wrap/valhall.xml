@@ -814,8 +814,8 @@
     </field>
     <field name="WLS Size Base" size="2" start="1:5" type="uint"/>
     <field name="WLS Size Scale" size="5" start="1:8" type="uint"/>
-    <field name="TLS Base Pointer" size="32" start="2:0" type="address"/>
-    <field name="TLS Size" size="32" start="3:0" type="uint"/>
+    <!-- Encoded as (0x10000000 << 32) | (real_base >> 8) due to TLS hashing -->
+    <field name="TLS Base Pointer" size="64" start="2:0" type="address"/>
     <field name="WLS Base Pointer" size="64" start="4:0" type="address"/>
   </struct>
 
