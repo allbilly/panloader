@@ -189,9 +189,9 @@
 
   <enum name="Dimension">
     <desc>Texture dimension.</desc>
-    <value desc="1D or buffer">1D</value>
-    <value desc="2D or 2D array">2D</value>
-    <value desc="3D or 3D array">3D</value>
+    <value desc="1D or buffer">1d</value>
+    <value desc="2D or 2D array">2d</value>
+    <value desc="3D or 3D array">3d</value>
     <value desc="Cube map or cube map array">cube</value>
   </enum>
 
@@ -410,9 +410,7 @@
     <sr write="true"/>
     <sr_count/>
     <slot/>
-    <mod name="unk8" start="8" size="1"/>
-    <mod name="unk10" start="10" size="1"/>
-    <mod name="unk11" start="11" size="1"/>
+    <imm name="unk" start="8" size="4"/>
     <src>Linear ID</src>
   </ins>
 
@@ -673,6 +671,16 @@
     <clamp/>
     <src absneg="true" swizzle="true">A</src>
     <src absneg="true" swizzle="true">B</src>
+  </group>
+
+  <group name="V2F32_TO_V2F16" title="Vectorized floating-point conversion" dests="1" opcode2="4">
+    <ins name="V2F32_TO_V2F16" opcode="0xA5"/>
+    <desc>
+      Given a pair of 32-bit floats, output a pair of 16-bit floats packed into
+      a 32-bit destination.
+    </desc>
+    <src>A</src>
+    <src>B</src>
   </group>
 
   <group name="FRSCALE" title="Floating-point rescaling" dests="1" opcode2="6">
@@ -1136,6 +1144,7 @@
     <sr read="true"/>
     <sr write="true"/>
     <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
@@ -1150,6 +1159,7 @@
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
+    <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
@@ -1158,6 +1168,7 @@
   <ins name="TODO.vartex" title="Fused varying-texturing" opcode="0x130">
     <desc>Only works for FP32 varyings.</desc>
     <sr write="true"/>
+    <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <slot/>
     <src>Image to read from</src>
