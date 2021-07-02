@@ -505,7 +505,7 @@
 
     <!-- TODO: swizzles? lanes? -->
     <roundmode/>
-    <src>Value to convert</src>
+    <src widen="true">Value to convert</src>
   </group>
 
   <ins name="MOV.i32" title="Register move" dests="1" opcode="0x91" opcode2="0x0">
@@ -1111,7 +1111,10 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
-  <ins name="TODO.texfetch" title="Texel fetch" dests="1" opcode="0x125">
+  <ins name="TODO.texfetch" title="Texel fetch" opcode="0x125">
+    <sr read="true"/>
+    <sr write="true"/>
+    <sr_count/>
     <slot/>
   </ins>
 

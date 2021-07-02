@@ -166,16 +166,23 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_metadata(fp, instr >> 56);
             fputs(" ", fp);
 % if len(op.dests) > 0:
-<% no_comma = false %>
+<% no_comma = False %>
             va_print_dest(fp, (instr >> 40), true);
-% elif op.staging is not None:
-<% no_comma = false %>
-            assert(((instr >> 40) & 0xC0) == ${op.staging.encoded_flags});
-            for (unsigned i = 0; i < ((instr >> 33) & MASK(3)); ++i) {
-                fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
-                        (uint32_t) (((instr >> 40) & 0x3F) + i));
-            }
 % endif
+% for index, sr in enumerate(op.staging):
+% if not no_comma:
+            fputs(", ", fp);
+% endif
+<%
+    no_comma = False
+    sr_count = "((instr >> 33) & MASK(3))" if index == 0 else 4
+%>
+            assert(((instr >> ${sr.start}) & 0xC0) == ${sr.encoded_flags});
+            for (unsigned i = 0; i < ${sr_count}; ++i) {
+                fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
+                        (uint32_t) (((instr >> ${sr.start}) & 0x3F) + i));
+            }
+% endfor
 % for i, src in enumerate(op.srcs):
 % if not no_comma:
             fputs(", ", fp);

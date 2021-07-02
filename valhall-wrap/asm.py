@@ -84,26 +84,28 @@ def parse_asm(line):
         die(f"Wrong number of operands in {line}, expected {expected_op_count}")
 
     # Encode each operand
-    if ins.staging:
-        sr = operands[0]
+    for i, (op, sr) in enumerate(zip(operands, ins.staging)):
+        die_if(op[0] != '@', f'Expected staging register, got {op}')
+        parts = op[1:].split(':')
 
-        die_if(sr[0] != '@', f'Expected staging register, got {sr}')
-        parts = sr[1:].split(':')
-
-        die_if(any([x[0] != 'r' for x in parts]), f'Expected registers, got {sr}')
+        die_if(any([x[0] != 'r' for x in parts]), f'Expected registers, got {op}')
         regs = [parse_int(x[1:], 0, 63) for x in parts]
 
         sr_count = len(regs)
-        die_if(sr_count < 1, f'Expected staging register, got {sr}')
+        die_if(sr_count < 1, f'Expected staging register, got {op}')
         die_if(sr_count > 7, f'Too many staging registers {sr_count}')
 
         base = regs[0]
         die_if(any([reg != (base + i) for i, reg in enumerate(regs)]),
-                'Expected consecutive staging registers, got {sr}')
+                'Expected consecutive staging registers, got {op}')
 
-        encoded |= ((ins.staging.encoded_flags | base) << 40)
-        modifier_map["staging_register_count"] = sr_count
-        operands = operands[1:]
+        if i == 0:
+            modifier_map["staging_register_count"] = sr_count
+        else:
+            die_if(sr_count != 4, f"Expected 4 staging registers, got {sr_count}")
+
+        encoded |= ((sr.encoded_flags | base) << sr.start)
+    operands = operands[len(ins.staging):]
 
     for op, dest in zip(operands, ins.dests):
         encoded |= encode_dest(op) << 40

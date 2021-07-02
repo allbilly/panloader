@@ -105,10 +105,17 @@ class Dest:
         pass
 
 class Staging:
-    def __init__(self, read = False, write = False):
+    def __init__(self, read = False, write = False, index = 0):
         self.read = read
         self.write = write
-        self.encoded_flags = (0x80 if write else 0) | (0x40 if read else 0)
+
+        assert(index < 2)
+        self.start = 40 if index == 0 else 16
+
+        if index > 0:
+            self.encoded_flags = 0xC0
+        else:
+            self.encoded_flags = (0x80 if write else 0) | (0x40 if read else 0)
 
 class Immediate:
     def __init__(self, name, start, size, signed):
@@ -166,6 +173,11 @@ def build_imm(el):
     return Immediate(el.attrib['name'], int(el.attrib['start']),
             int(el.attrib['size']), bool(el.attrib.get('signed', False)))
 
+def build_staging(i, el):
+    r = xmlbool(el.attrib.get('read', 'false'))
+    w = xmlbool(el.attrib.get('write', 'false'))
+    return Staging(r, w, i)
+
 # Build a single instruction from XML and group based overrides
 def build_instr(el, overrides = {}):
     # Get overridables
@@ -183,12 +195,8 @@ def build_instr(el, overrides = {}):
     sources = sources + ([Source()] * int(el.attrib.get('srcs', 0)))
     dests = dests + ([Dest()] * int(el.attrib.get('dests', 0)))
 
-    # Get staging register
-    staging = None
-    for sr in el.findall('sr'):
-        r = xmlbool(sr.attrib.get('read', 'false'))
-        w = xmlbool(sr.attrib.get('write', 'false'))
-        staging = Staging(r, w)
+    # Get staging registers
+    staging = [build_staging(i, el) for i, el in enumerate(el.findall('sr'))]
 
     # Get immediates
     imms = [build_imm(imm) for imm in el.findall('imm')]
