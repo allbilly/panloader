@@ -456,8 +456,8 @@
     <sr write="true"/>
     <slot/>
     <sr_count/>
-    <regfmt/>
     <vecsize/>
+    <regfmt/>
   </ins>
 
   <ins name="ATEST" title="Alpha test" opcode="0x7D">
