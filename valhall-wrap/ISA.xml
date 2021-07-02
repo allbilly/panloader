@@ -198,9 +198,9 @@
   <enum name="LOD mode">
     <desc>Level-of-detail selection mode in a texture instruction.</desc>
     <value desc="Set to zero">zero</value>
-    <reserved/>
-    <reserved/>
     <value desc="Computed based on neighboring fragments">computed</value>
+    <reserved/>
+    <reserved/>
     <value desc="Explicitly specified in a register">explicit</value>
     <value desc="Computed based on neighboring fragments added with bias in a register">computed_bias</value>
     <value desc="Derived from a gradient descriptor in registers">grdesc</value>
@@ -1115,6 +1115,7 @@
     <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
     <sr write="true"/>
+    <mod name="explicit_offset" start="11" size="1"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
