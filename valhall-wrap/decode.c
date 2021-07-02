@@ -636,7 +636,7 @@ pandecode_shader(mali_ptr addr, const char *label)
 	}
 
 	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);
-	disassemble_valhall(pandecode_dump_stream, code, 256);
+	disassemble_valhall(pandecode_dump_stream, code, cmem->length - (addr - cmem->gpu_va));
 	fprintf(pandecode_dump_stream, "\n");
 }
 

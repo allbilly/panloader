@@ -259,10 +259,10 @@
   </enum>
 
   <enum name="Store segment">
-    <value default="none">global</value>
-    <reserved/>
-    <reserved/>
-    <value>tl</value>
+    <value desc="Global or workgroup local memory" default="none">global</value>
+    <value desc="Position output (in a position shader)">pos</value>
+    <value desc="Varyings with LEA_ATTR computed addresses">vary</value>
+    <value desc="Thread local storage">tl</value>
   </enum>
 
   <enum name="Subgroup size">
@@ -296,7 +296,7 @@
     <value desc="Thread identification">id</value>
   </enum>
 
-  <ins name="NOP" title="No operation" dests="0" opcode="0x00">
+  <ins name="NOP" title="No operation" dests="1" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
       by the first actual instruction of the block, to reconcile dependencies
@@ -967,12 +967,16 @@
       Saturation is available. Corresponds to the `cl_arm_integer_dot_product_*`
       family of OpenCL extensions. Not for actual use, just for completeness.
       Instead, use your platform's neural accelerator.
+
+      For $A, B \in \{ 0, \ldots, 255 \}^4$ and $\text{Accumulator} \in
+      \mathbb{Z}$, calculates $(A \cdot B) + \text{Accumulator}$ and optionally
+      saturates.
     </desc>
     <ins name="IDP.v4s8" opcode2="0"/>
     <ins name="IDP.v4u8" opcode2="1"/>
-    <src/>
-    <src/>
-    <src/>
+    <src>A</src>
+    <src>B</src>
+    <src>Accumulator</src>
     <saturate/>
   </group>
 

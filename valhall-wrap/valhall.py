@@ -178,6 +178,13 @@ def build_staging(i, el):
     w = xmlbool(el.attrib.get('write', 'false'))
     return Staging(r, w, i)
 
+def build_modifier(el):
+    name = el.attrib['name']
+    start = int(el.attrib['start'])
+    size = int(el.attrib['size'])
+
+    return Modifier(name, start, size)
+
 # Build a single instruction from XML and group based overrides
 def build_instr(el, overrides = {}):
     # Get overridables
@@ -201,15 +208,12 @@ def build_instr(el, overrides = {}):
     # Get immediates
     imms = [build_imm(imm) for imm in el.findall('imm')]
 
-    # Get standard modifiers
     modifiers = []
-    for mod in MODIFIERS:
-        if len(el.findall(mod)) > 0:
-            modifiers.append(MODIFIERS[mod])
-
-    # Get specific modifiers
-    for mod in el.findall('mod'):
-        modifiers.append(Modifier(mod.attrib['name'], int(mod.attrib['start']), int(mod.attrib['size'])))
+    for mod in el:
+        if mod.tag in MODIFIERS:
+            modifiers.append(MODIFIERS[mod.tag])
+        elif mod.tag =='mod':
+            modifiers.append(build_modifier(mod))
 
     instr = Instruction(name, opcode, opcode2, srcs = sources, dests = dests, immediates = imms, modifiers = modifiers, staging = staging)
 
