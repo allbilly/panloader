@@ -158,7 +158,7 @@
     <value desc="Integer 1">i1</value>
     <value desc="Float 1">f1</value>
     <value desc="Minus 1">m1</value>
-    <reserved/>
+    <value desc="Low half of 64-bit compare">u1</value>
   </enum>
 
   <enum name="Widen">
@@ -307,6 +307,7 @@
     </desc>
     <src>Value to compare against zero</src>
     <imm name="offset" start="8" size="27" signed="true"/>
+    <mod name="diverge" start="36" size="1"/>
   </ins>
 
   <ins name="DISCARD" title="Discard fragment" opcode="0x20">
@@ -950,43 +951,77 @@
 
   <group name="ICMP" title="Unsigned integer compare" dests="1">
     <desc>
-      Evaluates the given condition and return in the given result type (integer
-      one, integer minus one, or floating-point one).
+      Evaluates the given condition, do a logical and/or with the condition in
+      the result source, and return in the given result type (integer
+      one, integer minus one, or floating-point one). The third source is useful
+      for chaining together conditions without intermediate bitwise arithmetic;
+      when this is not desired, tie it to zero and use the OR combine mode (do
+      not set the `.and` modifier).
+
+      The sequence modifier `.seq` is used to construct 64-bit compares in 2
+      `ICMP.u32` instructions, in conjunction with the `u1` result type on the
+      low half, the `m1` result type on the high half, and the result of the low
+      half comparison passed as the third source. For comparisons other than
+      64-bit, do not set the `.seq` modifier and do not use the `u1` result
+      type.
     </desc>
     <ins name="ICMP.u32" opcode="0xF0"/>
     <ins name="ICMP.v2u16" opcode="0xF1"/>
     <ins name="ICMP.v2u16" opcode="0xF2"/>
     <cmp/>
     <result_type/>
+    <mod name="and" start="24" size="1"/>
+    <mod name="seq" start="25" size="1"/>
     <src>A</src>
-    <src>B</src>
+    <src widen="true">B</src>
+    <src>C</src>
   </group>
 
   <group name="FCMP" title="Floating-point compare" dests="1">
     <desc>
-      Evaluates the given condition and return in the given result type (integer
-      one, integer minus one, or floating-point one).
+      Evaluates the given condition, do a logical and/or with the condition in
+      the result source, and return in the given result type (integer
+      one, integer minus one, or floating-point one). The third source is useful
+      for chaining together conditions without intermediate bitwise arithmetic;
+      when this is not desired, tie it to zero and use the OR combine mode (do
+      not set the `.and` modifier).
     </desc>
     <ins name="FCMP.f32" opcode="0xF4"/>
     <ins name="FCMP.v2f16" opcode="0xF5"/>
     <cmp/>
     <result_type/>
+    <mod name="and" start="24" size="1"/>
     <src absneg="true">A</src>
     <src absneg="true">B</src>
+    <src>C</src>
   </group>
 
   <group name="ICMP" title="Signed integer compare" dests="1">
     <desc>
-      Evaluates the given condition and return in the given result type (integer
-      one, integer minus one, or floating-point one).
+      Evaluates the given condition, do a logical and/or with the condition in
+      the result source, and return in the given result type (integer
+      one, integer minus one, or floating-point one). The third source is useful
+      for chaining together conditions without intermediate bitwise arithmetic;
+      when this is not desired, tie it to zero and use the OR combine mode (do
+      not set the `.and` modifier).
+
+      The sequence modifier `.seq` is used to construct signed 64-bit compares
+      in 1 `ICMP.u32` and 1 `ICMP.s32` instruction, in conjunction with the `u1`
+      result type on the low half, the `m1` result type on the high half, and
+      the result of the low half comparison passed as the third source. For
+      comparisons other than 64-bit, do not set the `.seq` modifier and do not
+      use the `u1` result type.
     </desc>
     <ins name="ICMP.s32" opcode="0xF8"/>
     <ins name="ICMP.v2s16" opcode="0xF9"/>
     <ins name="ICMP.v2s16" opcode="0xFA"/>
     <cmp/>
     <result_type/>
+    <mod name="and" start="24" size="1"/>
+    <mod name="seq" start="25" size="1"/>
     <src>A</src>
-    <src>B</src>
+    <src widen="true">B</src>
+    <src>C</src>
   </group>
 
   <ins name="IADD_IMM.i32" title="Integer addition with immediate" dests="1" opcode="0x110">
