@@ -325,8 +325,8 @@
     </desc>
     <cmp/>
     <dest>Updated coverage mask (set to R60)</dest>
-    <src absneg="true">Left value to compare</src>
-    <src absneg="true">Right value to compare</src>
+    <src absneg="true" swizzle="true">Left value to compare</src>
+    <src absneg="true" swizzle="true">Right value to compare</src>
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45">
