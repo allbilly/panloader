@@ -445,14 +445,19 @@
     <src>Address to store to after adding offset</src>
   </ins>
 
-  <ins name="BLEND" title="Blend render target" opcode="0x7C">
+  <ins name="BLEND" title="Blend render target" opcode="0x7F">
     <desc>
       Blends a given render target. Depending on API state, this may either
       write to the tilebuffer, send a message to the fixed-function blend
       hardware, or jump to a blend shader.
     </desc>
-    <dest>Updated coverage mask</dest>
-    <!-- TODO: finish me -->
+    <imm name="unk" start="0" size="16"/>
+    <sr read="true"/>
+    <sr write="true"/>
+    <slot/>
+    <sr_count/>
+    <regfmt/>
+    <vecsize/>
   </ins>
 
   <ins name="ATEST" title="Alpha test" opcode="0x7D">
