@@ -329,10 +329,10 @@
     <src absneg="true" swizzle="true">Right value to compare</src>
   </ins>
 
+  <ins name="TODO.postfrag" title="TODO" opcode="0x2F"/>
+
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45">
   </ins>
-
-  <ins name="TODO.postfrag" title="TODO" opcode="0x2F"/>
 
   <group name="CSEL" title="Floating-point conditional select" dests="1">
     <ins name="CSEL.f32" opcode="0x154"/>
@@ -447,13 +447,34 @@
 
   <ins name="BLEND" title="Blend render target" opcode="0x7F">
     <desc>
-      Blends a given render target. Depending on API state, this may either
-      write to the tilebuffer, send a message to the fixed-function blend
-      hardware, or jump to a blend shader.
+      Blends a given render target. This loads the API-specified blend state for
+      the render target from the first source. Blend descriptors are available
+      as special immediates. It then reads the colour to be blended from the
+      first staging register, with the specified vector size and register format
+      as desired. The resulting coverage mask is stored to the second set of
+      staging registers.
+
+      In the fixed-function path, `BLEND` sends the colour to the blender to be
+      written to the tilebuffer. Then, if the instruction's flow control
+      specifies termination, the fragment program is ended. If it does not
+      specify termination, `BLEND` acts as a relative branch, branching with the
+      offset specified as `target`. This allows the subsequent instructions to
+      be skipped when fixed-function blending is used. Note this implicit branch
+      can never introduce divergence, so `.reconverge` is not required.
+
+      In the blend shader path, `BLEND` ignores the specified flow control and
+      does not branch to the specified offset. Instead, execution considers
+      normally with the next instruction. The compiler should insert code for
+      calling a blend shader after the `BLEND` instruction unless it is known
+      that a blend shader will never be required.
+
+      The indirection is required to support both fixed-function and blend
+      shaders efficiently and without shader variants.
     </desc>
-    <imm name="unk" start="0" size="16"/>
     <sr read="true"/>
     <sr write="true"/>
+    <src>Blend descriptor</src>
+    <imm name="target" start="8" size="8"/>
     <slot/>
     <sr_count/>
     <vecsize/>

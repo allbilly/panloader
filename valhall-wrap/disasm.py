@@ -71,7 +71,10 @@ va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
 
 	if (type == VA_SRC_IMM_TYPE) {
         if (value >= 32) {
-            if (imm_mode == 1) {
+            if (imm_mode == 0) {
+                if (value >= 0x30)
+                    fprintf(fp, "blend_descriptor_%u.%c", (value - 0x30) >> 1, value & 1 ? 'y' : 'x');
+            } else if (imm_mode == 1) {
                 if (value == 0x22)
                     fprintf(fp, "tls_ptr");
                 else if (value == 0x23)
