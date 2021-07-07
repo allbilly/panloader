@@ -75,7 +75,6 @@
     <value name="ETC2 R11 UNORM" value="2"/>
     <value name="ETC2 RGBA8" value="3"/>
     <value name="ETC2 RG11 UNORM" value="4"/>
-    <!--- Formats 5-6 new in v7 *-->
     <value name="R4A4 UNORM" value="5"/>
     <value name="A4R4 UNORM" value="6"/>
     <value name="BC1 UNORM" value="7"/>
@@ -95,7 +94,6 @@
     <value name="ASTC 3D HDR" value="21"/>
     <value name="ASTC 2D LDR" value="22"/>
     <value name="ASTC 2D HDR" value="23"/>
-    <!--- Formats 24-31 new in v7 * *-->
     <value name="R8A8 UNORM" value="24"/>
     <value name="A8R8 UNORM" value="25"/>
     <value name="A8 UNORM" value="26"/>
@@ -124,8 +122,7 @@
     <value name="RG32 FIXED" value="82"/>
     <value name="RGB32 FIXED" value="83"/>
     <value name="RGBA32 FIXED" value="84"/>
-    <!--- On v7, X24S8 -->
-    <value name="Tilebuffer Native" value="85"/>
+    <value name="X24S8" value="85"/>
     <value name="S8X24" value="86"/>
     <value name="Z32 X32" value="87"/>
     <value name="X32 Z32" value="88"/>
@@ -133,7 +130,6 @@
     <value name="B10F G11F R11F" value="90"/>
     <value name="R9F G9F B9F E5F" value="91"/>
     <value name="E5F B9F G9F R9F" value="92"/>
-    <!--- Format 93 avaible v7+. On Midgard, acts as a RG16F + snap -->
     <value name="S8" value="93"/>
     <!--- RGBA32F + snap to 2^-8, used for vertex writes -->
     <value name="Snap 4" value="94"/>
@@ -686,13 +682,6 @@
     <field name="Array size" size="16" start="6:0" type="uint" modifier="minus(1)" default="1"/>
     <field name="Depth" size="16" start="7:0" type="uint" modifier="minus(1)" default="1"/>
   </struct>
-
-  <enum name="FP Mode">
-    <value name="GL Inf/NaN Allowed" value="0"/>
-    <value name="GL Inf/NaN Suppressed" value="1"/>
-    <value name="CL" value="2"/>
-    <value name="D3D11" value="3"/>
-  </enum>
 
   <enum name="Shader Register Allocation">
     <value name="64 Per Thread" value="0"/>
@@ -1312,19 +1301,22 @@
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
+
     <field name="Unk 48" start="48:0" size="64" type="address"/>
     <field name="Fragment shader" start="50:0" size="64" type="address"/>
     <field name="Unk 52" start="52:0" size="64" type="address"/>
-    <field name="Unk 57" start="57:0" size="32" type="hex"/>
+
+    <field name="Position FAU count" start="57:0" size="32" type="hex"/>
     <field name="Unk 64" start="64:0" size="64" type="address"/>
     <field name="Position shader" start="66:0" size="64" type="address"/>
     <field name="Unk 68" start="68:0" size="64" type="address"/>
-    <field name="Position viewport" start="70:0" size="64" type="address"/>
-    <field name="Unk 73" start="73:0" size="32" type="hex"/>
+    <field name="Position FAU" start="70:0" size="64" type="address"/>
+
+    <field name="Varying FAU count" start="73:0" size="32" type="uint"/>
     <field name="Unk 80" start="80:0" size="64" type="address"/>
     <field name="Varying shader" start="82:0" size="64" type="address"/>
     <field name="Unk 84" start="84:0" size="64" type="address"/>
-    <field name="Varying viewport" start="86:0" size="64" type="address"/>
+    <field name="Varying FAU" start="86:0" size="64" type="address"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">

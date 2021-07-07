@@ -721,6 +721,10 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		pandecode_unk_wrapper(payload.unk_80, "Unk 80:\n");
 	if (payload.unk_84)
 		dump_named_buffer(payload.unk_84, 64, "Unk 84");
+	if (payload.position_fau)
+		dump_named_buffer(payload.position_fau, payload.position_fau_count * 8, "Position FAU");
+	if (payload.varying_fau)
+		dump_named_buffer(payload.varying_fau, payload.varying_fau_count * 8, "Varying FAU");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
