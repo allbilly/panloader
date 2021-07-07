@@ -1284,6 +1284,14 @@
     <field name="Depth function" size="3" start="4:29" type="Func"/>
   </struct>
 
+  <struct name="IDVS Shader" size="16">
+    <field name="FAU count" start="1:0" size="32" type="hex"/>
+    <field name="Unk 64" start="8:0" size="64" type="address"/>
+    <field name="Shader" start="10:0" size="64" type="address"/>
+    <field name="Unk 68" start="12:0" size="64" type="address"/>
+    <field name="FAU" start="14:0" size="64" type="address"/>
+  </struct>
+
   <struct name="IDVS Helper Payload" size="88">
     <field name="Primitive" start="0" size="16" type="Primitive"/>
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
@@ -1301,22 +1309,9 @@
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
-
-    <field name="Unk 48" start="48:0" size="64" type="address"/>
-    <field name="Fragment shader" start="50:0" size="64" type="address"/>
-    <field name="Unk 52" start="52:0" size="64" type="address"/>
-
-    <field name="Position FAU count" start="57:0" size="32" type="hex"/>
-    <field name="Unk 64" start="64:0" size="64" type="address"/>
-    <field name="Position shader" start="66:0" size="64" type="address"/>
-    <field name="Unk 68" start="68:0" size="64" type="address"/>
-    <field name="Position FAU" start="70:0" size="64" type="address"/>
-
-    <field name="Varying FAU count" start="73:0" size="32" type="uint"/>
-    <field name="Unk 80" start="80:0" size="64" type="address"/>
-    <field name="Varying shader" start="82:0" size="64" type="address"/>
-    <field name="Unk 84" start="84:0" size="64" type="address"/>
-    <field name="Varying FAU" start="86:0" size="64" type="address"/>
+    <field name="Fragment" start="40:0" size="128" type="IDVS Shader"/>
+    <field name="Position" start="56:0" size="128" type="IDVS Shader"/>
+    <field name="Varying" start="72:0" size="128" type="IDVS Shader"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">

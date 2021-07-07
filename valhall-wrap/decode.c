@@ -696,12 +696,12 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
         struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
-	mali_ptr frag_shader = pandecode_shader(payload.fragment_shader, "Fragment");
+	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment");
 
-	if (payload.varying_shader)
-		pandecode_shader(payload.varying_shader, "Varying");
+	if (payload.varying.shader)
+		pandecode_shader(payload.varying.shader, "Varying");
 
-	pandecode_shader(payload.position_shader, "Position");
+	pandecode_shader(payload.position.shader, "Position");
 	pandecode_depth_stencil(payload.depth_stencil);
 
 	mali_ptr blend_shader = pandecode_blend(payload.blend, 0, frag_shader);
@@ -709,22 +709,24 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		pandecode_disassemble(blend_shader, "Blend shader");
 	}
 
-	if (payload.unk_48)
-		dump_named_buffer(payload.unk_48, 64, "Unk 48");
-	if (payload.unk_52)
-		dump_named_buffer(payload.unk_52, 64, "Unk 52");
-	if (payload.unk_64)
-		pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");
-	if (payload.unk_68)
-		dump_named_buffer(payload.unk_68, 64, "Unk 68");
-	if (payload.unk_80)
-		pandecode_unk_wrapper(payload.unk_80, "Unk 80:\n");
-	if (payload.unk_84)
-		dump_named_buffer(payload.unk_84, 64, "Unk 84");
-	if (payload.position_fau)
-		dump_named_buffer(payload.position_fau, payload.position_fau_count * 8, "Position FAU");
-	if (payload.varying_fau)
-		dump_named_buffer(payload.varying_fau, payload.varying_fau_count * 8, "Varying FAU");
+	if (payload.fragment.unk_64)
+		dump_named_buffer(payload.fragment.unk_64, 64, "Unk 48");
+	if (payload.fragment.unk_68)
+		dump_named_buffer(payload.fragment.unk_68, 64, "Unk 52");
+	if (payload.position.unk_64)
+		pandecode_unk_wrapper(payload.position.unk_64, "Unk 64:\n");
+	if (payload.position.unk_68)
+		dump_named_buffer(payload.position.unk_68, 64, "Unk 68");
+	if (payload.varying.unk_64)
+		pandecode_unk_wrapper(payload.varying.unk_64, "Unk 80:\n");
+	if (payload.varying.unk_68)
+		dump_named_buffer(payload.varying.unk_68, 64, "Unk 84");
+	if (payload.fragment.fau)
+		dump_named_buffer(payload.position.fau, payload.fragment.fau_count * 8, "Fragment FAU");
+	if (payload.position.fau)
+		dump_named_buffer(payload.position.fau, payload.position.fau_count * 8, "Position FAU");
+	if (payload.varying.fau)
+		dump_named_buffer(payload.varying.fau, payload.varying.fau_count * 8, "Varying FAU");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
