@@ -124,6 +124,14 @@ dump_buffer(mali_ptr addr, size_t sz)
 	hexdump(pandecode_dump_stream, raw, sz, false);
 }
 
+static void
+dump_named_buffer(mali_ptr addr, size_t sz, const char *name)
+{
+	fprintf(pandecode_dump_stream, "%s:\n", name);
+	dump_buffer(addr, sz);
+	fprintf(pandecode_dump_stream, "\n");
+}
+
 /* To check for memory safety issues, validates that the given pointer in GPU
  * memory is valid, containing at least sz bytes. The goal is to eliminate
  * GPU-side memory bugs (NULL pointer dereferences, buffer overflows, or buffer
@@ -653,6 +661,15 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		pandecode_shader(payload.varying_shader, "Varying");
 
 	pandecode_shader(payload.position_shader, "Position");
+
+	dump_named_buffer(payload.depth_stencil, 64, "Depth/stencil");
+	dump_named_buffer(payload.blend, 64, "Blend");
+	dump_named_buffer(payload.unk_48, 64, "Unk 48");
+	dump_named_buffer(payload.unk_52, 64, "Unk 52");
+	dump_named_buffer(payload.unk_64, 64, "Unk 64");
+	dump_named_buffer(payload.unk_68, 64, "Unk 68");
+	dump_named_buffer(payload.unk_80, 64, "Unk 80");
+	dump_named_buffer(payload.unk_84, 64, "Unk 84");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
