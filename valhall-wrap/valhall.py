@@ -294,7 +294,7 @@ MODIFIERS = {
 
     "lane_op": Modifier("lane_operation", 32, 2),
     "cmp": Modifier("condition", 32, 3),
-    "clamp": Modifier("clamp", 32, 3),
+    "clamp": Modifier("clamp", 32, 2),
     "sr_count": Modifier("staging_register_count", 33, 3),
 
     "subgroup": Modifier("subgroup_size", 36, 2),
