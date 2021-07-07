@@ -456,6 +456,21 @@
     <src>Address to store to after adding offset</src>
   </ins>
 
+  <ins name="LD_TILE" title="Load from tilebuffer" opcode="0x78">
+    <desc>
+      Loads a given render target, specified in the pixel indices descriptor, at
+      a given location and sample, and convert to the format specified in the
+      internal conversion descriptor. Used to implement EXT_framebuffer_fetch
+      and internally in blend shaders.
+    </desc>
+    <sr write="true"/>
+    <sr_count/>
+    <slot/>
+    <src>Pixel indices descriptor</src>
+    <src>Coverage mask</src>
+    <src>Conversion descriptor</src>
+  </ins>
+
   <ins name="BLEND" title="Blend render target" opcode="0x7F">
     <desc>
       Blends a given render target. This loads the API-specified blend state for
