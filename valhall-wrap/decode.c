@@ -702,6 +702,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	pandecode_shader(payload.position_shader, "Position");
 
   pandecode_depth_stencil(payload.depth_stencil);
+	dump_named_buffer(payload.depth_stencil, 64, ".");
 
 	mali_ptr blend_shader = pandecode_blend(payload.blend, 0, frag_shader);
 	if (blend_shader) {

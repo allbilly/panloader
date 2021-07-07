@@ -1273,23 +1273,28 @@
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
   </struct>
 
-  <struct name="Depth/stencil" size="4">
+  <struct name="Depth/stencil" size="5">
     <field name="Type" size="4" start="0:0" type="uint" default="7"/>
-    <field name="Front Compare Function" size="3" start="0:4" type="Func"/>
-    <field name="Front Stencil Fail" size="3" start="0:7" type="Stencil Op"/>
-    <field name="Front Depth Fail" size="3" start="0:10" type="Stencil Op"/>
-    <field name="Front Depth Pass" size="3" start="0:13" type="Stencil Op"/>
-    <field name="Back Compare Function" size="3" start="0:16" type="Func"/>
-    <field name="Back Stencil Fail" size="3" start="0:19" type="Stencil Op"/>
-    <field name="Back Depth Fail" size="3" start="0:22" type="Stencil Op"/>
-    <field name="Back Depth Pass" size="3" start="0:25" type="Stencil Op"/>
-    <field name="Stencil enable" size="1" start="0:31" type="bool"/>
+    <field name="Front compare function" size="3" start="0:4" type="Func"/>
+    <field name="Front stencil fail" size="3" start="0:7" type="Stencil Op"/>
+    <field name="Front depth fail" size="3" start="0:10" type="Stencil Op"/>
+    <field name="Front depth pass" size="3" start="0:13" type="Stencil Op"/>
+    <field name="Back compare function" size="3" start="0:16" type="Func"/>
+    <field name="Back stencil fail" size="3" start="0:19" type="Stencil Op"/>
+    <field name="Back depth fail" size="3" start="0:22" type="Stencil Op"/>
+    <field name="Back depth pass" size="3" start="0:25" type="Stencil Op"/>
+    <field name="Stencil test enable" size="1" start="0:31" type="bool"/>
     <field name="Front write mask" size="8" start="1:0" type="hex"/>
     <field name="Back write mask" size="8" start="1:8" type="hex"/>
     <field name="Front value mask" size="8" start="1:16" type="hex"/>
     <field name="Back value mask" size="8" start="1:24" type="hex"/>
     <field name="Front reference value" size="8" start="2:0" type="hex"/>
     <field name="Back reference value" size="8" start="2:8" type="hex"/>
+    <field name="Unk 1" size="1" start="4:22" type="bool" default="true"/>
+    <field name="Unk 2" size="1" start="4:23" type="bool" default="true"/>
+    <field name="Unk 3" size="1" start="4:26" type="bool" default="true"/>
+    <field name="Depth write enable" size="1" start="4:27" type="bool"/>
+    <field name="Depth function" size="3" start="4:29" type="Func"/>
   </struct>
 
   <struct name="IDVS Helper Payload" size="88">
