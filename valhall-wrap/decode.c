@@ -356,29 +356,6 @@ bits(u32 word, u32 lo, u32 hi)
 }
 
 static void
-pandecode_invocation(const void *i)
-{
-        /* Decode invocation_count. See the comment before the definition of
-         * invocation_count for an explanation.
-         */
-        pan_unpack(i, INVOCATION, invocation);
-
-        unsigned size_x = bits(invocation.invocations, 0, invocation.size_y_shift) + 1;
-        unsigned size_y = bits(invocation.invocations, invocation.size_y_shift, invocation.size_z_shift) + 1;
-        unsigned size_z = bits(invocation.invocations, invocation.size_z_shift, invocation.workgroups_x_shift) + 1;
-
-        unsigned groups_x = bits(invocation.invocations, invocation.workgroups_x_shift, invocation.workgroups_y_shift) + 1;
-        unsigned groups_y = bits(invocation.invocations, invocation.workgroups_y_shift, invocation.workgroups_z_shift) + 1;
-        unsigned groups_z = bits(invocation.invocations, invocation.workgroups_z_shift, 32) + 1;
-
-        fprintf(pandecode_dump_stream, "Invocation (%d, %d, %d) x (%d, %d, %d)\n",
-                      size_x, size_y, size_z,
-                      groups_x, groups_y, groups_z);
-
-        DUMP_UNPACKED(INVOCATION, invocation, "Invocation:\n")
-}
-
-static void
 pandecode_primitive(const void *p)
 {
         pan_unpack(p, PRIMITIVE, primitive);
@@ -537,67 +514,6 @@ pandecode_samplers(mali_ptr samplers, unsigned sampler_count, int job_no)
 }
 
 static void
-pandecode_vertex_tiler_postfix_pre(
-                const struct MALI_DRAW *p,
-                int job_no, enum mali_job_type job_type,
-                char *suffix, unsigned gpu_id)
-{
-        struct pandecode_mapped_memory *attr_mem;
-
-        int varying_count = 0, attribute_count = 0, uniform_count = 0, uniform_buffer_count = 0;
-        int texture_count = 0, sampler_count = 0;
-
-        if (p->viewport) {
-                DUMP_ADDR(VIEWPORT, p->viewport, "Viewport:\n");
-                pandecode_log("\n");
-        }
-
-        unsigned max_attr_index = 0;
-
-        if (p->attributes)
-                max_attr_index = pandecode_attribute_meta(attribute_count, p->attributes, false, suffix);
-
-        if (p->attribute_buffers) {
-                attr_mem = pandecode_find_mapped_gpu_mem_containing(p->attribute_buffers);
-                pandecode_attributes(attr_mem, p->attribute_buffers, job_no, suffix, max_attr_index, false, job_type);
-        }
-
-        if (p->varyings) {
-                varying_count = pandecode_attribute_meta(varying_count, p->varyings, true, suffix);
-        }
-
-        if (p->varying_buffers) {
-                attr_mem = pandecode_find_mapped_gpu_mem_containing(p->varying_buffers);
-                pandecode_attributes(attr_mem, p->varying_buffers, job_no, suffix, varying_count, true, job_type);
-        }
-
-        if (p->uniform_buffers) {
-                if (uniform_buffer_count)
-                        pandecode_uniform_buffers(p->uniform_buffers, uniform_buffer_count, job_no);
-                else
-                        pandecode_msg("warn: UBOs specified but not referenced\n");
-        } else if (uniform_buffer_count)
-                pandecode_msg("XXX: UBOs referenced but not specified\n");
-
-        /* We don't want to actually dump uniforms, but we do need to validate
-         * that the counts we were given are sane */
-
-        if (p->push_uniforms) {
-                if (uniform_count)
-                        pandecode_uniforms(p->push_uniforms, uniform_count);
-                else
-                        pandecode_msg("warn: Uniforms specified but not referenced\n");
-        } else if (uniform_count)
-                pandecode_msg("XXX: Uniforms referenced but not specified\n");
-
-        if (p->textures)
-                pandecode_textures(p->textures, texture_count, job_no);
-
-        if (p->samplers)
-                pandecode_samplers(p->samplers, sampler_count, job_no);
-}
-
-static void
 pandecode_bifrost_tiler_heap(mali_ptr gpu_va, int job_no)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
@@ -678,7 +594,8 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
   pan_unpack(cl, UNK_WRAPPER, desc);
   DUMP_UNPACKED(UNK_WRAPPER, desc, label);
 
-  dump_named_buffer(desc.address, 64, "Subbuffer");
+  if (desc.address)
+	  dump_named_buffer(desc.address, 64, "Subbuffer");
 }
 
 static void
@@ -711,16 +628,16 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 
 	if (payload.fragment.unk_64)
 		dump_named_buffer(payload.fragment.unk_64, 64, "Unk 48");
-	if (payload.fragment.unk_68)
-		dump_named_buffer(payload.fragment.unk_68, 64, "Unk 52");
+	if (payload.fragment.thread_storage)
+		dump_named_buffer(payload.fragment.thread_storage, 64, "Unk 52");
 	if (payload.position.unk_64)
 		pandecode_unk_wrapper(payload.position.unk_64, "Unk 64:\n");
-	if (payload.position.unk_68)
-		dump_named_buffer(payload.position.unk_68, 64, "Unk 68");
+	if (payload.position.thread_storage)
+		dump_named_buffer(payload.position.thread_storage, 64, "Unk 68");
 	if (payload.varying.unk_64)
 		pandecode_unk_wrapper(payload.varying.unk_64, "Unk 80:\n");
-	if (payload.varying.unk_68)
-		dump_named_buffer(payload.varying.unk_68, 64, "Unk 84");
+	if (payload.varying.thread_storage)
+		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.fragment.fau)
 		dump_named_buffer(payload.position.fau, payload.fragment.fau_count * 8, "Fragment FAU");
 	if (payload.position.fau)
@@ -737,35 +654,15 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
         struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, COMPUTE_JOB, PAYLOAD, payload);
 
-	pandecode_shader(payload.shader, "Shader");
-	if (payload.thread_storage)
-		pandecode_thread_storage(payload.thread_storage);
+	pandecode_shader(payload.compute.shader, "Shader");
+	if (payload.compute.thread_storage)
+		pandecode_thread_storage(payload.compute.thread_storage);
+	if (payload.compute.fau)
+		dump_named_buffer(payload.compute.fau, payload.compute.fau_count * 8, "Compute FAU");
+	if (payload.compute.unk_64)
+		pandecode_unk_wrapper(payload.compute.unk_64, "Unk 80:\n");
+	
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
-}
-
-static void
-pandecode_tiler_job_bfr(const struct MALI_JOB_HEADER *h,
-                        const struct pandecode_mapped_memory *mem,
-                        mali_ptr job, int job_no, unsigned gpu_id)
-{
-        struct mali_bifrost_tiler_job_packed *PANDECODE_PTR_VAR(p, mem, job);
-        pan_section_unpack(p, BIFROST_TILER_JOB, DRAW, draw);
-        pan_section_unpack(p, BIFROST_TILER_JOB, TILER, tiler_ptr);
-        pandecode_vertex_tiler_postfix_pre(&draw, job_no, h->type, "", gpu_id);
-
-        pandecode_log("Tiler Job Payload:\n");
-        pandecode_indent++;
-        pandecode_bifrost_tiler(tiler_ptr.address, job_no);
-
-        pandecode_invocation(pan_section_ptr(p, BIFROST_TILER_JOB, INVOCATION));
-        pandecode_primitive(pan_section_ptr(p, BIFROST_TILER_JOB, PRIMITIVE));
-
-        /* TODO: gl_PointSize on Bifrost */
-        pandecode_primitive_size(pan_section_ptr(p, BIFROST_TILER_JOB, PRIMITIVE_SIZE), true);
-        pan_section_unpack(p, BIFROST_TILER_JOB, PADDING, padding);
-        DUMP_UNPACKED(DRAW, draw, "Draw:\n");
-        pandecode_indent--;
-        pandecode_log("\n");
 }
 
 static void
@@ -856,10 +753,6 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                 switch (h.type) {
                 case MALI_JOB_TYPE_WRITE_VALUE:
                         pandecode_write_value_job(mem, jc_gpu_va, job_no);
-                        break;
-
-                case MALI_JOB_TYPE_TILER:
-			pandecode_tiler_job_bfr(&h, mem, jc_gpu_va, job_no, gpu_id);
                         break;
 
                 case MALI_JOB_TYPE_COMPUTE:

@@ -553,24 +553,6 @@
     <field name="Internal" size="64" start="2:0" type="Internal Blend"/>
   </struct>
 
-  <struct name="Invocation">
-    <!-- Dynamic bitfield containing WorkGroupSize.xyz, NumWorkGroups.xyz
-      The number of bits allocated for each number is based on the *_shift
-      fields. For example, workgroups_y_shift gives the bit that
-      gl_NumWorkGroups.y starts at, and workgroups_z_shift gives the bit
-      that gl_NumWorkGroups.z starts at (and therefore one after the bit
-      that gl_NumWorkGroups.y ends at). The actual value for each
-      is one more than the stored value, since if any of the values
-      are zero, then there would be no invocations (and hence no job). -->
-    <field name="Invocations" size="32" start="0:0" type="uint"/>
-    <field name="Size Y shift" size="5" start="1:0" type="uint"/>
-    <field name="Size Z shift" size="5" start="1:5" type="uint"/>
-    <field name="Workgroups X shift" size="6" start="1:10" type="uint"/>
-    <field name="Workgroups Y shift" size="6" start="1:16" type="uint"/>
-    <field name="Workgroups Z shift" size="6" start="1:22" type="uint"/>
-    <field name="Unknown shift" size="4" start="1:28" type="uint"/>
-  </struct>
-
   <enum name="Point Size Array Format">
     <value name="None" value="0"/>
     <value name="FP16" value="2"/>
@@ -600,6 +582,7 @@
     <field name="Index count" size="32" start="3:0" type="uint"/>
   </struct>
 
+  <!--
   <struct name="Draw" size="30">
     <field name="Four Components Per Vertex" size="1" start="0:0" type="bool"/>
     <field name="Draw Descriptor Is 64b" size="1" start="0:1" type="bool"/>
@@ -629,7 +612,7 @@
     <field name="Occlusion" size="64" start="26:0" type="address"/>
     <field name="Thread Storage" size="64" start="28:0" type="address"/>
     <field name="FBD" size="64" start="28:0" type="address"/>
-  </struct>
+  </struct>-->
 
   <struct name="Draw Padding" size="2">
   </struct>
@@ -1216,12 +1199,23 @@
     <field name="Job Task Split" size="4" start="0:26" type="uint"/>
   </struct>
 
+  <struct name="Draw" size="16">
+    <field name="FAU count" start="1:0" size="32" type="hex"/>
+    <field name="Unk 64" start="8:0" size="64" type="address"/>
+    <field name="Shader" start="10:0" size="64" type="address"/>
+    <field name="Thread storage" start="12:0" size="64" type="address"/>
+    <field name="FAU" start="14:0" size="64" type="address"/>
+  </struct>
+
   <struct name="Compute Payload" size="88">
-  <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
-    Some specific things here ... this should be split out into a valhall
-    draw descriptors once I figure the rest of the structure here -->
-    <field name="Shader" start="18:0" size="64" type="address"/>
-    <field name="Thread Storage" start="20:0" size="64" type="address"/>
+    <field name="Workgroup size X" start="0:0" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Workgroup size Y" start="0:10" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Workgroup size Z" start="0:20" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Unk 1" start="1:0" size="32" type="hex"/>
+    <field name="Workgroup count X" start="2:0" size="32" type="uint"/>
+    <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
+    <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
+    <field name="Compute" start="8:0" size="128" type="Draw"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->
@@ -1241,21 +1235,8 @@
     <field name="Size Array" size="64" start="0:0" type="uint"/>
   </struct>
 
-  <struct name="Bifrost Tiler Job Padding" size="12">
-  </struct>
-
-  <aggregate name="Bifrost Tiler Job" size="256">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Invocation" offset="32" type="Invocation"/>
-    <section name="Primitive" offset="40" type="Primitive"/>
-    <section name="Primitive Size" offset="64" type="Primitive Size"/>
-    <section name="Tiler" offset="72" type="Bifrost Tiler Pointer"/>
-    <section name="Padding" offset="80" type="Bifrost Tiler Job Padding"/>
-    <section name="Draw" offset="128" type="Draw"/>
-    <section name="Draw Padding" offset="248" type="Draw Padding"/>
-  </aggregate>
-
   <struct name="Unk wrapper" size="16">
+    <field name="Unk 0" start="0:0" size="32" type="hex"/>
     <field name="Address" start="1:0" size="64" type="address"/>
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
   </struct>
@@ -1284,14 +1265,6 @@
     <field name="Depth function" size="3" start="4:29" type="Func"/>
   </struct>
 
-  <struct name="IDVS Shader" size="16">
-    <field name="FAU count" start="1:0" size="32" type="hex"/>
-    <field name="Unk 64" start="8:0" size="64" type="address"/>
-    <field name="Shader" start="10:0" size="64" type="address"/>
-    <field name="Unk 68" start="12:0" size="64" type="address"/>
-    <field name="FAU" start="14:0" size="64" type="address"/>
-  </struct>
-
   <struct name="IDVS Helper Payload" size="88">
     <field name="Primitive" start="0" size="16" type="Primitive"/>
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
@@ -1309,9 +1282,9 @@
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
-    <field name="Fragment" start="40:0" size="128" type="IDVS Shader"/>
-    <field name="Position" start="56:0" size="128" type="IDVS Shader"/>
-    <field name="Varying" start="72:0" size="128" type="IDVS Shader"/>
+    <field name="Fragment" start="40:0" size="128" type="Draw"/>
+    <field name="Position" start="56:0" size="128" type="Draw"/>
+    <field name="Varying" start="72:0" size="128" type="Draw"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
