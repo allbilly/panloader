@@ -673,7 +673,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	pandecode_shader(payload.position_shader, "Position");
 
 	dump_named_buffer(payload.depth_stencil, 64, "Depth/stencil");
-	dump_named_buffer(payload.blend, 64, "Blend");
+	dump_named_buffer(payload.blend, 128, "Blend");
 	dump_named_buffer(payload.unk_48, 64, "Unk 48");
 	dump_named_buffer(payload.unk_52, 64, "Unk 52");
 	pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");

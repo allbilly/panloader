@@ -25,8 +25,8 @@ va_print_dest(FILE *fp, uint8_t dest, bool can_mask)
 	fprintf(fp, "r%u", value);
 
 	/* Should write at least one component */
-	assert(mask != 0);
-	assert(mask == 0x3 || can_mask);
+//	assert(mask != 0);
+//	assert(mask == 0x3 || can_mask);
 
 	if (mask != 0x3)
 		fprintf(fp, ".h%u", (mask == 1) ? 0 : 1);

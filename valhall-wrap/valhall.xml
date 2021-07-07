@@ -503,7 +503,7 @@
     <field name="Color Mask" size="4" start="0:28" type="uint"/>
   </struct>
 
-  <enum name="Bifrost Register File Format">
+  <enum name="Register File Format">
     <value name="F16" value="0"/>
     <value name="F32" value="1"/>
     <value name="I32" value="2"/>
@@ -512,44 +512,38 @@
     <value name="U16" value="5"/>
   </enum>
 
-  <enum name="Bifrost Blend Mode">
+  <enum name="Blend Mode">
     <value name="Shader" value="0"/>
     <value name="Opaque" value="1"/>
     <value name="Fixed-Function" value="2"/>
     <value name="Off" value="3"/>
   </enum>
 
-  <struct name="Bifrost Blend Shader" size="2">
+  <struct name="Blend Shader" size="2">
     <field name="Return Value" size="29" start="0:3" type="uint" modifier="shr(3)"/>
     <field name="PC" size="28" start="1:4" type="uint" modifier="shr(4)"/>
   </struct>
 
-  <struct name="Bifrost Internal Conversion" size="1">
+  <struct name="Internal Conversion" size="1">
     <field name="Memory Format" size="22" start="0" type="uint"/>
     <field name="Raw" size="1" start="22" type="bool"/>
-    <field name="Register Format" size="3" start="24" type="Bifrost Register File Format"/>
+    <field name="Register Format" size="3" start="24" type="Register File Format"/>
   </struct>
 
-  <struct name="Bifrost Blend Fixed-Function" size="2">
+  <struct name="Blend Fixed-Function" size="2">
     <field name="Num Comps" size="2" start="0:3" type="uint" modifier="minus(1)" default="1"/>
     <field name="Alpha Zero NOP" size="1" start="0:5" type="bool"/>
     <field name="Alpha One Store" size="1" start="0:6" type="bool"/>
     <field name="RT" size="4" start="0:16" type="uint">
-       <value name="MALI_BIFROST_BLEND_MAX_RT" value="8"/>
+       <value name="MALI_BLEND_MAX_RT" value="8"/>
     </field>
-    <field name="Conversion" size="32" start="1:0" type="Bifrost Internal Conversion"/>
+    <field name="Conversion" size="32" start="1:0" type="Internal Conversion"/>
   </struct>
 
-  <struct name="Bifrost Internal Blend">
-    <field name="Mode" size="2" start="0:0" type="Bifrost Blend Mode"/>
-    <field name="Shader" size="64" start="0:0" type="Bifrost Blend Shader"/>
-    <field name="Fixed-Function" size="64" start="0:0" type="Bifrost Blend Fixed-Function"/>
-  </struct>
-
-  <struct name="Bifrost Blend Overlay" no-direct-packing="true">
-    <field name="Constant" size="16" start="0:16" type="uint"/>
-    <field name="Equation" size="32" start="1:0" type="Blend Equation"/>
-    <field name="Internal" size="64" start="2:0" type="Bifrost Internal Blend"/>
+  <struct name="Internal Blend">
+    <field name="Mode" size="2" start="0:0" type="Blend Mode"/>
+    <field name="Shader" size="64" start="0:0" type="Blend Shader"/>
+    <field name="Fixed-Function" size="64" start="0:0" type="Blend Fixed-Function"/>
   </struct>
 
   <struct name="Blend" size="4">
@@ -558,7 +552,9 @@
     <field name="Enable" size="1" start="0:9" type="bool" default="true"/>
     <field name="sRGB" size="1" start="0:10" type="bool" default="false"/>
     <field name="Round to FB precision" size="1" start="0:11" type="bool" default="false"/>
-    <field name="Bifrost" size="1" start="0:0" type="Bifrost Blend Overlay"/>
+    <field name="Constant" size="16" start="0:16" type="uint"/>
+    <field name="Equation" size="32" start="1:0" type="Blend Equation"/>
+    <field name="Internal" size="64" start="2:0" type="Internal Blend"/>
   </struct>
 
   <struct name="Invocation">
