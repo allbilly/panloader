@@ -498,7 +498,7 @@
       shaders efficiently and without shader variants.
     </desc>
     <sr read="true"/>
-    <sr write="true"/>
+    <sr write="true" count="1"/>
     <src>Blend descriptor</src>
     <imm name="target" start="8" size="8"/>
     <slot/>
@@ -1192,7 +1192,7 @@
   <ins name="TEX_FETCH" title="Texel fetch" opcode="0x125">
     <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
-    <sr write="true"/>
+    <sr write="true" count="4"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
@@ -1204,7 +1204,7 @@
   <ins name="TEX" title="Texture load" opcode="0x128">
     <desc>Ordinary texturing instruction using a sampler.</desc>
     <sr read="true"/>
-    <sr write="true"/>
+    <sr write="true" count="4"/>
     <src>Image to read from</src>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>

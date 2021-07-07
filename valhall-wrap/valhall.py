@@ -105,9 +105,10 @@ class Dest:
         pass
 
 class Staging:
-    def __init__(self, read = False, write = False, index = 0):
+    def __init__(self, read = False, write = False, index = 0, count = 0):
         self.read = read
         self.write = write
+        self.count = count
 
         assert(index < 2)
         self.start = 40 if index == 0 else 16
@@ -176,7 +177,8 @@ def build_imm(el):
 def build_staging(i, el):
     r = xmlbool(el.attrib.get('read', 'false'))
     w = xmlbool(el.attrib.get('write', 'false'))
-    return Staging(r, w, i)
+    count = int(el.attrib.get('count', '0'))
+    return Staging(r, w, i, count)
 
 def build_modifier(el):
     name = el.attrib['name']

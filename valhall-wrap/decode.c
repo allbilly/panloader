@@ -680,6 +680,14 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
 }
 
 static void
+pandecode_depth_stencil(mali_ptr addr)
+{
+	MAP_ADDR(DEPTH_STENCIL, addr, cl);
+  pan_unpack(cl, DEPTH_STENCIL, desc);
+  DUMP_UNPACKED(DEPTH_STENCIL, desc, "Depth/stencil");
+}
+
+static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 			  mali_ptr job)
 {
@@ -693,7 +701,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 
 	pandecode_shader(payload.position_shader, "Position");
 
-	dump_named_buffer(payload.depth_stencil, 64, "Depth/stencil");
+  pandecode_depth_stencil(payload.depth_stencil);
 
 	mali_ptr blend_shader = pandecode_blend(payload.blend, 0, frag_shader);
 	if (blend_shader) {
