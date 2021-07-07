@@ -777,7 +777,7 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                 DUMP_UNPACKED(JOB_HEADER, h, "Job Header:\n");
                 pandecode_log("\n");
 
-		dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 256);
+		dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
 
                 switch (h.type) {
                 case MALI_JOB_TYPE_WRITE_VALUE:
