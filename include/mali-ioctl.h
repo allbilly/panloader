@@ -41,6 +41,7 @@ enum mali_ioctl_mem_flags {
 	MALI_MEM_PROT_GPU_WR = (1U << 3),      /**< Write access GPU side */
 	MALI_MEM_PROT_GPU_EX = (1U << 4),      /**< Execute allowed on the GPU
 						    side */
+	MALI_MEM_GPU_VA_SAME_4GB_PAGE = (1U << 6), /** Thread local storage */
 
 	MALI_MEM_GROW_ON_GPF = (1U << 9),      /**< Grow backing store on GPU
 						    Page Fault */
