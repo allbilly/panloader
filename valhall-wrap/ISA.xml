@@ -329,7 +329,15 @@
     <src absneg="true" swizzle="true">Right value to compare</src>
   </ins>
 
-  <ins name="TODO.postfrag" title="TODO" opcode="0x2F"/>
+  <ins name="JUMP" title="Indirect jump" opcode="0x2F">
+    <desc>
+      Jump to an indirectly specified address. Used to jump to blend shaders at
+      the end of a fragment shader.
+    </desc>
+    <src>Unknown</src>
+    <src>Branch target</src>
+    <mod name="diverge" start="36" size="1"/>
+  </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45">
   </ins>
