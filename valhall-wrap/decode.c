@@ -981,8 +981,8 @@ pandecode_dump_mappings(void)
    pandecode_dump_file_open();
 
    for (unsigned i = 0; i < mmap_count; ++i) {
-      if (!mmap_array[i].addr || !mmap_array[i].length)
-         continue;
+      if (mmap_array[i].flags & MALI_MEM_GPU_VA_SAME_4GB_PAGE)
+	      fprintf(pandecode_dump_stream, "(TLS)\n");
 
       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF) {
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (growable)\n\n",
@@ -995,6 +995,9 @@ pandecode_dump_mappings(void)
 
 	      continue;
       }
+
+      if (!mmap_array[i].addr || !mmap_array[i].length)
+         continue;
 
       fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
               mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
