@@ -209,6 +209,21 @@ pandecode_render_target(uint64_t gpu_va, unsigned job_no, unsigned gpu_id,
         pandecode_log("\n");
 }
 
+static mali_ptr
+pandecode_blend(mali_ptr addr, int rt_no, mali_ptr frag_shader)
+{
+        struct pandecode_mapped_memory *mem =
+                pandecode_find_mapped_gpu_mem_containing(addr);
+        const struct mali_blend_packed *PANDECODE_PTR_VAR(descs, mem, addr);
+
+        pan_unpack(descs + (rt_no * MALI_BLEND_LENGTH), BLEND, b);
+        DUMP_UNPACKED(BLEND, b, "Blend RT:\n");
+        if (b.internal.mode != MALI_BLEND_MODE_SHADER)
+                return 0;
+
+        return (frag_shader & 0xFFFFFFFF00000000ULL) | b.internal.shader.pc;
+}
+
 static void
 pandecode_mfbd_bifrost_deps(const void *fb, int job_no)
 {
@@ -619,18 +634,11 @@ pandecode_primitive_size(const void *s, bool constant)
 }
 
 static void
-pandecode_shader(mali_ptr addr, const char *label)
+pandecode_disassemble(mali_ptr addr, const char *label)
 {
-	MAP_ADDR(SHADER, addr, cl);
-        pan_unpack(cl, SHADER, desc);
-
-	assert(desc.type == 8);
-
-        DUMP_UNPACKED(SHADER, desc, "Shader:\n");
-
 	struct pandecode_mapped_memory *cmem =
-		pandecode_find_mapped_gpu_mem_containing(desc.binary);
-        uint64_t *PANDECODE_PTR_VAR(code, cmem, desc.binary);
+		pandecode_find_mapped_gpu_mem_containing(addr);
+        uint64_t *PANDECODE_PTR_VAR(code, cmem, addr);
 
 	/* Shader replacement */
 	if (0) {
@@ -646,6 +654,19 @@ pandecode_shader(mali_ptr addr, const char *label)
 	fprintf(pandecode_dump_stream, "\n%s:\n\n", label);
 	disassemble_valhall(pandecode_dump_stream, code, cmem->length - (addr - cmem->gpu_va));
 	fprintf(pandecode_dump_stream, "\n");
+}
+
+static mali_ptr
+pandecode_shader(mali_ptr addr, const char *label)
+{
+	MAP_ADDR(SHADER, addr, cl);
+        pan_unpack(cl, SHADER, desc);
+
+	assert(desc.type == 8);
+
+        DUMP_UNPACKED(SHADER, desc, "Shader:\n");
+	pandecode_disassemble(desc.binary, "Shader");
+	return desc.binary;
 }
 
 static void
@@ -665,7 +686,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
         struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
-	pandecode_shader(payload.fragment_shader, "Fragment");
+	mali_ptr frag_shader = pandecode_shader(payload.fragment_shader, "Fragment");
 
 	if (payload.varying_shader)
 		pandecode_shader(payload.varying_shader, "Varying");
@@ -673,7 +694,12 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	pandecode_shader(payload.position_shader, "Position");
 
 	dump_named_buffer(payload.depth_stencil, 64, "Depth/stencil");
-	dump_named_buffer(payload.blend, 128, "Blend");
+
+	mali_ptr blend_shader = pandecode_blend(payload.blend, 0, frag_shader);
+	if (blend_shader) {
+		pandecode_disassemble(blend_shader, "Blend shader");
+	}
+
 	dump_named_buffer(payload.unk_48, 64, "Unk 48");
 	dump_named_buffer(payload.unk_52, 64, "Unk 52");
 	pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");
