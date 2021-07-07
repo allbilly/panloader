@@ -1303,6 +1303,7 @@
     <field name="Unk 19" start="19:0" size="32" type="hex"/>
     <field name="Unk 20" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
+      <field name="Front face CW" size="1" start="24:16" type="bool"/>
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
     <field name="Unk 31" start="31:0" size="32" type="float"/>
   <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
