@@ -649,6 +649,16 @@ pandecode_shader(mali_ptr addr, const char *label)
 }
 
 static void
+pandecode_unk_wrapper(mali_ptr addr, const char *label)
+{
+	MAP_ADDR(UNK_WRAPPER, addr, cl);
+  pan_unpack(cl, UNK_WRAPPER, desc);
+  DUMP_UNPACKED(UNK_WRAPPER, desc, label);
+
+  dump_named_buffer(desc.address, 64, "Subbuffer");
+}
+
+static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 			  mali_ptr job)
 {
@@ -666,9 +676,9 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	dump_named_buffer(payload.blend, 64, "Blend");
 	dump_named_buffer(payload.unk_48, 64, "Unk 48");
 	dump_named_buffer(payload.unk_52, 64, "Unk 52");
-	dump_named_buffer(payload.unk_64, 64, "Unk 64");
+	pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");
 	dump_named_buffer(payload.unk_68, 64, "Unk 68");
-	dump_named_buffer(payload.unk_80, 64, "Unk 80");
+	pandecode_unk_wrapper(payload.unk_80, "Unk 80:\n");
 	dump_named_buffer(payload.unk_84, 64, "Unk 84");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");

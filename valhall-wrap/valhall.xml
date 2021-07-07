@@ -1272,6 +1272,11 @@
     <section name="Draw Padding" offset="248" type="Draw Padding"/>
   </aggregate>
 
+  <struct name="Unk wrapper" size="16">
+    <field name="Address" start="1:0" size="64" type="address"/>
+    <field name="Unk 3" start="3:0" size="32" type="uint"/>
+  </struct>
+
   <struct name="IDVS Helper Payload" size="88">
     <field name="Unk 0" start="0:0" size="32" type="hex"/>
     <field name="Unk 3" start="3:0" size="32" type="hex"/>
