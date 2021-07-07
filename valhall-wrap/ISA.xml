@@ -372,10 +372,11 @@
     <src>Return value if false</src>
   </group>
 
-  <group name="LD_VAR_IMM_F32" title="Load immediate varying" dests="1">
+  <group name="LD_VAR_IMM_F32" title="Load immediate varying">
     <desc>Interpolates a given varying</desc>
     <ins name="LD_VAR_IMM_F32" opcode="0x5C"/>
     <ins name="LD_VAR_IMM_F16" opcode="0x5D"/>
+    <sr write="true"/>
     <vecsize/>
     <regfmt/>
     <slot/>
@@ -384,20 +385,22 @@
     <imm name="index" start="20" size="4"/>
   </group>
 
-  <ins name="LD_ATTR_IMM" title="Load immediate attribute" dests="1" opcode="0x66">
+  <ins name="LD_ATTR_IMM" title="Load immediate attribute" opcode="0x66">
     <vecsize/>
     <regfmt/>
     <slot/>
+    <sr write="true"/>
     <src>Vertex ID</src>
     <src>Instance ID</src>
     <imm name="index" start="20" size="4"/>
   </ins>
 
-  <ins name="LD_ATTR" title="Load indirect attribute" dests="1" opcode="0x67">
+  <ins name="LD_ATTR" title="Load indirect attribute" opcode="0x67">
     <desc>The index must not diverge within a warp.</desc>
     <vecsize/>
     <regfmt/>
     <slot/>
+    <sr write="true"/>
     <src>Vertex ID</src>
     <src>Instance ID</src>
     <src>Index</src>
@@ -800,8 +803,6 @@
     <src>A</src>
     <src widen="true">B</src>
   </group>
-
-  <!-- TODO: FMKVEC -->
 
   <group name="IMUL" title="Integer multiply" dests="1" opcode2="0x0A">
     <ins name="IMUL.u32" opcode="0xA0"/>
