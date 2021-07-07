@@ -601,8 +601,7 @@
     <field name="Job Task Split" size="6" start="0:26" type="uint"/>
     <field name="Base vertex offset" size="32" start="1:0" type="uint"/>
     <field name="Primitive Restart Index" size="32" start="2:0" type="uint"/>
-    <field name="Index count" size="32" start="3:0" type="uint" modifier="minus(1)"/>
-    <field name="Indices" size="64" start="4:0" type="address"/>
+    <field name="Index count" size="32" start="3:0" type="uint"/>
   </struct>
 
   <struct name="Draw" size="30">
@@ -614,7 +613,6 @@
     <field name="Cull front face" size="1" start="0:6" type="bool"/>
     <field name="Cull back face" size="1" start="0:7" type="bool"/>
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
-    <field name="Exclude Filtered Perf Counters" size="1" start="0:9" type="bool"/>
     <field name="Primitive Barrier" size="1" start="0:10" type="bool"/>
     <field name="Clean Fragment Write" size="1" start="0:11" type="bool"/>
     <field name="Instance Size" size="8" start="0:16" type="padded" default="1"/>
@@ -1298,8 +1296,7 @@
   </struct>
 
   <struct name="IDVS Helper Payload" size="88">
-    <field name="Unk 0" start="0:0" size="32" type="hex"/>
-    <field name="Unk 3" start="3:0" size="32" type="hex"/>
+    <field name="Primitive" start="0" size="16" type="Primitive"/>
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
     <field name="Unk 5" start="5:0" size="32" type="hex"/>
     <field name="Unk 6" start="6:0" size="64" type="address"/>

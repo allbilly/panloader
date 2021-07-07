@@ -372,6 +372,15 @@
     <src>Return value if false</src>
   </group>
 
+  <ins name="LD_VAR_SPECIAL" title="Load special varying" opcode="0x56">
+    <sr write="true"/>
+    <vecsize/>
+    <regfmt/>
+    <slot/>
+    <src/>
+    <imm name="index" start="12" size="4"/> <!-- 0 for pointx, 1 for pointy, 2 for fragw, 3 for fragz -->
+  </ins>
+
   <group name="LD_VAR_IMM_F32" title="Load immediate varying">
     <desc>Interpolates a given varying</desc>
     <ins name="LD_VAR_IMM_F32" opcode="0x5C"/>

@@ -387,6 +387,7 @@ pandecode_primitive(const void *p)
         /* Validate an index buffer is present if we need one. TODO: verify
          * relationship between invocation_count and index_count */
 
+#if 0
         if (primitive.indices) {
                 /* Grab the size */
                 unsigned size = (primitive.index_type == MALI_INDEX_TYPE_UINT32) ?
@@ -402,6 +403,7 @@ pandecode_primitive(const void *p)
                         pandecode_validate_buffer(primitive.indices, primitive.index_count * size);
         } else if (primitive.index_type)
                 pandecode_msg("XXX: unexpected index size\n");
+#endif
 }
 
 static void
@@ -700,21 +702,25 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		pandecode_shader(payload.varying_shader, "Varying");
 
 	pandecode_shader(payload.position_shader, "Position");
-
-  pandecode_depth_stencil(payload.depth_stencil);
-	dump_named_buffer(payload.depth_stencil, 64, ".");
+	pandecode_depth_stencil(payload.depth_stencil);
 
 	mali_ptr blend_shader = pandecode_blend(payload.blend, 0, frag_shader);
 	if (blend_shader) {
 		pandecode_disassemble(blend_shader, "Blend shader");
 	}
 
-	dump_named_buffer(payload.unk_48, 64, "Unk 48");
-	dump_named_buffer(payload.unk_52, 64, "Unk 52");
-	pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");
-	dump_named_buffer(payload.unk_68, 64, "Unk 68");
-	pandecode_unk_wrapper(payload.unk_80, "Unk 80:\n");
-	dump_named_buffer(payload.unk_84, 64, "Unk 84");
+	if (payload.unk_48)
+		dump_named_buffer(payload.unk_48, 64, "Unk 48");
+	if (payload.unk_52)
+		dump_named_buffer(payload.unk_52, 64, "Unk 52");
+	if (payload.unk_64)
+		pandecode_unk_wrapper(payload.unk_64, "Unk 64:\n");
+	if (payload.unk_68)
+		dump_named_buffer(payload.unk_68, 64, "Unk 68");
+	if (payload.unk_80)
+		pandecode_unk_wrapper(payload.unk_80, "Unk 80:\n");
+	if (payload.unk_84)
+		dump_named_buffer(payload.unk_84, 64, "Unk 84");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
