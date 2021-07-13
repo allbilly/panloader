@@ -1,0 +1,41 @@
+02 00 00 00 00 c1 91 00    MOV.i32 r1, r2
+8a 00 00 00 00 c1 91 00    MOV.i32 r1, u10
+8a 00 00 00 00 c1 91 02    MOV.i32.ts r1, u10
+8a 00 00 00 00 c1 91 06    MOV.i32.id r1, u10
+8a 00 00 00 00 c1 91 0e    MOV.i32.id.wait0 r1, u10
+8a 00 00 00 00 c1 91 1e    MOV.i32.id.wait01 r1, u10
+8a 00 00 00 00 c1 91 3e    MOV.i32.id.wait012 r1, u10
+e3 00 00 00 00 c1 91 02    MOV.i32.ts r1, tls_ptr_hi
+e6 00 00 00 00 c1 91 02    MOV.i32.ts r1, wls_ptr
+e2 00 00 00 00 c1 91 06    MOV.i32.id r1, lane_id
+e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
+01 02 00 00 00 c0 a4 00    FADD.f32 r0, r1, r2
+01 02 00 00 20 c0 a4 00    FADD.f32 r0, r1, r2.abs
+01 02 00 00 10 c0 a4 00    FADD.f32 r0, r1, r2.neg
+01 02 00 00 30 c0 a4 00    FADD.f32 r0, r1, r2.neg.abs
+01 02 00 00 32 c0 a4 00    FADD.f32.clamp_m1_1 r0, r1, r2.neg.abs
+03 20 c4 10 02 42 28 01    TEX.computed.2d.slot0 @r2, @r4:r5:r6:r7, r3
+03 20 c4 10 82 42 28 01    TEX.computed.2d.skip.slot0 @r2, @r4:r5:r6:r7, r3
+80 05 00 00 00 00 1f 00    BRANCH u0, offset:5
+80 fb ff ff 07 00 1f 00    BRANCH u0, offset:-5
+80 c7 cf ff 07 00 1f 00    BRANCH u0, offset:-12345
+80 d2 04 00 10 00 1f 00    BRANCH.diverge u0, offset:1234
+01 d0 00 00 00 c0 a4 00    FADD.f32 r0, r1, 0x3F800000
+01 d0 00 00 10 c0 a4 00    FADD.f32 r0, r1, 0x3F800000.neg
+01 c0 00 00 00 c0 a4 00    FADD.f32 r0, r1, 0x0
+01 c0 00 00 10 c0 a4 00    FADD.f32 r0, r1, 0x0.neg
+01 c9 00 00 00 c0 a0 00    IADD.u32 r0, r1, 0x7060504
+01 00 00 08 00 c0 a4 00    FADD.f32 r0, r1, r0.h1
+01 00 00 04 00 c0 a4 00    FADD.f32 r0, r1, r0.h0
+01 00 00 0c 00 c0 a5 00    FADD.v2f16 r0, r1.h00, r0.h11
+01 00 00 28 00 c0 a5 00    FADD.v2f16 r0, r1, r0
+01 00 00 24 00 c0 a5 00    FADD.v2f16 r0, r1, r0.h10
+01 02 00 08 00 c0 a0 00    IADD.u32 r0, r1, r2.h0
+01 02 00 0c 00 c0 a0 00    IADD.u32 r0, r1, r2.h1
+01 02 00 0c 70 c0 a0 00    IADD.u32 r0, r1.b3, r2.h1
+01 c9 00 18 00 c0 a0 00    IADD.u32 r0, r1, 0x7060504.b2
+01 02 00 08 20 c0 a1 00    IADD.v2u16 r0, r1, r2
+82 3c 27 20 00 c0 a3 01    SHADDX.u64 r0, u2, r60.w0, shift:0x2
+40 00 00 18 82 80 60 08    LOAD.i32.unk39.slot0.wait0 @r0, `r0, offset:0
+80 7c 47 20 00 c0 a3 01    SHADDX.u64 r0, u0, `r60.w0, shift:0x4
+40 00 00 38 08 44 61 78    STORE.i128.slot0.return @r4:r5:r6:r7, `r0, offset:0
