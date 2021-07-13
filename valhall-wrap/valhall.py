@@ -53,6 +53,7 @@ class Enum:
     def __init__(self, name, values):
         self.name = name
         self.values = values
+        self.bare_values = [x.value for x in values]
 
 def build_enum(el):
     values = []
