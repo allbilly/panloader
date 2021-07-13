@@ -23,12 +23,12 @@
 # FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 # IN THE SOFTWARE.
 
-
+import os
 import textwrap
 import xml.etree.ElementTree as ET
 import sys
 
-tree = ET.parse(sys.argv[1])
+tree = ET.parse(os.path.join(os.path.dirname(__file__), 'ISA.xml'))
 root = tree.getroot()
 
 # All instructions in the ISA

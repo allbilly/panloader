@@ -1,4 +1,6 @@
+import argparse
 import sys
+import struct
 from valhall import instructions, enums
 
 LINE = ''
@@ -217,12 +219,15 @@ def parse_asm(line):
 
     return encoded
 
-# ---
-import struct
-with open("input.txt", "r") as f:
-    lines = f.read().strip().split('\n')
-    lines = [l for l in lines if len(l) > 0 and l[0] != '#']
+# Provide commandline interface
+parser = argparse.ArgumentParser(description='Assemble Valhall shaders')
+parser.add_argument('infile', nargs='?', type=argparse.FileType('r'),
+                    default=sys.stdin)
+parser.add_argument('outfile', type=argparse.FileType('wb'))
+args = parser.parse_args()
+
+lines = args.infile.read().strip().split('\n')
+lines = [l for l in lines if len(l) > 0 and l[0] != '#']
 
 packed = b''.join([struct.pack('<Q', parse_asm(ln)) for ln in lines])
-with open("dump.bin", "wb") as f:
-    f.write(packed)
+args.outfile.write(packed)
