@@ -111,10 +111,10 @@ def parse_asm(line):
             immediate_mode = mod
 
     tail = line[(len(head) + 1):]
-    operands = [x.strip() for x in tail.split(",")]
+    operands = [x.strip() for x in tail.split(",") if len(x.strip()) > 0]
     expected_op_count = len(ins.srcs) + len(ins.dests) + len(ins.immediates) + len(ins.staging)
     if len(operands) != expected_op_count:
-        die(f"Wrong number of operands in {line}, expected {expected_op_count}")
+        die(f"Wrong number of operands in {line}, expected {expected_op_count}, got {len(operands)} {operands}")
 
     # Encode each operand
     for i, (op, sr) in enumerate(zip(operands, ins.staging)):
@@ -143,6 +143,10 @@ def parse_asm(line):
     for op, dest in zip(operands, ins.dests):
         encoded |= encode_dest(op) << 40
     operands = operands[len(ins.dests):]
+
+    if len(ins.dests) == 0 and len(ins.staging) == 0:
+        # Set a placeholder writemask to prevent encoding faults
+        encoded |= (0xC0 << 40)
 
     for i, (op, src) in enumerate(zip(operands, ins.srcs)):
         parts = op.split('.')
@@ -262,6 +266,8 @@ def parse_asm(line):
                 encoded |= (1 << 62)
         elif mod == 'return':
                 encoded |= (0xF << 59)
+        elif mod == 'reconverge':
+                encoded |= (0xA << 59)
         elif mod in enums['immediate_mode'].bare_values:
             pass # handled specially
         else:

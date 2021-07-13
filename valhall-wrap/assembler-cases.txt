@@ -16,10 +16,7 @@ e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
 01 02 00 00 32 c0 a4 00    FADD.f32.clamp_m1_1 r0, r1, r2.neg.abs
 03 20 c4 10 02 42 28 01    TEX.computed.2d.slot0 @r2, @r4:r5:r6:r7, r3
 03 20 c4 10 82 42 28 01    TEX.computed.2d.skip.slot0 @r2, @r4:r5:r6:r7, r3
-80 05 00 00 00 00 1f 00    BRANCH u0, offset:5
-80 fb ff ff 07 00 1f 00    BRANCH u0, offset:-5
-80 c7 cf ff 07 00 1f 00    BRANCH u0, offset:-12345
-80 d2 04 00 10 00 1f 00    BRANCH.diverge u0, offset:1234
+41 03 00 00 00 c0 1f 50    BRANCH.reconverge `r1, offset:3
 01 d0 00 00 00 c0 a4 00    FADD.f32 r0, r1, 0x3F800000
 01 d0 00 00 10 c0 a4 00    FADD.f32 r0, r1, 0x3F800000.neg
 01 c0 00 00 00 c0 a4 00    FADD.f32 r0, r1, 0x0
@@ -39,3 +36,6 @@ e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
 40 00 00 18 82 80 60 08    LOAD.i32.unk39.slot0.wait0 @r0, `r0, offset:0
 80 7c 47 20 00 c0 a3 01    SHADDX.u64 r0, u0, `r60.w0, shift:0x4
 40 00 00 38 08 44 61 78    STORE.i128.slot0.return @r4:r5:r6:r7, `r0, offset:0
+00 00 00 00 00 c0 00 78    NOP.return
+40 c4 c0 9c 01 c1 f0 00    ICMP.u32.gt.m1 r1, `r0, 0x1000000.b3, 0x0
+42 00 00 18 02 40 61 50    STORE.i32.slot0.reconverge @r0, `r2, offset:0

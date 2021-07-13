@@ -338,7 +338,7 @@
     <value desc="Thread identification">id</value>
   </enum>
 
-  <ins name="NOP" title="No operation" dests="1" opcode="0x00">
+  <ins name="NOP" title="No operation" dests="0" opcode="0x00">
     <desc>
       Do nothing. Useful at the start of a block for waiting on slots required
       by the first actual instruction of the block, to reconcile dependencies
