@@ -55,6 +55,11 @@ class Enum:
         self.values = values
         self.bare_values = [x.value for x in values]
 
+        defaults = [x.value for x in values if x.default]
+        if len(defaults) > 0:
+            assert(len(defaults) == 1)
+            self.default = defaults[0]
+
 def build_enum(el):
     values = []
 

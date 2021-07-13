@@ -1,7 +1,7 @@
 import argparse
 import sys
 import struct
-from valhall import instructions, enums
+from valhall import instructions, enums, immediates, typesize
 
 LINE = ''
 
@@ -47,6 +47,14 @@ def encode_source(op, immediate_mode = 'none'):
 
         idx = 32 + enums['thread_identification'].bare_values.index(op)
         return idx | 0xC0
+    elif op.startswith('0x'):
+        try:
+            val = int(op, base=0)
+        except ValueError:
+            die('Expected value')
+
+        die_if(val not in immediates, 'Unexpected immediate value')
+        return immediates.index(val) | 0xC0
     else:
         assert(0) #TODO: more operands
 
@@ -97,8 +105,6 @@ def parse_asm(line):
             die_if(immediate_mode != 'none', 'Multiple immediate modes specified')
             immediate_mode = mod
 
-
-
     tail = line[(len(head) + 1):]
     operands = [x.strip() for x in tail.split(",")]
     expected_op_count = len(ins.srcs) + len(ins.dests) + len(ins.immediates) + len(ins.staging)
@@ -137,30 +143,49 @@ def parse_asm(line):
         parts = op.split('.')
         encoded |= encode_source(parts[0], immediate_mode) << (i * 8)
 
+        # Has a swizzle been applied yet?
+        swizzled = False
+
+        # TODO: Deduplicate from disassembler
+        swz_shift = 24 + ((2 - i) * 2)
+        widen_shift = 26 if i == 1 else 36
+        lane_shift = 38 if i == 0 else 36
+        tsize = typesize(ins.name)
+
         for mod in parts[1:]:
-            # Check the modifier is legal
-            if mod[0] == "w":
-                pass
-            elif mod in ["abs", "neg"]:
-                die_if(not src.absneg, f"{ins.name} does not support {mod} on src {i}")
+            # Encode the modifier
+            if mod == "abs":
+                die_if(not src.absneg, f"{ins.name} does not support abs on src {i}")
+                encoded |= (1 << ins.bit_abs(i))
+            elif mod == "neg":
+                die_if(not src.absneg, f"{ins.name} does not support neg on src {i}")
+                encoded |= (1 << ins.bit_neg(i))
             elif mod == "not":
                 die_if(not src.notted, f"{ins.name} does not support not on src {i}")
-            elif mod in ["h00", "h01", "h10", "h11", "h0", "h1"]:
-                die_if(not src.swizzle, f"{ins.name} does not support swizzles on src {i}")
+                encoded |= (1 << 35)
+            elif mod[0] == "w":
+                # XXX - hack
+                encoded |= int(mod[1:]) << 26
+            elif tsize == 32 and mod in enums['widen'].bare_values:
+                die_if(not src.swizzle, "Instruction doesn't take widens")
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums['widen'].bare_values.index(mod)
+                encoded |= (val << swz_shift)
+            elif tsize == 16 and mod in enums['swizzles_16_bit'].bare_values:
+                die_if(not src.swizzle, "Instruction doesn't take swizzles")
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums['swizzles_16_bit'].bare_values.index(mod)
+                encoded |= (val << swz_shift)
             else:
                 die(f"Unknown modifier {mod}")
 
-            # Encode the modifier
-            if mod == "abs":
-                encoded |= (1 << ins.bit_abs(i))
-            elif mod == "neg":
-                encoded |= (1 << ins.bit_neg(i))
-            elif mod == "not":
-                encoded |= (1 << 35)
-            elif mod[0] == "w":
-                encoded |= int(mod[1:]) << 26
-            elif mod[0] == "h":
-                die("TODO") # TODO
+        # Encode the identity if a swizzle is required but not specified
+        if src.swizzle and not swizzled and tsize == 16:
+            mod = enums['swizzles_16_bit'].default
+            val = enums['swizzles_16_bit'].bare_values.index(mod)
+            encoded |= (val << swz_shift)
 
     operands = operands[len(ins.srcs):]
 
