@@ -559,8 +559,10 @@ pandecode_disassemble(mali_ptr addr, const char *label)
         uint64_t *PANDECODE_PTR_VAR(code, cmem, addr);
 
 	/* Shader replacement */
-	if (0) {
-		FILE *fp = fopen("/data/local/tmp/dump.bin", "rb");
+	const char *replace = getenv("PANWRAP_SHADER_REPLACE");
+
+	if (replace) {
+		FILE *fp = fopen(replace, "rb");
 		fseek(fp, 0L, SEEK_END);
 		unsigned size = ftell(fp);
 		rewind(fp);
