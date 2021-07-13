@@ -163,9 +163,16 @@ def parse_asm(line):
             elif mod == "not":
                 die_if(not src.notted, f"{ins.name} does not support not on src {i}")
                 encoded |= (1 << 35)
-            elif mod[0] == "w":
-                # XXX - hack
-                encoded |= int(mod[1:]) << 26
+            elif tsize == 16 and mod in enums['swizzles_16_bit'].bare_values and src.widen:
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums['swizzles_16_bit'].bare_values.index(mod)
+                encoded |= (val << widen_shift)
+            elif tsize == 32 and mod in enums['swizzles_32_bit'].bare_values and (src.widen or src.lanes):
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums['swizzles_32_bit'].bare_values.index(mod)
+                encoded |= (val << widen_shift)
             elif tsize == 32 and mod in enums['widen'].bare_values:
                 die_if(not src.swizzle, "Instruction doesn't take widens")
                 die_if(swizzled, "Multiple swizzles specified")
@@ -186,6 +193,12 @@ def parse_asm(line):
             mod = enums['swizzles_16_bit'].default
             val = enums['swizzles_16_bit'].bare_values.index(mod)
             encoded |= (val << swz_shift)
+        elif src.widen and not swizzled and tsize == 16:
+            die_if(swizzled, "Multiple swizzles specified")
+            mod = enums['swizzles_16_bit'].default
+            val = enums['swizzles_16_bit'].bare_values.index(mod)
+            encoded |= (val << widen_shift)
+
 
     operands = operands[len(ins.srcs):]
 
