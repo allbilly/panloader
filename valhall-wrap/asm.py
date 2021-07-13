@@ -25,7 +25,7 @@ def parse_int(s, minimum, maximum):
 
     return number
 
-def encode_source(op):
+def encode_source(op, immediate_mode = 'none'):
     if op[0] == '`':
         die_if(op[1] != 'r', f"Expected register after discard {op}")
         return parse_int(op[2:], 0, 63) | 0x40
@@ -35,6 +35,18 @@ def encode_source(op):
         return parse_int(op[1:], 0, 63) | 0x80
     elif op[0] == 'i':
         return int(op[3:]) | 0xC0
+    elif op in enums['thread_storage_pointers'].bare_values:
+        die_if(immediate_mode != 'ts',
+                f'Expected .ts with thread pointer, got {immediate_mode}')
+
+        idx = 32 + enums['thread_storage_pointers'].bare_values.index(op)
+        return idx | 0xC0
+    elif op in enums['thread_identification'].bare_values:
+        die_if(immediate_mode != 'id',
+                'Expected .id modifier with thread storage pointer')
+
+        idx = 32 + enums['thread_identification'].bare_values.index(op)
+        return idx | 0xC0
     else:
         assert(0) #TODO: more operands
 
@@ -78,10 +90,18 @@ def parse_asm(line):
 
     mods = head[len(ins.name) + 1:].split(".")
     modifier_map = {}
+    immediate_mode = 'none'
+
+    for mod in mods:
+        if mod in enums['immediate_mode'].bare_values:
+            die_if(immediate_mode != 'none', 'Multiple immediate modes specified')
+            immediate_mode = mod
+
+
 
     tail = line[(len(head) + 1):]
     operands = [x.strip() for x in tail.split(",")]
-    expected_op_count = len(ins.srcs) + len(ins.dests) + len(ins.immediates) + (1 if ins.staging else 0)
+    expected_op_count = len(ins.srcs) + len(ins.dests) + len(ins.immediates) + len(ins.staging)
     if len(operands) != expected_op_count:
         die(f"Wrong number of operands in {line}, expected {expected_op_count}")
 
@@ -115,7 +135,7 @@ def parse_asm(line):
 
     for i, (op, src) in enumerate(zip(operands, ins.srcs)):
         parts = op.split('.')
-        encoded |= encode_source(parts[0]) << (i * 8)
+        encoded |= encode_source(parts[0], immediate_mode) << (i * 8)
 
         for mod in parts[1:]:
             # Check the modifier is legal
@@ -161,7 +181,11 @@ def parse_asm(line):
             maximum = (1 << imm.size) - 1
 
         val = parse_int(parts[1], minimum, maximum)
-        die_if(val < 0, "TODO: sign extension") # TODO
+
+        if val < 0:
+            # Sign extends
+            val = (1 << imm.size) + val
+
         encoded |= (val << imm.start)
 
     operands = operands[len(ins.immediates):]
@@ -175,9 +199,7 @@ def parse_asm(line):
         if len(mod) == 0:
             continue
 
-        if mod in enums['immediate_mode'].bare_values:
-            encoded |= (enums['immediate_mode'].bare_values.index(mod) << 57)
-        elif mod.startswith('wait'):
+        if mod.startswith('wait'):
             slots = mod[len('wait'):]
             try:
                 slots = set([int(x) for x in slots])
@@ -195,6 +217,8 @@ def parse_asm(line):
                 encoded |= (1 << 61)
             if 6 in slots:
                 encoded |= (1 << 62)
+        elif mod in enums['immediate_mode'].bare_values:
+            pass # handled specially
         else:
             candidates = [c for c in ins.modifiers if mod in c.bare_values]
 
@@ -215,6 +239,7 @@ def parse_asm(line):
         assert(value < (1 << mod.size))
         encoded |= (value << mod.start)
 
+    encoded |= (enums['immediate_mode'].bare_values.index(immediate_mode) << 57)
     return encoded
 
 # Provide commandline interface

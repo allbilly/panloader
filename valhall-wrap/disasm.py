@@ -75,23 +75,13 @@ va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
                 if (value >= 0x30)
                     fprintf(fp, "blend_descriptor_%u.%c", (value - 0x30) >> 1, value & 1 ? 'y' : 'x');
             } else if (imm_mode == 1) {
-                if (value == 0x22)
-                    fprintf(fp, "tls_ptr");
-                else if (value == 0x23)
-                    fprintf(fp, "tls_ptr.hi");
-                else if (value == 0x26)
-                    fprintf(fp, "wls_ptr");
-                else if (value == 0x27)
-                    fprintf(fp, "wls_ptr.hi");
+                if (value < 0x28)
+                    fputs(valhall_thread_storage_pointers[value - 0x20] + 1, fp);
                 else
                     fprintf(fp, "unk:%X", value);
             } else if (imm_mode == 3) {
-                if (value == 0x22)
-                    fprintf(fp, "lane_id");
-                else if (value == 0x26)
-                    fprintf(fp, "core_id");
-                else if (value == 0x3E)
-                    fprintf(fp, "program_counter");
+                if (value < 0x40)
+                    fputs(valhall_thread_identification[value - 0x20] + 1, fp);
                 else
                     fprintf(fp, "unk:%X", value);
             } else {
