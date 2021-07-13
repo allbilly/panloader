@@ -9,14 +9,20 @@ int main(int argc, const char **argv)
 		return 1;
 	}
 
-	FILE *fp = fopen(argv[1], "rb");
-	fseek(fp, 0L, SEEK_END);
-	unsigned size = ftell(fp);
-	rewind(fp);
+	FILE *fp = strcmp(argv[1], "-") == 0 ? stdin : fopen(argv[1], "rb");
 
-	uint64_t *code = malloc(size); 
-	fread(code, 1, size, fp);
+	if (fp == NULL) {
+		fprintf(stderr, "Couldn't open %s\n", argv[1]);
+		return 1;
+	}
+
+	int count;
+	uint64_t code;
+
+	while ((count = fread(&code, 1, 8, fp))) {
+		assert(count == 8);
+		disassemble_valhall(stdout, &code, 8);
+	}
+
 	fclose(fp);
-
-	disassemble_valhall(stdout, code, size);
 }

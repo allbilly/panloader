@@ -1,5 +1,7 @@
 from asm import parse_asm
 import sys
+import struct
+import subprocess
 
 def parse_hex_8(s):
     b = [int(x, base=16) for x in s.split(' ')]
@@ -23,6 +25,11 @@ def negative_test(assembly):
     except Exception:
         return True
 
+def disassembler_test(machine, case):
+    packed = struct.pack('<Q', parse_hex_8(machine))
+    proc = subprocess.run(['./disassembler', '-'], input = packed, capture_output = True)
+    return proc.stdout.strip().decode() == case.strip()
+
 PASS = []
 FAIL = []
 
@@ -40,6 +47,7 @@ with open("assembler-cases.txt", "r") as f:
     for case in cases:
         (machine, assembly) = case.split('    ')
         record_case(case, positive_test(machine, assembly))
+        record_case(case, disassembler_test(machine, case))
 
 with open("negative-cases.txt", "r") as f:
     cases = f.read().split('\n')
