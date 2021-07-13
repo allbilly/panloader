@@ -5,7 +5,7 @@
 int main(int argc, const char **argv)
 {
 	if (argc < 2) {
-		fprintf(stderr, "Usage: %s infile", argv[0]);
+		fprintf(stderr, "Usage: %s infile\n", argv[0]);
 		return 1;
 	}
 
