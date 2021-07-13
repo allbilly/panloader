@@ -5,10 +5,15 @@ from valhall import instructions, enums, immediates, typesize
 
 LINE = ''
 
+# When running standalone, exit with the error since we're dealing with a
+# human. Otherwise raise a Python exception so the test harness can handle it.
 def die(s):
-    print(LINE)
-    print(s)
-    sys.exit(1)
+    if __name__ == "__main__":
+        print(LINE)
+        print(s)
+        sys.exit(1)
+    else:
+        raise Exception(s) 
 
 def die_if(cond, s):
     if cond:
@@ -280,15 +285,16 @@ def parse_asm(line):
     encoded |= (enums['immediate_mode'].bare_values.index(immediate_mode) << 57)
     return encoded
 
-# Provide commandline interface
-parser = argparse.ArgumentParser(description='Assemble Valhall shaders')
-parser.add_argument('infile', nargs='?', type=argparse.FileType('r'),
-                    default=sys.stdin)
-parser.add_argument('outfile', type=argparse.FileType('wb'))
-args = parser.parse_args()
+if __name__ == "__main__":
+    # Provide commandline interface
+    parser = argparse.ArgumentParser(description='Assemble Valhall shaders')
+    parser.add_argument('infile', nargs='?', type=argparse.FileType('r'),
+                        default=sys.stdin)
+    parser.add_argument('outfile', type=argparse.FileType('wb'))
+    args = parser.parse_args()
 
-lines = args.infile.read().strip().split('\n')
-lines = [l for l in lines if len(l) > 0 and l[0] != '#']
+    lines = args.infile.read().strip().split('\n')
+    lines = [l for l in lines if len(l) > 0 and l[0] != '#']
 
-packed = b''.join([struct.pack('<Q', parse_asm(ln)) for ln in lines])
-args.outfile.write(packed)
+    packed = b''.join([struct.pack('<Q', parse_asm(ln)) for ln in lines])
+    args.outfile.write(packed)
