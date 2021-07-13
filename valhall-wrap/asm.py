@@ -168,10 +168,10 @@ def parse_asm(line):
             elif mod == "not":
                 die_if(not src.notted, f"{ins.name} does not support not on src {i}")
                 encoded |= (1 << 35)
-            elif tsize == 16 and mod in enums['swizzles_16_bit'].bare_values and src.widen:
+            elif tsize in [8, 32, 64] and mod in enums[f'swizzles_{tsize}_bit'].bare_values and src.widen:
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
-                val = enums['swizzles_16_bit'].bare_values.index(mod)
+                val = enums[f'swizzles_{tsize}_bit'].bare_values.index(mod)
                 encoded |= (val << widen_shift)
             elif tsize == 32 and mod in enums['swizzles_32_bit'].bare_values and (src.widen or src.lanes):
                 die_if(swizzled, "Multiple swizzles specified")
@@ -260,6 +260,8 @@ def parse_asm(line):
                 encoded |= (1 << 61)
             if 6 in slots:
                 encoded |= (1 << 62)
+        elif mod == 'return':
+                encoded |= (0xF << 59)
         elif mod in enums['immediate_mode'].bare_values:
             pass # handled specially
         else:
