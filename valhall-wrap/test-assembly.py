@@ -10,34 +10,38 @@ def parse_hex_8(s):
 # These should not throw exceptions
 def positive_test(machine, assembly):
     try:
+        expected = parse_hex_8(machine)
         val = parse_asm(assembly)
-        return val == parse_hex_8(machine)
-    except Exception:
-        return False
-
-    return False
+        if val != expected:
+            return f"Expected {hex(expected)} but got {hex(val)}"
+    except Exception as e:
+        return f"Unexpected exception {e}"
 
 # These should throw exceptions
 def negative_test(assembly):
     try:
         parse_asm(assembly)
-        return False
+        return "Expected exception"
     except Exception:
-        return True
+        return None
 
 def disassembler_test(machine, case):
     packed = struct.pack('<Q', parse_hex_8(machine))
     proc = subprocess.run(['./disassembler', '-'], input = packed, capture_output = True)
-    return proc.stdout.strip().decode() == case.strip()
+    actual = proc.stdout.strip().decode()
+    expected = case.strip()
+
+    if actual != expected:
+        return f"Expected {expected} but got {actual}"
 
 PASS = []
 FAIL = []
 
-def record_case(case, success):
-    if success:
+def record_case(case, error):
+    if error is None:
         PASS.append(case)
     else:
-        FAIL.append(case)
+        FAIL.append((case, error))
 
 # First, positive tests
 with open("assembler-cases.txt", "r") as f:
@@ -60,6 +64,8 @@ print("Passed {}/{} tests.".format(len(PASS), len(PASS) + len(FAIL)))
 
 if len(FAIL) > 0:
     print("Failures:")
-    for fail in FAIL:
+    for (fail, err) in FAIL:
+        print("")
         print(fail)
+        print(err)
     sys.exit(1)
