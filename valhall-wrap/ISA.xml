@@ -631,9 +631,7 @@
     <ins name="F16_TO_F32" opcode2="0xB"/>
 
     <ins name="F32_TO_S32" opcode2="0xC"/>
-    <ins name="FROUND.f32" opcode2="0xD"/>
     <ins name="V2F16_TO_V2S16" opcode2="0xE"/>
-    <ins name="FROUND.v2f16" opcode2="0xF"/>
 
     <ins name="U16_TO_U32" opcode2="0x14"/>
     <ins name="U16_TO_F32" opcode2="0x15"/>
@@ -644,7 +642,6 @@
     <ins name="F32_TO_U32" opcode2="0x1C"/>
     <ins name="V2F16_TO_V2U16" opcode2="0x1E"/>
 
-    <!-- TODO: swizzles? lanes? -->
     <roundmode/>
     <src widen="true">Value to convert</src>
   </group>
@@ -665,6 +662,18 @@
     <ins name="U8_TO_F16" opcode2="0x13"/>
 
     <src lane="28">Value to convert</src>
+  </group>
+
+  <group name="FROUND" title="Floating-point rounding" dests="1" opcode="0x90">
+    <desc>
+      Performs the given rounding, using the convert unit.
+    </desc>
+
+    <ins name="FROUND.f32" opcode2="0xD"/>
+    <ins name="FROUND.v2f16" opcode2="0xF"/>
+
+    <roundmode/>
+    <src swizzle="true">Value to convert</src>
   </group>
 
   <ins name="MOV.i32" title="Register move" dests="1" opcode="0x91" opcode2="0x0">

@@ -5,6 +5,10 @@ from valhall import instructions, enums, immediates, typesize
 
 LINE = ''
 
+class ParseError(Exception):
+    def __init__(self, error):
+        self.error = error
+
 # When running standalone, exit with the error since we're dealing with a
 # human. Otherwise raise a Python exception so the test harness can handle it.
 def die(s):
@@ -13,7 +17,7 @@ def die(s):
         print(s)
         sys.exit(1)
     else:
-        raise Exception(s) 
+        raise ParseError(s)
 
 def die_if(cond, s):
     if cond:
@@ -64,14 +68,20 @@ def encode_source(op, immediate_mode = 'none'):
         assert(0) #TODO: more operands
 
 def encode_dest(op):
-    die_if(op[0]!= 'r', f"Expected register destination {op}")
+    die_if(op[0] != 'r', f"Expected register destination {op}")
 
     parts = op.split(".")
     reg = parts[0]
 
-    # TODO: write masks
-    assert(len(parts) == 1)
+    # Default to writing in full
     wrmask = 0x3
+
+    if len(parts) > 1:
+        WMASKS = ["h0", "h1"]
+        die_if(len(parts) > 2, "Too many modifiers")
+        mask = parts[1];
+        die_if(mask not in WMASKS, "Expected a write mask")
+        wrmask = 1 << WMASKS.index(mask)
 
     return parse_int(reg[1:], 0, 63) | (wrmask << 6)
 

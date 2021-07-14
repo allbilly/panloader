@@ -1,4 +1,4 @@
-from asm import parse_asm
+from asm import parse_asm, ParseError
 import sys
 import struct
 import subprocess
@@ -14,8 +14,8 @@ def positive_test(machine, assembly):
         val = parse_asm(assembly)
         if val != expected:
             return f"Expected {hex(expected)} but got {hex(val)}"
-    except Exception as e:
-        return f"Unexpected exception {e}"
+    except ParseError as exc:
+        return f"Unexpected exception: {exc}"
 
 # These should throw exceptions
 def negative_test(assembly):
