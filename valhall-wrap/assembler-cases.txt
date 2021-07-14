@@ -49,3 +49,5 @@ e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
 01 00 0f 90 00 40 90 00    FROUND.v2f16.rtn r0.h0, r1.h10
 01 00 0f a0 00 41 90 00    FROUND.v2f16.rtn r1.h0, r1
 00 00 0f 90 00 40 90 00    FROUND.v2f16.rtn r0.h0, r0.h10
+00 00 0b 00 00 c2 90 00    F16_TO_F32 r2, r0.h0
+40 00 0b 10 00 c3 90 00    F16_TO_F32 r3, `r0.h1

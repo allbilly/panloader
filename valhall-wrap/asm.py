@@ -192,6 +192,11 @@ def parse_asm(line):
                 swizzled = True
                 val = enums['swizzles_32_bit'].bare_values.index(mod)
                 encoded |= (val << widen_shift)
+            elif src.lane and mod in enums[f'lane_{src.size}_bit'].bare_values:
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums[f'lane_{src.size}_bit'].bare_values.index(mod)
+                encoded |= (val << src.lane)
             elif tsize == 32 and mod in enums['widen'].bare_values:
                 die_if(not src.swizzle, "Instruction doesn't take widens")
                 die_if(swizzled, "Multiple swizzles specified")

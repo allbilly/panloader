@@ -189,6 +189,11 @@
     <value>b3</value>
   </enum>
 
+  <enum name="Lane (16-bit)">
+    <value>h0</value>
+    <value>h1</value>
+  </enum>
+
   <enum name="Round mode">
     <value desc="Round to even" default="true">rte</value>
     <value desc="Round to positive">rtp</value>
@@ -628,7 +633,6 @@
     <ins name="V2S16_TO_V2F16" opcode2="0x7"/>
 
     <ins name="S32_TO_F32" opcode2="0x9"/>
-    <ins name="F16_TO_F32" opcode2="0xB"/>
 
     <ins name="F32_TO_S32" opcode2="0xC"/>
     <ins name="V2F16_TO_V2S16" opcode2="0xE"/>
@@ -646,6 +650,15 @@
     <src widen="true">Value to convert</src>
   </group>
 
+  <ins name="F16_TO_F32" title="16-bit float to 32-bit float conversion" dests="1" opcode="0x90" opcode2="0xB">
+    <desc>
+      Converts up with the specified round mode.
+    </desc>
+
+    <roundmode/>
+    <src lane="28" size="16">Value to convert</src>
+  </ins>
+
   <group name="CONVERT" title="8-bit data conversions" dests="1" opcode="0x90">
     <desc>
       Performs the given data conversion.
@@ -661,7 +674,7 @@
     <ins name="U8_TO_U16" opcode2="0x12"/>
     <ins name="U8_TO_F16" opcode2="0x13"/>
 
-    <src lane="28">Value to convert</src>
+    <src lane="28" size="8">Value to convert</src>
   </group>
 
   <group name="FROUND" title="Floating-point rounding" dests="1" opcode="0x90">

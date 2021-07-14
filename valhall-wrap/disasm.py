@@ -206,7 +206,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 		    fputs(valhall_swizzles_${ts}_bit[(instr >> ${widen_shift}) & ${widen_mask}], fp);
 % endif
 % if src.lane:
-            fputs(valhall_lane_8_bit[(instr >> ${src.lane}) & 0x3], fp);
+            fputs(valhall_lane_${src.size}_bit[(instr >> ${src.lane}) & 0x3], fp);
 % endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);
