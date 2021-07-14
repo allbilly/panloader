@@ -231,6 +231,9 @@ def print_enum(el):
     print("")
 
 for child in root:
+    if child.attrib.get('implied') == 'true':
+        continue
+
     if child.tag == "enum":
         print_enum(child)
     elif child.tag == "lut":
