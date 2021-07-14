@@ -46,7 +46,7 @@ def record_case(case, error):
 # First, positive tests
 with open("assembler-cases.txt", "r") as f:
     cases = f.read().split('\n')
-    cases = [x for x in cases if len(x) > 0]
+    cases = [x for x in cases if len(x) > 0 and x[0] != '#']
 
     for case in cases:
         (machine, assembly) = case.split('    ')
