@@ -614,9 +614,11 @@
       does not do an implicit discard. It should be executed before the first
       ZS_EMIT or BLEND instruction.
     </desc>
-    <dest>Updated coverage mask</dest>
+    <sr write="true">Updated coverage mask</sr>
     <src>Input coverage mask</src>
     <src>Alpha value (render target 0)</src>
+    <src/>
+    <sr_count/>
   </ins>
 
   <ins name="ZS_EMIT" title="Depth/stencil write" opcode="0x7E">

@@ -59,7 +59,11 @@ va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
         if (value >= 32) {
             if (imm_mode == 0) {
                 if (value >= 0x30)
-                    fprintf(fp, "blend_descriptor_%u.%c", (value - 0x30) >> 1, value & 1 ? 'y' : 'x');
+                    fprintf(fp, "blend_descriptor_%u_%c", (value - 0x30) >> 1, value & 1 ? 'y' : 'x');
+                else if (value == 0x2A)
+                    fprintf(fp, "atest_datum");
+                else
+                    fprintf(fp, "unk:%X", value);
             } else if (imm_mode == 1) {
                 if (value < 0x28)
                     fputs(valhall_thread_storage_pointers[value - 0x20] + 1, fp);

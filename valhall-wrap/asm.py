@@ -35,7 +35,10 @@ def parse_int(s, minimum, maximum):
     return number
 
 def encode_source(op, immediate_mode = 'none'):
-    if op[0] == '`':
+    if op == 'atest_datum':
+        die_if(immediate_mode != 'none', 'Expected no modifier with atest datum')
+        return 0x2A | 0xC0
+    elif op[0] == '`':
         die_if(op[1] != 'r', f"Expected register after discard {op}")
         return parse_int(op[2:], 0, 63) | 0x40
     elif op[0] == 'r':
