@@ -192,7 +192,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     assert(not src.swizzle or (ts == 32 or ts == 16))
     widen_shift = 26 if i == 1 else 36
     widen_mask = 0x7 if ts == 32 else 0xF
-    lane_shift = 38 if i == 0 else 36
 %>
 % if src.swizzle:
 % if ts == 32:
@@ -207,7 +206,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 		    fputs(valhall_swizzles_${ts}_bit[(instr >> ${widen_shift}) & ${widen_mask}], fp);
 % endif
 % if src.lane:
-            fputs(valhall_lane_8_bit[(instr >> ${lane_shift}) & 0x3], fp);
+            fputs(valhall_lane_8_bit[(instr >> ${src.lane}) & 0x3], fp);
 % endif
 % if src.notted:
             if (instr & BIT(35)) fputs(".not", fp);

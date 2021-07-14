@@ -194,6 +194,12 @@ def parse_asm(line):
                 swizzled = True
                 val = enums['swizzles_16_bit'].bare_values.index(mod)
                 encoded |= (val << swz_shift)
+            elif mod in enums['lane_8_bit'].bare_values:
+                die_if(not src.lane, "Instruction doesn't take a lane")
+                die_if(swizzled, "Multiple swizzles specified")
+                swizzled = True
+                val = enums['lane_8_bit'].bare_values.index(mod)
+                encoded |= (val << src.lane)
             else:
                 die(f"Unknown modifier {mod}")
 

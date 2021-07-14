@@ -97,7 +97,7 @@ def Flag(name, start):
 
 # Model a single instruction
 class Source:
-    def __init__(self, is_float = False, swizzle = False, widen = False, lanes = False, lane = False, absneg = False, notted = False):
+    def __init__(self, is_float = False, swizzle = False, widen = False, lanes = False, lane = None, absneg = False, notted = False):
         self.is_float = is_float or absneg
         self.absneg = absneg
         self.notted = notted
@@ -167,13 +167,19 @@ class Instruction:
         return self.name
 
 # Build a single source from XML
-def build_source(el):
+def build_source(el, i):
+    lane = el.get('lane', None)
+    if lane == "true":
+        lane = 38 if i == 0 else 36
+    elif lane is not None:
+        lane = int(lane)
+
     return Source(absneg = el.get('absneg', False),
             is_float = el.get('float', False),
             swizzle = el.get('swizzle', False),
             widen = el.get('widen', False),
             lanes = el.get('lanes', False),
-            lane = el.get('lane', False),
+            lane = lane,
             notted = el.get('not', False))
 
 def build_imm(el):
@@ -203,7 +209,7 @@ def build_instr(el, overrides = {}):
     opcode2 = int(opcode2, base=0)
 
     # Get explicit sources/dests
-    sources = [build_source(src) for src in el.findall('src')]
+    sources = [build_source(src, i) for i, src in enumerate(el.findall('src'))]
     dests = [Dest() for dest in el.findall('dest')]
 
     # Get implicit ones
