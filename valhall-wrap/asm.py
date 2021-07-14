@@ -106,18 +106,18 @@ def parse_asm(line):
     # Figure out mnemonic
     head = line.split(" ")[0]
     opts = [ins for ins in instructions if head.startswith(ins.name)]
+    opts = sorted(opts, key=lambda x: len(x.name), reverse=True)
 
     if len(opts) == 0:
         die(f"No known mnemonic for {head}")
 
-    if len(opts) > 1:
+    if len(opts) > 1 and len(opts[0].name) == len(opts[1].name):
         print(f"Ambiguous mnemonic for {head}")
         print(f"Options:")
         for ins in opts:
             print(f"  {ins}")
         sys.exit(1)
 
-    assert(len(opts) == 1)
     ins = opts[0]
 
     # Split off modifiers

@@ -487,6 +487,7 @@
   </group>
 
   <ins name="LD_ATTR_IMM" title="Load immediate attribute" opcode="0x66">
+    <sr_count/>
     <vecsize/>
     <regfmt/>
     <slot/>
