@@ -263,18 +263,27 @@ def parse_asm(line):
     encoded |= (ins.opcode2 << ins.secondary_shift)
 
     # Encode modifiers
+    has_action = False
     for mod in mods:
         if len(mod) == 0:
             continue
 
-        if mod.startswith('wait'):
+        if mod in enums['action'].bare_values:
+            die_if(has_action, "Multiple actions specified")
+            has_action = True
+            encoded |= (enums['action'].bare_values.index(mod) << 59)
+            encoded |= (1 << 62) # Action, not wait
+        elif mod.startswith('wait'):
+            die_if(has_action, "Multiple actions specified")
+            has_action = True
+
             slots = mod[len('wait'):]
             try:
                 slots = set([int(x) for x in slots])
             except ValueError:
                 die(f"Expected slots in {mod}")
 
-            known_slots = set([0, 1, 2, 6])
+            known_slots = set([0, 1, 2])
             die_if(not slots.issubset(known_slots), f"Unknown slots in {mod}")
 
             if 0 in slots:
@@ -283,12 +292,6 @@ def parse_asm(line):
                 encoded |= (1 << 60)
             if 2 in slots:
                 encoded |= (1 << 61)
-            if 6 in slots:
-                encoded |= (1 << 62)
-        elif mod == 'return':
-                encoded |= (0xF << 59)
-        elif mod == 'reconverge':
-                encoded |= (0xA << 59)
         elif mod in enums['immediate_mode'].bare_values:
             pass # handled specially
         else:

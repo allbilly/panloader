@@ -11,4 +11,6 @@ BRANCH u0, offset:-123456789
 BRANCH u0, offset:123456789
 IADD_IMM.i32 r3, #12345
 FADD.v2f16 r0, r1, r0.h0
-
+MOV.i32.wait01.wait1 r0, r1
+MOV.i32.wait01.return r0, r1
+MOV.i32.reconverge.return r0, r1
