@@ -331,6 +331,32 @@
     <value name="Shift">shift</value>
   </enum>
 
+  <enum name="Inactive result">
+    <desc>
+      Accesses to inactive lanes (due to divergence) in a subgroup is generally
+      undefined in APIs. However, the results of permuting with an inactive lane
+      with `CLPER.i32` are well-defined in Valhall: they return one of the
+      following values, as specified in the `CLPER.i32` instructions. Sometimes
+      certain values enable small optimizations.
+    </desc>
+    <value name="0x00000000">zero</value>
+    <value name="0xFFFFFFFF">umax</value>
+    <value name="0x00000001">i1</value>
+    <value name="0x00010001">v2i1</value>
+    <value name="0x80000000">smin</value>
+    <value name="0x7FFFFFFF">smax</value>
+    <value name="0x80008000">v2smin</value>
+    <value name="0x7FFF7FFF">v2smax</value>
+    <value name="0x80808080">v4smin</value>
+    <value name="0x7F7F7F7F">v4smax</value>
+    <value name="0x3F800000">f1</value>
+    <value name="0x3C003C00">v2f1</value>
+    <value name="0xFF800000">infn</value>
+    <value name="0x7F800000">inf</value>
+    <value name="0xFC00FC00">v2infn</value>
+    <value name="0x7C007C00">v2inf</value>
+  </enum>
+
   <enum name="Immediate mode">
     <value desc="No special immediates" default="true">none</value>
     <value desc="Thread storage pointers">ts</value>
@@ -931,7 +957,7 @@
     <src widen="true"/>
     <subgroup/>
     <lane_op/>
-    <imm name="inactive_result"  start="22" size="4"/>
+    <inactive_result/>
   </group>
 
   <group name="FMA" title="Fused floating-point multiply add" dests="1">

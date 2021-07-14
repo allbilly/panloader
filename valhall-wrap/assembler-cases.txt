@@ -39,3 +39,4 @@ e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
 00 00 00 00 00 c0 00 78    NOP.return
 40 c4 c0 9c 01 c1 f0 00    ICMP.u32.gt.m1 r1, `r0, 0x1000000.b3, 0x0
 42 00 00 18 02 40 61 50    STORE.i32.slot0.reconverge @r0, `r2, offset:0
+00 c9 8f 12 30 c0 a0 00    CLPER.u32.f1 r0, r0, 0x7060504.b0
