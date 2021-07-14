@@ -466,6 +466,7 @@
 
   <ins name="LD_VAR_SPECIAL" title="Load special varying" opcode="0x56">
     <sr write="true"/>
+    <sr_count/>
     <vecsize/>
     <regfmt/>
     <slot/>
@@ -479,6 +480,7 @@
     <ins name="LD_VAR_IMM_F16" opcode="0x5D"/>
     <sr write="true"/>
     <vecsize/>
+    <sr_count/>
     <regfmt/>
     <slot/>
     <src/>
@@ -502,6 +504,7 @@
     <vecsize/>
     <regfmt/>
     <slot/>
+    <sr_count/>
     <sr write="true"/>
     <src>Vertex ID</src>
     <src>Instance ID</src>
@@ -1317,6 +1320,16 @@
     </desc>
     <src float="true">A</src>
     <imm name="constant" start="8" size="32"/>
+  </ins>
+
+  <ins name="ATOM_C" title="Atomic operations on memory" opcode="0x120">
+    <sr read="true" write="true"/>
+    <src/>
+    <src/>
+    <src/>
+    <imm name="operation" start="24" size="6"/>
+    <sr_count/>
+    <slot/>
   </ins>
 
   <ins name="TEX_FETCH" title="Texel fetch" opcode="0x125">

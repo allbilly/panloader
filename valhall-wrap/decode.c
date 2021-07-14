@@ -132,6 +132,21 @@ dump_named_buffer(mali_ptr addr, size_t sz, const char *name)
 	fprintf(pandecode_dump_stream, "\n");
 }
 
+static void
+dump_fau(mali_ptr addr, unsigned count, const char *name)
+{
+	struct pandecode_mapped_memory *mem =
+		pandecode_find_mapped_gpu_mem_containing(addr);
+        const uint32_t *PANDECODE_PTR_VAR(raw, mem, addr);
+
+	fprintf(pandecode_dump_stream, "%s:\n", name);
+	for (unsigned i = 0; i < count; ++i) {
+		fprintf(pandecode_dump_stream, "  %04X %04X\n",
+				raw[2*i], raw[2*i + 1]);
+	}
+	fprintf(pandecode_dump_stream, "\n");
+}
+
 /* To check for memory safety issues, validates that the given pointer in GPU
  * memory is valid, containing at least sz bytes. The goal is to eliminate
  * GPU-side memory bugs (NULL pointer dereferences, buffer overflows, or buffer
@@ -641,11 +656,11 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	if (payload.varying.thread_storage)
 		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.fragment.fau)
-		dump_named_buffer(payload.position.fau, payload.fragment.fau_count * 8, "Fragment FAU");
+		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
 	if (payload.position.fau)
-		dump_named_buffer(payload.position.fau, payload.position.fau_count * 8, "Position FAU");
+		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
 	if (payload.varying.fau)
-		dump_named_buffer(payload.varying.fau, payload.varying.fau_count * 8, "Varying FAU");
+		dump_fau(payload.varying.fau, payload.varying.fau_count, "Varying FAU");
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
@@ -660,7 +675,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
 	if (payload.compute.thread_storage)
 		pandecode_thread_storage(payload.compute.thread_storage);
 	if (payload.compute.fau)
-		dump_named_buffer(payload.compute.fau, payload.compute.fau_count * 8, "Compute FAU");
+		dump_fau(payload.compute.fau, payload.compute.fau_count, "Compute FAU");
 	if (payload.compute.unk_64)
 		pandecode_unk_wrapper(payload.compute.unk_64, "Unk 80:\n");
 	
