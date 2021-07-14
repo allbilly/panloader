@@ -346,17 +346,25 @@
     </desc>
   </ins>
 
-  <ins name="BRANCH" title="Branch if nonzero" dests="0" opcode="0x1F">
+  <ins name="BRANCHZ" title="Compare to zero and branch" dests="0" opcode="0x1F">
     <desc>
-      Branches to a specified relative offset if its source is nonzero. The
-      offset is 27-bits and sign-extended, given an effective range of ±26-bits.
+      Branches to a specified relative offset if its source is nonzero (default)
+      or if its source is zero (if `.eq` is set). The offset is 27-bits and
+      sign-extended, given an effective range of ±26-bits. The offset is
+      specified in units of instructions, relative to the *next* instruction.
+      Positive offsets may be interpreted as "number of instructions to skip".
+      Since Valhall instructions are 8 bytes, this operates as:
+
+      $$PC := \begin{cases} PC + 8 \cdot (\text{offset} \; + 1) &amp; \text{if} \;
+      \text{src} \stackrel{?}{=} 0 \\ PC + 8 &amp; \text{otherwise} \end{cases}$$
+
       Used with comparison instructions to implement control flow. Tie the
       source to a nonzero constant to implement a jump. May introduce
       divergence, so generally requires `.reconverge` flow control.
     </desc>
     <src>Value to compare against zero</src>
     <imm name="offset" start="8" size="27" signed="true"/>
-    <mod name="diverge" start="36" size="1"/>
+    <mod name="eq" start="36" size="1"/>
   </ins>
 
   <ins name="DISCARD" title="Discard fragment" opcode="0x20">
