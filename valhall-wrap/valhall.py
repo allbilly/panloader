@@ -73,10 +73,11 @@ def build_enum(el):
     return Enum(el.attrib['name'], values)
 
 class Modifier:
-    def __init__(self, name, start, size):
+    def __init__(self, name, start, size, implied = False):
         self.name = name
         self.start = start
         self.size = size
+        self.implied = implied
 
         if size == 1:
             self.bare_values = ['', name]
@@ -202,8 +203,9 @@ def build_modifier(el):
     name = el.attrib['name']
     start = int(el.attrib['start'])
     size = int(el.attrib['size'])
+    implied = xmlbool(el.get('implied', 'false'))
 
-    return Modifier(name, start, size)
+    return Modifier(name, start, size, implied)
 
 # Build a single instruction from XML and group based overrides
 def build_instr(el, overrides = {}):
@@ -328,3 +330,6 @@ for child in root:
         build_group(child)
     elif child.tag == 'ins':
         build_instr(child)
+
+instruction_dict = { ins.name: ins for ins in instructions }
+

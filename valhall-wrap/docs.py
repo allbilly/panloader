@@ -1,56 +1,39 @@
 import textwrap
 import xml.etree.ElementTree as ET
-from valhall import MODIFIERS
+from valhall import MODIFIERS, instruction_dict
 
 tree = ET.parse('ISA.xml')
 root = tree.getroot()
 
 SRCMODIFIERS = ["not", "lane", "lanes", "widen", "swizzle"]
 
-def syntax_for_src(i, el, only_one = False):
+def syntax_for_src(i, src, only_one = False):
     base = "src" if only_one else f"src{i}"
 
-    if "absneg" in el.attrib:
+    if src.absneg:
         base = base + "{.abs}{.neg}"
 
-    for srcmod in SRCMODIFIERS:
-        if srcmod in el.attrib:
-            base = base + "{." + srcmod + "}"
+    modifiers = {
+        "not": src.notted,
+        "swizzle": src.swizzle,
+        "widen": src.widen,
+        "lanes": src.lanes,
+        "lane": src.lane,
+    }
 
-    return base
+    modifier_syntax = ["{." + mod + "}" for mod in modifiers if modifiers[mod]]
 
-def make_syntax_sr(el):
-    read = el.attrib.get('read', None) == "true"
-    write = el.attrib.get('write', None) == "true"
-    assert(read or write)
+    return base + ''.join(modifier_syntax)
 
-    return "@" + ("r" if read else "") + ("w" if write else "")
+def make_syntax_sr(sr):
+    return "@" + ("r" if sr.read else "") + ("w" if sr.write else "")
 
 def make_syntax(ins):
-    mods = ["{." + el.attrib['name'] + "}" for el in ins.findall('mod') if "implied" not in el.attrib]
-
-    for mod in MODIFIERS:
-        if len(ins.findall(mod)) > 0:
-            mods.append("{." + mod + "}")
-
-    nr_dests = int(ins.attrib['dests']) if 'dests' in ins.attrib else 0
-    nr_dests = max(nr_dests, len(ins.findall("dest")))
-    dests = [f"dest{i}" for i in range(nr_dests)]
-    if nr_dests == 1:
-        dests = ["dest"]
-
-    all_srcs = ins.findall('src')
-    srcs = [syntax_for_src(i, s, len(all_srcs) == 1) for i, s in enumerate(ins.findall('src'))]
-    if len(srcs) == 0:
-        nr_srcs = int(ins.attrib['srcs']) if 'srcs' in ins.attrib else 0
-        if nr_srcs > 1:
-            srcs = [f"src{i}" for i in range(nr_srcs)]
-        elif nr_srcs == 1:
-            srcs = ["src"]
-
-    imms = [f"#{el.attrib['name']}" for el in ins.findall('imm')]
-
-    sr = [make_syntax_sr(el) for el in ins.findall('sr')]
+    mods = ["{." + mod.name + "}" for mod in ins.modifiers if not mod.implied]
+    dests = ["dest"] if len(ins.dests) == 1 else [f"dest{i}" for dest in ins.dests]
+    srcs = [syntax_for_src(i, s, len(ins.srcs) == 1) for i, s in enumerate(ins.srcs)]
+    imms = [f"#{imm.name}" for imm in ins.immediates]
+    sr = [make_syntax_sr(sr) for sr in ins.staging]
 
     return "".join(mods) + " " + (", ".join(sr + dests + srcs + imms))
 
@@ -69,7 +52,8 @@ def print_markdown_for_instr(el):
     print_description(el)
 
     if el.tag == 'ins':
-        syn = make_syntax(el)
+        instr = instruction_dict[el.attrib['name']]
+        syn = make_syntax(instr)
         print("`" + el.attrib['name'] + syn + "`")
         print("")
         print(f"Opcode {el.attrib['opcode']}")
@@ -79,7 +63,8 @@ def print_markdown_for_instr(el):
             print(f"Secondary opcode {el.attrib['opcode2']}")
     else:
         assert(el.tag == 'group')
-        syn = make_syntax(el)
+        instr = instruction_dict[el.find('ins').attrib['name']]
+        syn = make_syntax(instr)
         for ins in el.findall('ins'):
             print("`" + ins.attrib['name'] + syn + " `\\")
 
