@@ -298,7 +298,7 @@
     <reserved/>
   </enum>
 
-  <enum name="Staging register count">
+  <enum name="Staging register count" implied="true">
     <value>sr0</value>
     <value>sr1</value>
     <value>sr2</value>
@@ -333,12 +333,16 @@
     <desc>
       Dependency slot set on a message-passing instruction that writes to
       registers. Before reading the destination, a future instruction must wait
-      on the specified slot.
+      on the specified slot. Slot #7 is for `BARRIER` instructions only.
     </desc>
     <value desc="Slot #0">slot0</value>
     <value desc="Slot #1">slot1</value>
     <value desc="Slot #2">slot2</value>
     <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value desc="Slot #7">slot7</value>
   </enum>
 
   <enum name="Store segment">
@@ -458,6 +462,11 @@
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45">
+    <desc>
+      General-purpose barrier. Must use slot #7. Must be paired with a
+      `.barrier` action on the instruction.
+    </desc>
+    <slot/>
   </ins>
 
   <group name="CSEL" title="Floating-point conditional select" dests="1">

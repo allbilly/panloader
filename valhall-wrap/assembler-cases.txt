@@ -66,3 +66,4 @@ f0 00 3c 33 04 40 7f 78    BLEND.slot0.v4.f16.return @r0:r1, @r60, blend_descrip
 44 00 00 32 06 40 61 78    STORE.i96.vary.slot0.return @r0:r1:r2, `r4, offset:0
 # TODO c0 f1 00 00 10 c1 2f 08    BRANCHZI.eq.wait0 0x0, blend_descriptor_0_y
 #3d 00 00 62 86 82 5c 10    LD_VAR_IMM_F32.v3.f32.slot1.wait1 @r2:r3:r4, r61, r0, index:0x0
+00 00 00 c0 01 c0 45 48    BARRIER.slot7.barrier

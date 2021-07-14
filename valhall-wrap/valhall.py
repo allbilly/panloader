@@ -148,7 +148,7 @@ class Instruction:
         self.staging = staging
 
         self.secondary_shift = max(len(self.srcs) * 8, 16)
-        self.secondary_mask = 0xF if opcode2 else 0x0
+        self.secondary_mask = 0xF if opcode2 is not None else 0x0
         if "left" in [x.name for x in self.modifiers]:
             self.secondary_mask |= 0x100
         if len(srcs) == 3 and (srcs[1].widen or srcs[1].lanes):
@@ -311,7 +311,7 @@ MODIFIERS = {
     "memory_size": Modifier("memory_size", 27, 3),
     "vecsize": Modifier("vector_size", 28, 2),
 
-    "slot": Modifier("slot", 30, 2),
+    "slot": Modifier("slot", 30, 3),
     "roundmode": Modifier("round_mode", 30, 2),
     "result_type": Modifier("result_type", 30, 2),
     "saturate": Flag("saturate", 30),
