@@ -112,7 +112,7 @@ class Dest:
         pass
 
 class Staging:
-    def __init__(self, read = False, write = False, index = 0, count = 0):
+    def __init__(self, read = False, write = False, index = 0, count = 0, flags = True):
         self.read = read
         self.write = write
         self.count = count
@@ -120,7 +120,9 @@ class Staging:
         assert(index < 2)
         self.start = 40 if index == 0 else 16
 
-        if index > 0:
+        if not flags:
+            self.encoded_flags = 0
+        elif index > 0:
             self.encoded_flags = 0xC0
         else:
             self.encoded_flags = (0x80 if write else 0) | (0x40 if read else 0)
@@ -192,7 +194,9 @@ def build_staging(i, el):
     r = xmlbool(el.attrib.get('read', 'false'))
     w = xmlbool(el.attrib.get('write', 'false'))
     count = int(el.attrib.get('count', '0'))
-    return Staging(r, w, i, count)
+    flags = xmlbool(el.attrib.get('flags', 'true'))
+
+    return Staging(r, w, i, count, flags)
 
 def build_modifier(el):
     name = el.attrib['name']

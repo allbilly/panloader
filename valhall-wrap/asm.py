@@ -38,6 +38,16 @@ def encode_source(op, immediate_mode = 'none'):
     if op == 'atest_datum':
         die_if(immediate_mode != 'none', 'Expected no modifier with atest datum')
         return 0x2A | 0xC0
+    elif op.startswith('blend_descriptor_'):
+        die_if(immediate_mode != 'none', 'Expected no modifier with blend descriptor')
+        fin = op[len('blend_descriptor_'):]
+        die_if(len(fin) != 3, 'Bad syntax')
+        die_if(fin[1] != '_', 'Bad syntax')
+        die_if(fin[2] not in ['x', 'y'], 'Bad component')
+
+        rt = parse_int(fin[0], 0, 7)
+        hi = 1 if (fin[2] == 'y') else 0
+        return (0x30 | (2*rt) + hi) | 0xC0
     elif op[0] == '`':
         die_if(op[1] != 'r', f"Expected register after discard {op}")
         return parse_int(op[2:], 0, 63) | 0x40
@@ -68,7 +78,7 @@ def encode_source(op, immediate_mode = 'none'):
         die_if(val not in immediates, 'Unexpected immediate value')
         return immediates.index(val) | 0xC0
     else:
-        assert(0) #TODO: more operands
+        die('Invalid operand')
 
 def encode_dest(op):
     die_if(op[0] != 'r', f"Expected register destination {op}")
