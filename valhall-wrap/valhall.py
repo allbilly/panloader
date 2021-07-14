@@ -98,7 +98,7 @@ def Flag(name, start):
 
 # Model a single instruction
 class Source:
-    def __init__(self, size, is_float = False, swizzle = False, widen = False, lanes = False, lane = None, absneg = False, notted = False):
+    def __init__(self, size, is_float = False, swizzle = False, widen = False, lanes = False, lane = None, absneg = False, notted = False, name = ""):
         self.is_float = is_float or absneg
         self.size = size
         self.absneg = absneg
@@ -107,6 +107,7 @@ class Source:
         self.widen = widen
         self.lanes = lanes
         self.lane = lane
+        self.name = name
 
 class Dest:
     def __init__(self):
@@ -186,7 +187,8 @@ def build_source(el, i, size):
             widen = el.get('widen', False),
             lanes = el.get('lanes', False),
             lane = lane,
-            notted = el.get('not', False))
+            notted = el.get('not', False),
+            name = el.text or "")
 
 def build_imm(el):
     return Immediate(el.attrib['name'], int(el.attrib['start']),

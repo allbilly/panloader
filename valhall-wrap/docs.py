@@ -72,11 +72,19 @@ def patterns_for_bitmask(name, start, mask):
 
     return patterns
 
+def src_name(i, src, count):
+    if len(src.name) > 0:
+        return f"Source: {src.name}"
+    elif count == 1:
+        return "Source"
+    else:
+        return f"Source {i}"
+
 def instruction_bits(ins):
     ranges = [Pattern("Opcode", 48, 9), Pattern("Metadata", 57, 7)]
     ranges += patterns_for_bitmask("Secondary opcode", ins.secondary_shift,
                                    ins.secondary_mask)
-    ranges += [Pattern(f"Source {i}", 8 * i, 8) for i in range(len(ins.srcs))]
+    ranges += [Pattern(src_name(i, src, len(ins.srcs)), 8 * i, 8) for i, src in enumerate(ins.srcs)]
     ranges += [Pattern(f"Destination", 40, 8) for i in range(len(ins.dests))]
     ranges += [Pattern(f"Staging {i}", sr.start, 8 if sr.flags else 2) for i, sr in enumerate(ins.staging)]
     ranges += [Pattern(f"`{mod.name}`", mod.start, mod.size) for mod in ins.modifiers]
@@ -172,12 +180,6 @@ def print_markdown_for_instr(el):
         for i, dst in enumerate(el.findall('dest')):
             if dst.text is not None and len(dst.text) > 0:
                 print(f"Destination {i}: {dst.text} \\")
-        print("")
-
-    if len(el.findall('src')) > 0:
-        for i, src in enumerate(el.findall('src')):
-            if src.text is not None and len(src.text) > 0:
-                print(f"Source {i}: {src.text} \\")
         print("")
 
     print_bitpattern(instr)
