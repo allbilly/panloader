@@ -410,14 +410,14 @@
     <src absneg="true" swizzle="true">Right value to compare</src>
   </ins>
 
-  <ins name="JUMP" title="Indirect jump" opcode="0x2F">
+  <ins name="BRANCHZI" title="Compare to zero and branch indirect" opcode="0x2F">
     <desc>
       Jump to an indirectly specified address. Used to jump to blend shaders at
       the end of a fragment shader.
     </desc>
-    <src>Unknown</src>
+    <src>Value to compare against zero</src>
     <src>Branch target</src>
-    <mod name="diverge" start="36" size="1"/>
+    <mod name="eq" start="36" size="1"/>
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45">
@@ -1325,6 +1325,8 @@
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
+    <mod name="kill_1" start="20" size="1"/>
+    <mod name="kill_2" start="21" size="1"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
@@ -1333,7 +1335,7 @@
 
   <ins name="TODO.vartex" title="Fused varying-texturing" opcode="0x130">
     <desc>Only works for FP32 varyings.</desc>
-    <sr write="true"/>
+    <sr write="true" count="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <slot/>

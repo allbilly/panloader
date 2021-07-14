@@ -51,6 +51,10 @@ va_print_metadata(FILE *fp, uint8_t meta)
 		fprintf(fp, ".reconverge");
     } else if (m.wait_0 && !m.wait_1 && !m.wait_2 && m.wait_6) {
 		fprintf(fp, ".barrier");
+    } else if (m.wait_0 && !m.wait_1 && m.wait_2 && m.wait_6) {
+		fprintf(fp, ".td"); // before instruction
+    } else if (!m.wait_0 && !m.wait_1 && !m.wait_2 && m.wait_6) {
+		fprintf(fp, ".wait0126"); // use before ATEST
 	} else if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
 		fprintf(fp, ".wait%s%s%s%s",
 				m.wait_0 ? "0" : "",
