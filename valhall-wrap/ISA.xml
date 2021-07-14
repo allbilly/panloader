@@ -1322,10 +1322,22 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
+  <ins name="ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69">
+    <!-- TODO -->
+    <mod name="i32" start="17" size="1"/>
+    <mod name="unk" start="23" size="1"/>
+    <sr write="true"/>
+    <src/>
+    <imm name="operation" start="24" size="6"/>
+    <sr_count/>
+    <slot/>
+  </ins>
+
   <ins name="ATOM_C" title="Atomic operations on memory" opcode="0x120">
+    <!-- TODO -->
+    <mod name="i32" start="17" size="1"/>
+    <mod name="unk" start="23" size="1"/>
     <sr read="true" write="true"/>
-    <src/>
-    <src/>
     <src/>
     <imm name="operation" start="24" size="6"/>
     <sr_count/>
