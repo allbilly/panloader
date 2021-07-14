@@ -34,6 +34,17 @@
     <constant desc="Half-float $\pi$">0x42480000</constant>
   </lut>
 
+  <enum name="Action">
+    <value name="Wait on all dependency slots">wait0126</value>
+    <value name="Subgroup barrier">barrier</value>
+    <value name="Perform branch reconverge">reconverge</value>
+    <reserved/>
+    <reserved/>
+    <value name="Terminate discarded threads">td</value>
+    <reserved/>
+    <value name="Return from shader">return</value>
+  </enum>
+
   <enum name="Thread storage pointers">
     <desc>
       Situated between the immediates hard-coded in the hardware and the

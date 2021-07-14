@@ -19,21 +19,12 @@ static const uint32_t va_immediates[32] = {
 % endfor
 };
 
-/* Byte 7 specifies metadata for the instruction. It plays a similar role to
- * the clause header on Bifrost. TODO: possibly here based on bifrost clause
- * header are flush-to-zero (DX11 mode) and wait on barrier slot #7 */
+/* Byte 7 has instruction metadata, analogous to Bifrost's clause header */
 struct va_metadata {
 	bool opcode_high : 1;
     unsigned immediate_mode : 2;
-
-	/* Wait on general dependency slots after this instruction completes */
-	bool wait_0 : 1;
-	bool wait_1 : 1;
-	bool wait_2 : 1;
-
-	/* Wait on slot #6 (presumed, via Bifrost) for ATEST */
-	bool wait_6 : 1;
-
+    unsigned action : 3;
+	bool do_action : 1;
 	bool unk3 : 1;
 } __attribute__((packed));
 
@@ -45,22 +36,13 @@ va_print_metadata(FILE *fp, uint8_t meta)
 
     fputs(valhall_immediate_mode[m.immediate_mode], fp);
 
-	if (m.wait_0 && m.wait_1 && m.wait_2 && m.wait_6) {
-		fprintf(fp, ".return");
-	} else if (!m.wait_0 && m.wait_1 && !m.wait_2 && m.wait_6) {
-		fprintf(fp, ".reconverge");
-    } else if (m.wait_0 && !m.wait_1 && !m.wait_2 && m.wait_6) {
-		fprintf(fp, ".barrier");
-    } else if (m.wait_0 && !m.wait_1 && m.wait_2 && m.wait_6) {
-		fprintf(fp, ".td"); // before instruction
-    } else if (!m.wait_0 && !m.wait_1 && !m.wait_2 && m.wait_6) {
-		fprintf(fp, ".wait0126"); // use before ATEST
-	} else if (m.wait_0 | m.wait_1 | m.wait_2 | m.wait_6) {
-		fprintf(fp, ".wait%s%s%s%s",
-				m.wait_0 ? "0" : "",
-				m.wait_1 ? "1" : "",
-				m.wait_2 ? "2" : "",
-				m.wait_6 ? "6" : "");
+	if (m.do_action) {
+        fputs(valhall_action[m.action], fp);
+	} else if (m.action) {
+		fprintf(fp, ".wait%s%s%s",
+				m.action & (1 << 0) ? "0" : "",
+				m.action & (1 << 1) ? "1" : "",
+				m.action & (1 << 2) ? "2" : "");
 	}
 
 	if (m.unk3)
