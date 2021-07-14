@@ -44,6 +44,87 @@ def print_description(el):
         print(textwrap.dedent(desc.text).strip())
         print("")
 
+class Pattern:
+    def __init__(self, name, start, size):
+        self.name = name
+        self.start = start
+        self.size = size
+
+    def __str__(self):
+        return f"{self.name} ({self.start}, {self.size})"
+
+def ctz(x):
+    return (-x & x).bit_length() - 1
+
+def patterns_for_bitmask(name, start, mask):
+    patterns = []
+
+    while mask != 0:
+        skip = ctz(mask)
+        mask >>= skip
+        start += skip
+
+        count = ctz(~mask)
+        mask >>= count
+
+        patterns.append(Pattern(name, start, count))
+        start += count
+
+    return patterns
+
+def instruction_bits(ins):
+    ranges = [Pattern("Opcode", 48, 9), Pattern("Metadata", 57, 7)]
+    ranges += patterns_for_bitmask("Secondary opcode", ins.secondary_shift,
+                                   ins.secondary_mask)
+    ranges += [Pattern(f"Source {i}", 8 * i, 8) for i in range(len(ins.srcs))]
+    ranges += [Pattern(f"Destination", 40, 8) for i in range(len(ins.dests))]
+    ranges += [Pattern(f"Staging {i}", sr.start, 8 if sr.flags else 2) for i, sr in enumerate(ins.staging)]
+    ranges += [Pattern(f"`{mod.name}`", mod.start, mod.size) for mod in ins.modifiers]
+    ranges += [Pattern(f"`{imm.name}`", imm.start, imm.size) for imm in ins.immediates]
+
+    for i, src in enumerate(ins.srcs):
+        if src.absneg:
+            ranges.append(Pattern(f"Abs {i}", ins.bit_abs(i), 1))
+            ranges.append(Pattern(f"Neg {i}", ins.bit_neg(i), 1))
+        # TODO: widens/not
+
+    if len(ins.dests) == 0 and len(ins.staging) == 0:
+        ranges.append(Pattern(f"Placeholder", 40, 8))
+
+    return ranges
+
+def print_range_row(name, start, size):
+    if size != 1:
+        print(f"{name} | {start}:{start + size - 1}")
+    else:
+        print(f"{name} | {start}")
+
+def print_bitpattern(ins):
+    ranges = sorted(instruction_bits(ins), key=lambda x: x.start)
+
+    # Verify the bit pattern is well-defined 
+    for R1, R2 in zip(ranges, ranges[1:]):
+        assert(R2.start >= R1.start + R1.size)
+
+    print("Name | Bits")
+    print("---- | ----")
+
+    # Insert initial reserved row
+    if ranges[0].start > 0:
+        print_range_row("_Reserved_", 0, ranges[0].start)
+
+    # Insert rows
+    for R, R2 in zip(ranges, ranges[1:] + [Pattern("End", 64, 0)]):
+        print_range_row(R.name, R.start, R.size)
+
+        # Insert reserved row after
+        end = R.start + R.size
+        gap = (R2.start - end) if R2 else 0
+        if gap != 0:
+            print_range_row("_Reserved_", end, gap)
+
+    print("")
+
 def print_markdown_for_instr(el):
     print(f"### {el.attrib['name']}")
     print("")
@@ -99,21 +180,7 @@ def print_markdown_for_instr(el):
                 print(f"Source {i}: {src.text} \\")
         print("")
 
-    if len(el.findall('mod')) > 0:
-        for imm in el.findall('mod'):
-            start = int(imm.attrib['start'])
-            size = int(imm.attrib['size'])
-            end = start + size - 1
-            print(f"Modifier `{imm.attrib['name']}` at [{start}, {end}] \\")
-        print("")
-
-    if len(el.findall('imm')) > 0:
-        for imm in el.findall('imm'):
-            start = int(imm.attrib['start'])
-            size = int(imm.attrib['size'])
-            end = start + size - 1
-            print(f"Immediate `{imm.attrib['name']}` at [{start}, {end}] \\")
-        print("")
+    print_bitpattern(instr)
 
 def print_lut(el):
     print("### Table of immediates in the Valhall ISA")

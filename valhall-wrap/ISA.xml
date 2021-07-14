@@ -1364,8 +1364,6 @@
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
-    <mod name="kill_1" start="20" size="1"/>
-    <mod name="kill_2" start="21" size="1"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>

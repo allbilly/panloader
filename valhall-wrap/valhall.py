@@ -117,6 +117,7 @@ class Staging:
         self.read = read
         self.write = write
         self.count = count
+        self.flags = flags
 
         assert(index < 2)
         self.start = 40 if index == 0 else 16
@@ -141,13 +142,13 @@ class Instruction:
         self.srcs = srcs
         self.dests = dests
         self.opcode = opcode
-        self.opcode2 = opcode2
+        self.opcode2 = opcode2 or 0
         self.immediates = immediates
         self.modifiers = modifiers
         self.staging = staging
 
         self.secondary_shift = max(len(self.srcs) * 8, 16)
-        self.secondary_mask = 0xF
+        self.secondary_mask = 0xF if opcode2 else 0x0
         if "left" in [x.name for x in self.modifiers]:
             self.secondary_mask |= 0x100
         if len(srcs) == 3 and (srcs[1].widen or srcs[1].lanes):
@@ -157,7 +158,7 @@ class Instruction:
             self.secondary_mask |= 0x10
 
         assert(len(dests) == 0 or not staging)
-        assert((opcode2 & self.secondary_mask) == opcode2)
+        assert(not opcode2 or (opcode2 & self.secondary_mask) == opcode2)
 
     def bit_neg(self, i):
         assert(self.srcs[i].absneg)
@@ -212,9 +213,9 @@ def build_instr(el, overrides = {}):
     # Get overridables
     name = overrides.get('name') or el.attrib.get('name')
     opcode = overrides.get('opcode') or el.attrib.get('opcode')
-    opcode2 = overrides.get('opcode2') or el.attrib.get('opcode2') or '0'
+    opcode2 = overrides.get('opcode2') or el.attrib.get('opcode2')
     opcode = int(opcode, base=0)
-    opcode2 = int(opcode2, base=0)
+    opcode2 = int(opcode2, base=0) if opcode2 else None
 
     # Get explicit sources/dests
     tsize = typesize(name)
@@ -319,7 +320,7 @@ MODIFIERS = {
     "lane_op": Modifier("lane_operation", 32, 2),
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 2),
-    "sr_count": Modifier("staging_register_count", 33, 3),
+    "sr_count": Modifier("staging_register_count", 33, 3, implied = True),
 
     "subgroup": Modifier("subgroup_size", 36, 2),
 }
