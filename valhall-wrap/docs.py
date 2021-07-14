@@ -54,13 +54,13 @@ def print_markdown_for_instr(el):
     if el.tag == 'ins':
         instr = instruction_dict[el.attrib['name']]
         syn = make_syntax(instr)
-        print("`" + el.attrib['name'] + syn + "`")
+        print("`" + instr.name + syn + "`")
         print("")
-        print(f"Opcode {el.attrib['opcode']}")
+        print(f"Opcode {hex(instr.opcode)}")
 
-        if "opcode2" in el.attrib:
+        if instr.opcode2:
             print("")
-            print(f"Secondary opcode {el.attrib['opcode2']}")
+            print(f"Secondary opcode {hex(instr.opcode2)}")
     else:
         assert(el.tag == 'group')
         instr = instruction_dict[el.find('ins').attrib['name']]
@@ -71,7 +71,7 @@ def print_markdown_for_instr(el):
         shared_primary = "opcode" in el.attrib
         if shared_primary:
             print("")
-            print(f"Primary opcode {el.attrib['opcode']}")
+            print(f"Primary opcode {hex(instr.opcode)}")
 
         print("")
         if shared_primary:
