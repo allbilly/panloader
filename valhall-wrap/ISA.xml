@@ -931,6 +931,7 @@
     <src widen="true"/>
     <subgroup/>
     <lane_op/>
+    <imm name="inactive_result"  start="22" size="4"/>
   </group>
 
   <group name="FMA" title="Fused floating-point multiply add" dests="1">
