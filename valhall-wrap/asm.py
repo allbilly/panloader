@@ -187,16 +187,11 @@ def parse_asm(line):
             # Encode the modifier
             if mod in src.offset and src.bits[mod] == 1:
                 encoded |= (1 << src.offset[mod])
-            elif mod in enums[f'swizzles_{tsize}_bit'].bare_values and src.widen:
+            elif mod in enums[f'swizzles_{tsize}_bit'].bare_values and (src.widen or src.lanes):
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums[f'swizzles_{tsize}_bit'].bare_values.index(mod)
                 encoded |= (val << src.offset['widen'])
-            elif tsize == 32 and mod in enums['swizzles_32_bit'].bare_values and (src.widen or src.lanes):
-                die_if(swizzled, "Multiple swizzles specified")
-                swizzled = True
-                val = enums['swizzles_32_bit'].bare_values.index(mod)
-                encoded |= (val << widen_shift)
             elif src.lane and mod in enums[f'lane_{src.size}_bit'].bare_values:
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
@@ -232,7 +227,7 @@ def parse_asm(line):
             die_if(swizzled, "Multiple swizzles specified")
             mod = enums['swizzles_16_bit'].default
             val = enums['swizzles_16_bit'].bare_values.index(mod)
-            encoded |= (val << widen_shift)
+            encoded |= (val << src.offset['widen'])
 
 
     operands = operands[len(ins.srcs):]
