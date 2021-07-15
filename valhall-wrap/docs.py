@@ -251,6 +251,8 @@ header-includes:
 for child in root:
     if child.attrib.get('implied') == 'true':
         continue
+    if child.attrib.get('name', '').startswith('TODO'):
+        continue
 
     if child.tag == "enum":
         print_enum(child)

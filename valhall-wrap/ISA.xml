@@ -1383,7 +1383,7 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
-  <ins name="ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69">
+  <ins name="TODO.ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
     <mod name="unk" start="23" size="1"/>
@@ -1394,7 +1394,7 @@
     <slot/>
   </ins>
 
-  <ins name="ATOM_C" title="Atomic operations on memory" opcode="0x120">
+  <ins name="TODO.ATOM_C" title="Atomic operations on memory" opcode="0x120">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
     <mod name="unk" start="23" size="1"/>
@@ -1431,7 +1431,7 @@
     <slot/>
   </ins>
 
-  <ins name="TODO.vartex" title="Fused varying-texturing" opcode="0x130">
+  <ins name="TODO.VAR_TEX" title="Fused varying-texturing" opcode="0x130">
     <desc>Only works for FP32 varyings.</desc>
     <sr write="true" count="4"/>
     <mod name="dimension" start="28" size="2"/>
