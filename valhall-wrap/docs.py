@@ -103,7 +103,7 @@ def instruction_bits(ins):
     ranges += [Pattern(src_name(i, src, len(ins.srcs)), 8 * i, 8) for i, src in enumerate(ins.srcs)]
     ranges += [Pattern(dest_name(dest), 40, 8) for dest in ins.dests]
     ranges += [Pattern(sr_name(i, sr, len(ins.staging)), sr.start, 8 if sr.flags else 2) for i, sr in enumerate(ins.staging)]
-    ranges += [Pattern(f"`{mod.name}`", mod.start, mod.size) for mod in ins.modifiers]
+    ranges += [Pattern(f"`{mod.name}`", mod.start, mod.size) for mod in ins.modifiers if not mod.implied]
     ranges += [Pattern(f"`{imm.name}`", imm.start, imm.size) for imm in ins.immediates]
 
     for i, src in enumerate(ins.srcs):

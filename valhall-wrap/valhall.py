@@ -119,7 +119,7 @@ class Source:
         if notted:
             self.offset['not'] = 35
             self.bits['not'] = 1
-        if widen:
+        if widen or lanes:
             self.offset['widen'] = 26 if index == 1 else 36
             self.bits['widen'] = 4 # XXX: too much?
         if lane:
