@@ -169,7 +169,7 @@ def print_markdown_for_instr(el):
         instr = instruction_dict[el.find('ins').attrib['name']]
         syn = make_syntax(instr)
         for ins in el.findall('ins'):
-            print(f"**`{ins.attrib['name']}`** `{syn}`\\")
+            print(f"**`{ins.attrib['name']}`**`{syn}`\\")
 
         shared_primary = "opcode" in el.attrib
         if shared_primary:
