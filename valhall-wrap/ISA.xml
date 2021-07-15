@@ -513,6 +513,11 @@
     <desc>
       Evaluates the given condition and outputs either the true source or the
       false source.
+
+      Valhall lacks integer minimum/maximum instructions. `CSEL` instructions
+      with tied operands form the canonical implementations of these
+      instructions. Similarly, the integer $\text{sign}$ function is canonically
+      implemented with a pair of `CSEL` instructions.
     </desc>
     <cmp/>
     <src>Left value to compare</src>
@@ -959,6 +964,12 @@
   </ins>
 
   <group name="IADD" title="Integer addition" dests="1" opcode2="0">
+    <desc>
+      $A + B$ with optional saturation.
+
+      As Valhall lacks swizzle instructions, `IADD.v2i16` with zero is the
+      canonical lowering for swizzles.
+    </desc>
     <ins name="IADD.u32" opcode="0xA0"/>
     <ins name="IADD.v2u16" opcode="0xA1"/>
     <ins name="IADD.v4u8" opcode="0xA2"/>
@@ -968,9 +979,8 @@
     <ins name="IADD.u64" opcode="0x1A3"/>
     <ins name="IADD.s64" opcode="0x1AB"/>
     <!-- <ins name="IADD.s32" opcode="0x1A0"/> -->
-    <desc>$A + B$ with optional saturation</desc>
-    <src widen="true"/>
-    <src widen="true"/>
+    <src widen="true">A</src>
+    <src widen="true">B</src>
     <saturate/>
   </group>
 
@@ -990,8 +1000,8 @@
     <ins name="ISUB.u64" opcode="0x1A3"/>
     <ins name="ISUB.s64" opcode="0x1AB"/>
     <desc>$A - B$ with optional saturation</desc>
-    <src widen="true"/>
-    <src widen="true"/>
+    <src widen="true">A</src>
+    <src widen="true">B</src>
     <saturate/>
   </group>
 
@@ -1024,8 +1034,8 @@
       64-bit destination. Along with IADD.u32 and IADD.u64, this allows the
       construction of a 64-bit multiply in 5 instructions (6 clocks).
     </desc>
-    <src widen="true"/>
-    <src widen="true"/>
+    <src widen="true">A</src>
+    <src widen="true">B</src>
     <saturate/>
   </group>
 
@@ -1037,8 +1047,8 @@
     <ins name="HADD.v2s16" opcode="0xA9"/>
     <ins name="HADD.v4s8" opcode="0x1A2"/>
     <mod name="rhadd" start="30" size="1"/>
-    <src widen="true"/>
-    <src widen="true"/>
+    <src widen="true">A</src>
+    <src widen="true">B</src>
     <desc>
       $(A + B) \gg 1$ without intermediate overflow, corresponding to `hadd()` in
       OpenCL. With the `.rhadd` modifier set, it instead calculates
@@ -1061,8 +1071,8 @@
       subgroup broadcasts. It may be used as a primitive for screen space
       derivatives in fragment shaders.
     </desc>
-    <src/>
-    <src widen="true"/>
+    <src>A</src>
+    <src widen="true">B</src>
     <subgroup/>
     <lane_op/>
     <inactive_result/>
