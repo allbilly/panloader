@@ -180,7 +180,6 @@ def parse_asm(line):
 
         # TODO: Deduplicate from disassembler
         swz_shift = 24 + ((2 - i) * 2)
-        widen_shift = 26 if i == 1 else 36
         lane_shift = 38 if i == 0 else 36
         tsize = typesize(ins.name)
 
@@ -192,7 +191,7 @@ def parse_asm(line):
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums[f'swizzles_{tsize}_bit'].bare_values.index(mod)
-                encoded |= (val << widen_shift)
+                encoded |= (val << src.offset['widen'])
             elif tsize == 32 and mod in enums['swizzles_32_bit'].bare_values and (src.widen or src.lanes):
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True

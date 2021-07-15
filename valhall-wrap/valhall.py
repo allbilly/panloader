@@ -119,6 +119,9 @@ class Source:
         if notted:
             self.offset['not'] = 35
             self.bits['not'] = 1
+        if widen:
+            self.offset['widen'] = 26 if index == 1 else 36
+            self.bits['widen'] = 4 # XXX: too much?
 
 class Dest:
     def __init__(self, name = ""):
