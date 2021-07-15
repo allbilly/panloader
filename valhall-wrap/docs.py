@@ -240,6 +240,19 @@ def print_enum(el):
 
     print("")
 
+current_section = None
+
+def print_introduction(section, description):
+    global current_section
+    if section != current_section:
+        current_section = section
+        print(f"## {section}")
+        print("")
+        print(textwrap.dedent(description).strip())
+        print("")
+        print("\pagebreak")
+        print("")
+
 for child in root:
     if child.attrib.get('implied') == 'true':
         continue
@@ -247,10 +260,22 @@ for child in root:
         continue
 
     if child.tag == "enum":
+        print_introduction("Enumerations", """
+                This section describes each enumeration used in the Valhall
+                ISA. Enumerations are found in the instruction metadata and as
+                modifiers in individual instructions.""")
         print_enum(child)
     elif child.tag == "lut":
         print_lut(child)
     elif child.tag in ["ins", "group"]:
+        print_introduction("Instruction reference", """
+                The following section each known instruction in the Valhall ISA.
+                It contains the instruction name, syntax, and bit pattern.
+
+                Related instructions are grouped together if they share an
+                encoding and semantics. In these cases, multiple syntax
+                specifiers are shown but only one representative bit pattern is
+                given.""")
         print_markdown_for_instr(child)
 
     print("\\pagebreak")
