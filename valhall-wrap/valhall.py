@@ -122,6 +122,9 @@ class Source:
         if widen:
             self.offset['widen'] = 26 if index == 1 else 36
             self.bits['widen'] = 4 # XXX: too much?
+        if lane:
+            self.offset['lane'] = self.lane
+            self.bits['lane'] = 2 if size == 8 else 1
 
 class Dest:
     def __init__(self, name = ""):
