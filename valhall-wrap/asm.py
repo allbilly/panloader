@@ -177,9 +177,6 @@ def parse_asm(line):
 
         # Has a swizzle been applied yet?
         swizzled = False
-
-        # TODO: Deduplicate from disassembler
-        swz_shift = 24 + ((2 - i) * 2)
         tsize = typesize(ins.name)
 
         for mod in parts[1:]:
@@ -201,13 +198,13 @@ def parse_asm(line):
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums['widen'].bare_values.index(mod)
-                encoded |= (val << swz_shift)
+                encoded |= (val << src.offset['swizzle'])
             elif tsize == 16 and mod in enums['swizzles_16_bit'].bare_values:
                 die_if(not src.swizzle, "Instruction doesn't take swizzles")
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums['swizzles_16_bit'].bare_values.index(mod)
-                encoded |= (val << swz_shift)
+                encoded |= (val << src.offset['swizzle'])
             elif mod in enums['lane_8_bit'].bare_values:
                 die_if(not src.lane, "Instruction doesn't take a lane")
                 die_if(swizzled, "Multiple swizzles specified")
@@ -221,7 +218,7 @@ def parse_asm(line):
         if src.swizzle and not swizzled and tsize == 16:
             mod = enums['swizzles_16_bit'].default
             val = enums['swizzles_16_bit'].bare_values.index(mod)
-            encoded |= (val << swz_shift)
+            encoded |= (val << src.offset['swizzle'])
         elif src.widen and not swizzled and tsize == 16:
             die_if(swizzled, "Multiple swizzles specified")
             mod = enums['swizzles_16_bit'].default

@@ -125,6 +125,9 @@ class Source:
         if lane:
             self.offset['lane'] = self.lane
             self.bits['lane'] = 2 if size == 8 else 1
+        if swizzle:
+            self.offset['swizzle'] =  24 + ((2 - index) * 2)
+            self.bits['swizzle'] = 2
 
 class Dest:
     def __init__(self, name = ""):
