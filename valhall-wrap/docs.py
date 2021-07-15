@@ -15,7 +15,7 @@ def syntax_for_src(i, src, only_one = False):
 
     modifiers = {
         "not": src.notted,
-        "swizzle": src.swizzle,
+        "swz": src.swizzle,
         "widen": src.widen,
         "lanes": src.lanes,
         "lane": src.lane,

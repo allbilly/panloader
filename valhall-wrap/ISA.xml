@@ -71,6 +71,14 @@
     <value name="Return from shader">return</value>
   </enum>
 
+  <enum name="Immediate mode">
+    <desc>Selects how immediates sources are interpreted.</desc>
+    <value desc="No special immediates" default="true">none</value>
+    <value desc="Thread storage pointers">ts</value>
+    <reserved/>
+    <value desc="Thread identification">id</value>
+  </enum>
+
   <enum name="Thread storage pointers">
     <desc>
       Situated between the immediates hard-coded in the hardware and the
@@ -430,13 +438,6 @@
     <value name="0x7F800000">inf</value>
     <value name="0xFC00FC00">v2infn</value>
     <value name="0x7C007C00">v2inf</value>
-  </enum>
-
-  <enum name="Immediate mode">
-    <value desc="No special immediates" default="true">none</value>
-    <value desc="Thread storage pointers">ts</value>
-    <reserved/>
-    <value desc="Thread identification">id</value>
   </enum>
 
   <ins name="NOP" title="No operation" dests="0" opcode="0x00">
