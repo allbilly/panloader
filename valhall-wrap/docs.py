@@ -143,24 +143,24 @@ def print_markdown_for_instr(el):
     if el.tag == 'ins':
         instr = instruction_dict[el.attrib['name']]
         syn = make_syntax(instr)
-        print("`" + instr.name + syn + "`")
+        print(f"**`{instr.name}`** `{syn}`")
         print("")
-        print(f"Opcode {hex(instr.opcode)}")
+        print(f"Opcode 0x{instr.opcode:X}")
 
-        if instr.opcode2:
+        if instr.secondary_mask:
             print("")
-            print(f"Secondary opcode {hex(instr.opcode2)}")
+            print(f"Secondary opcode 0x{instr.opcode2:X}")
     else:
         assert(el.tag == 'group')
         instr = instruction_dict[el.find('ins').attrib['name']]
         syn = make_syntax(instr)
         for ins in el.findall('ins'):
-            print("`" + ins.attrib['name'] + syn + " `\\")
+            print(f"**`{ins.attrib['name']}`** `{syn}`\\")
 
         shared_primary = "opcode" in el.attrib
         if shared_primary:
             print("")
-            print(f"Primary opcode {hex(instr.opcode)}")
+            print(f"Primary opcode 0x{instr.opcode:X}")
 
         print("")
         if shared_primary:
@@ -171,8 +171,8 @@ def print_markdown_for_instr(el):
         for ins in el.findall('ins'):
             name = ins.attrib['name']
             opcode = ins.attrib['opcode2' if shared_primary else 'opcode']
-            opcode = hex(int(opcode, base=0))
-            print(f"{name} | {opcode}")
+            opcode = int(opcode, base=0)
+            print(f"{name} | 0x{opcode:X}")
 
     print("")
 
@@ -229,6 +229,15 @@ def print_enum(el):
         i = i + 1
 
     print("")
+
+print("""---
+header-includes:
+- \\usepackage{fontspec}
+- \\setmainfont[Mapping=tex-text]{Liberation Serif}
+- \\setsansfont[Mapping=tex-text]{Cantarell}
+- \\setmonofont[Mapping=tex-text]{Liberation Mono}
+...
+""")
 
 for child in root:
     if child.attrib.get('implied') == 'true':
