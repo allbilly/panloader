@@ -178,22 +178,18 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 <%
     ts = typesize(op.name)
-    swz_shift = 24 + ((2 - i) * 2)
-    assert(not src.swizzle or (ts == 32 or ts == 16))
-    widen_shift = 26 if i == 1 else 36
-    widen_mask = 0x7 if ts == 32 else 0xF
 %>
 % if src.swizzle:
 % if ts == 32:
-            fputs(valhall_widen[(instr >> ${swz_shift}) & 3], fp);
+            fputs(valhall_widen[(instr >> ${src.offset['swizzle']}) & 3], fp);
 % else:
-            fputs(valhall_swizzles_16_bit[(instr >> ${swz_shift}) & 3], fp);
+            fputs(valhall_swizzles_16_bit[(instr >> ${src.offset['swizzle']}) & 3], fp);
 % endif
 % endif
 % if src.lanes and ts == 16:
-            fputs(valhall_lanes_8_bit[(instr >> ${widen_shift}) & 0xF], fp);
+            fputs(valhall_lanes_8_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
 % elif src.widen or src.lanes:
-		    fputs(valhall_swizzles_${ts}_bit[(instr >> ${widen_shift}) & ${widen_mask}], fp);
+		    fputs(valhall_swizzles_${ts}_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
 % endif
 % if src.lane:
             fputs(valhall_lane_${src.size}_bit[(instr >> ${src.lane}) & 0x3], fp);

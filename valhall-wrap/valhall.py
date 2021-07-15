@@ -126,6 +126,7 @@ class Source:
             self.offset['lane'] = self.lane
             self.bits['lane'] = 2 if size == 8 else 1
         if swizzle:
+            assert(size in [16, 32])
             self.offset['swizzle'] =  24 + ((2 - index) * 2)
             self.bits['swizzle'] = 2
 
