@@ -110,11 +110,12 @@ class Source:
         self.name = name
 
 class Dest:
-    def __init__(self):
-        pass
+    def __init__(self, name = ""):
+        self.name = name
 
 class Staging:
-    def __init__(self, read = False, write = False, index = 0, count = 0, flags = True):
+    def __init__(self, read = False, write = False, index = 0, count = 0, flags = True, name = ""):
+        self.name = name
         self.read = read
         self.write = write
         self.count = count
@@ -200,7 +201,7 @@ def build_staging(i, el):
     count = int(el.attrib.get('count', '0'))
     flags = xmlbool(el.attrib.get('flags', 'true'))
 
-    return Staging(r, w, i, count, flags)
+    return Staging(r, w, i, count, flags, el.text or '')
 
 def build_modifier(el):
     name = el.attrib['name']
@@ -222,7 +223,7 @@ def build_instr(el, overrides = {}):
     # Get explicit sources/dests
     tsize = typesize(name)
     sources = [build_source(src, i, tsize) for i, src in enumerate(el.findall('src'))]
-    dests = [Dest() for dest in el.findall('dest')]
+    dests = [Dest(dest.text or '') for dest in el.findall('dest')]
 
     # Get implicit ones
     sources = sources + ([Source(int(tsize))] * int(el.attrib.get('srcs', 0)))
