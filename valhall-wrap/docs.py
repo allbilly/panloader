@@ -149,7 +149,7 @@ def print_bitpattern(ins):
     print("")
 
 def print_markdown_for_instr(el):
-    print(f"### {el.attrib['name']}")
+    print(f"## {el.attrib['name']}")
     print("")
     print(f"{el.attrib['title']}.")
     print("")
@@ -193,7 +193,7 @@ def print_markdown_for_instr(el):
     print_bitpattern(instr)
 
 def print_lut(el):
-    print("## Table of immediates in the Valhall ISA")
+    print("# Table of immediates in the Valhall ISA")
     print("")
     print_description(el)
 
@@ -204,7 +204,7 @@ def print_lut(el):
     print("")
 
 def print_enum(el):
-    print(f"### {el.attrib['name']}")
+    print(f"## {el.attrib['name']}")
     print("")
     print_description(el)
 
@@ -246,7 +246,7 @@ def print_introduction(section, description):
     global current_section
     if section != current_section:
         current_section = section
-        print(f"## {section}")
+        print(f"# {section}")
         print("")
         print(textwrap.dedent(description).strip())
         print("")
