@@ -193,8 +193,8 @@ def parse_asm(line):
                 die_if(not src.absneg, f"{ins.name} does not support neg on src {i}")
                 encoded |= (1 << src.offset['neg'])
             elif mod == "not":
-                die_if(not src.notted, f"{ins.name} does not support not on src {i}")
-                encoded |= (1 << 35)
+                die_if('not' not in src.offset, f"{ins.name} does not support not on src {i}")
+                encoded |= (1 << src.offset['not'])
             elif mod in enums[f'swizzles_{tsize}_bit'].bare_values and src.widen:
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True

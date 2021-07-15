@@ -198,8 +198,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if src.lane:
             fputs(valhall_lane_${src.size}_bit[(instr >> ${src.lane}) & 0x3], fp);
 % endif
-% if src.notted:
-            if (instr & BIT(35)) fputs(".not", fp);
+% if 'not' in src.offset:
+            if (instr & BIT(${src.offset['not']})) fputs(".not", fp);
 % endif
 % endfor
 % for imm in op.immediates:

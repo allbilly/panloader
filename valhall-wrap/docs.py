@@ -107,10 +107,8 @@ def instruction_bits(ins):
     ranges += [Pattern(f"`{imm.name}`", imm.start, imm.size) for imm in ins.immediates]
 
     for i, src in enumerate(ins.srcs):
-        if src.absneg:
-            ranges.append(Pattern(f"Abs {i}", src.offset['abs'], 1))
-            ranges.append(Pattern(f"Neg {i}", src.offset['neg'], 1))
-        # TODO: widens/not
+        for key in src.offset:
+            ranges.append(Pattern(f"`{key}` {i}", src.offset[key], src.bits[key]))
 
     if len(ins.dests) == 0 and len(ins.staging) == 0:
         ranges.append(Pattern(f"Placeholder", 40, 8))

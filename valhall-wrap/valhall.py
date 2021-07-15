@@ -110,9 +110,15 @@ class Source:
         self.name = name
 
         self.offset = {}
+        self.bits = {}
         if absneg:
             self.offset['neg'] = 32 + 2 + ((2 - index) * 2)
             self.offset['abs'] = 33 + 2 + ((2 - index) * 2)
+            self.bits['neg'] = 1
+            self.bits['abs'] = 1
+        if notted:
+            self.offset['not'] = 35
+            self.bits['not'] = 1
 
 class Dest:
     def __init__(self, name = ""):
