@@ -169,8 +169,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 <% no_comma = False %>
 % if src.absneg:
             va_print_float_src(fp, instr >> ${8 * i}, imm_mode,
-                    instr & BIT(${op.bit_neg(i)}),
-                    instr & BIT(${op.bit_abs(i)}));
+                    instr & BIT(${src.offsets['neg']}),
+                    instr & BIT(${src.offsets['abs']}));
 % elif src.is_float:
             va_print_float_src(fp, instr >> ${8 * i}, imm_mode, false, false);
 % else:

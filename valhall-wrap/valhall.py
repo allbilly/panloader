@@ -98,7 +98,7 @@ def Flag(name, start):
 
 # Model a single instruction
 class Source:
-    def __init__(self, size, is_float = False, swizzle = False, widen = False, lanes = False, lane = None, absneg = False, notted = False, name = ""):
+    def __init__(self, index, size, is_float = False, swizzle = False, widen = False, lanes = False, lane = None, absneg = False, notted = False, name = ""):
         self.is_float = is_float or absneg
         self.size = size
         self.absneg = absneg
@@ -108,6 +108,11 @@ class Source:
         self.lanes = lanes
         self.lane = lane
         self.name = name
+
+        self.offsets = {}
+        if absneg:
+            self.offsets['neg'] = 32 + 2 + ((2 - index) * 2)
+            self.offsets['abs'] = 33 + 2 + ((2 - index) * 2)
 
 class Dest:
     def __init__(self, name = ""):
@@ -162,14 +167,6 @@ class Instruction:
         assert(len(dests) == 0 or not staging)
         assert(not opcode2 or (opcode2 & self.secondary_mask) == opcode2)
 
-    def bit_neg(self, i):
-        assert(self.srcs[i].absneg)
-        return 32 + 2 + ((2 - i) * 2)
-
-    def bit_abs(self, i):
-        assert(self.srcs[i].absneg)
-        return 33 + 2 + ((2 - i) * 2)
-
     def __str__(self):
         return self.name
 
@@ -181,7 +178,7 @@ def build_source(el, i, size):
     elif lane is not None:
         lane = int(lane)
 
-    return Source(int(el.get('size', size)),
+    return Source(i, int(el.get('size', size)),
             absneg = el.get('absneg', False),
             is_float = el.get('float', False),
             swizzle = el.get('swizzle', False),
@@ -226,7 +223,7 @@ def build_instr(el, overrides = {}):
     dests = [Dest(dest.text or '') for dest in el.findall('dest')]
 
     # Get implicit ones
-    sources = sources + ([Source(int(tsize))] * int(el.attrib.get('srcs', 0)))
+    sources = sources + ([Source(i, int(tsize)) for i in range(int(el.attrib.get('srcs', 0)))])
     dests = dests + ([Dest()] * int(el.attrib.get('dests', 0)))
 
     # Get staging registers
