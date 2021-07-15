@@ -1290,7 +1290,7 @@
     <cmp/>
     <result_type/>
     <mod name="and" start="24" size="1"/>
-    <src absneg="true">A</src>
+    <src absneg="true" swizzle="true">A</src>
     <src absneg="true" swizzle="true">B</src>
     <src>C</src>
   </group>
