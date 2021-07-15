@@ -193,8 +193,10 @@ def print_markdown_for_instr(el):
     print_bitpattern(instr)
 
 def print_lut(el):
-    print("### Table of immediates in the Valhall ISA")
+    print("## Table of immediates in the Valhall ISA")
     print("")
+    print_description(el)
+
     print("Index | Value | Description")
     print("------|-------|------------")
     for i, constant in enumerate(el.findall('constant')):

@@ -1,5 +1,12 @@
 <valhall>
   <lut name="Immediates">
+    <desc>
+      This immediates are accessible in (almost) any instruction, provided the
+      immediate mode is kept to the default. They optimize for the most common
+      immediate values; any immediate listed here may be used without taking up
+      a uniform slot or a register. Most integer instructions can access
+      separate half-words and individual bytes via swizzles on the source.
+    </desc>
     <constant desc="Zero">0x00000000</constant>
     <constant desc="All ones; integer $-1$">0xFFFFFFFF</constant>
     <constant desc="Maximum integer; floating-point NaN">0x7FFFFFFF</constant>
