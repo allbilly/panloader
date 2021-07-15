@@ -188,10 +188,10 @@ def parse_asm(line):
             # Encode the modifier
             if mod == "abs":
                 die_if(not src.absneg, f"{ins.name} does not support abs on src {i}")
-                encoded |= (1 << src.offsets['abs'])
+                encoded |= (1 << src.offset['abs'])
             elif mod == "neg":
                 die_if(not src.absneg, f"{ins.name} does not support neg on src {i}")
-                encoded |= (1 << src.offsets['neg'])
+                encoded |= (1 << src.offset['neg'])
             elif mod == "not":
                 die_if(not src.notted, f"{ins.name} does not support not on src {i}")
                 encoded |= (1 << 35)

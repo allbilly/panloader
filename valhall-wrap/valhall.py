@@ -109,10 +109,10 @@ class Source:
         self.lane = lane
         self.name = name
 
-        self.offsets = {}
+        self.offset = {}
         if absneg:
-            self.offsets['neg'] = 32 + 2 + ((2 - index) * 2)
-            self.offsets['abs'] = 33 + 2 + ((2 - index) * 2)
+            self.offset['neg'] = 32 + 2 + ((2 - index) * 2)
+            self.offset['abs'] = 33 + 2 + ((2 - index) * 2)
 
 class Dest:
     def __init__(self, name = ""):

@@ -108,8 +108,8 @@ def instruction_bits(ins):
 
     for i, src in enumerate(ins.srcs):
         if src.absneg:
-            ranges.append(Pattern(f"Abs {i}", ins.bit_abs(i), 1))
-            ranges.append(Pattern(f"Neg {i}", ins.bit_neg(i), 1))
+            ranges.append(Pattern(f"Abs {i}", src.offset['abs'], 1))
+            ranges.append(Pattern(f"Neg {i}", src.offset['neg'], 1))
         # TODO: widens/not
 
     if len(ins.dests) == 0 and len(ins.staging) == 0:
