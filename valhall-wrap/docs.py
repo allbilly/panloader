@@ -238,16 +238,6 @@ def print_enum(el):
 
     print("")
 
-print("""---
-header-includes:
-- \\usepackage[margin=1.20in]{geometry}
-- \\usepackage{fontspec}
-- \\setmainfont[Mapping=tex-text]{Liberation Serif}
-- \\setsansfont[Mapping=tex-text]{Cantarell}
-- \\setmonofont[Mapping=tex-text]{Liberation Mono}
-...
-""")
-
 for child in root:
     if child.attrib.get('implied') == 'true':
         continue
