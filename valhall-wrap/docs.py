@@ -25,11 +25,22 @@ def syntax_for_src(i, src, only_one = False):
 
     return base + ''.join(modifier_syntax)
 
+def short_mod(mod):
+    SHORT = {
+        "condition": "cond",
+        "lane_operation": "lane_op",
+        "inactive_result": "inactive_res",
+        "dimension": "dim",
+        "lod_mode": "lod"
+    }
+
+    return SHORT.get(mod.name, mod.name)
+
 def make_syntax_sr(sr):
     return "@" + ("r" if sr.read else "") + ("w" if sr.write else "")
 
 def make_syntax(ins):
-    mods = ["{." + mod.name + "}" for mod in ins.modifiers if not mod.implied]
+    mods = ["{." + short_mod(mod) + "}" for mod in ins.modifiers if not mod.implied]
     dests = ["dest"] if len(ins.dests) == 1 else [f"dest{i}" for dest in ins.dests]
     srcs = [syntax_for_src(i, s, len(ins.srcs) == 1) for i, s in enumerate(ins.srcs)]
     imms = [f"#{imm.name}" for imm in ins.immediates]
@@ -143,7 +154,7 @@ def print_markdown_for_instr(el):
     if el.tag == 'ins':
         instr = instruction_dict[el.attrib['name']]
         syn = make_syntax(instr)
-        print(f"**`{instr.name}`** `{syn}`")
+        print(f"**`{instr.name}`**`{syn}`")
         print("")
         print(f"Opcode 0x{instr.opcode:X}")
 

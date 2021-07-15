@@ -22,7 +22,7 @@
     <constant desc="Float $\log(2)$">0x3F317218</constant>
     <constant desc="Float $\pi$">0x40490FDB</constant>
     <constant desc="Float $0.0$">0x00000000</constant>
-    <constant desc="Float $65535.0 = 2^16 - 1$">0x477FFF00</constant>
+    <constant desc="Float $65535.0 = 2^$16$ - 1$">0x477FFF00</constant>
     <constant desc="Half-float $(255.0, 256.0) = (2^8 - 1, 2^8)$">0x5C005BF8</constant>
     <constant desc="Half-float $0.1 = 1 / 10$">0x2E660000</constant>
     <constant desc="Half-float $0.25 = 2^{-2}$">0x34000000</constant>
@@ -212,14 +212,14 @@
     <reserved/>
   </enum>
 
-  <enum name="Lane (8-bit)">
+  <enum name="Lane (8-bit)" implied="true">
     <value>b0</value>
     <value>b1</value>
     <value>b2</value>
     <value>b3</value>
   </enum>
 
-  <enum name="Lane (16-bit)">
+  <enum name="Lane (16-bit)" implied="true">
     <value>h0</value>
     <value>h1</value>
   </enum>
@@ -233,6 +233,14 @@
   </enum>
 
   <enum name="Result type">
+    <desc>
+      Comparison instructions like `FCMP` return a boolean but may encode this
+      boolean in a variety of ways. `i1` gives a OpenGL style `0/1` boolean.
+      `m1` gives a Direct3D style `0/~0` boolean. `f1` gives a floating-point
+      `0.0f / 1.0f` boolean. Switching between these modes is useful to fold a
+      boolean type convert into a comparison. `u1` is used internally to
+      implement 64-bit comparisons.
+    </desc>
     <value desc="Integer 1">i1</value>
     <value desc="Float 1">f1</value>
     <value desc="Minus 1">m1</value>
@@ -247,7 +255,12 @@
   </enum>
 
   <enum name="Clamp">
-    <desc>Clamp applied to the destination of a floating-point instruction.</desc>
+    <desc>
+      Clamp applied to the destination of a floating-point instruction. Note the
+      clamps may be decomposed as two independent bits for `clamp_0_inf` and
+      `clamp_m1_1`, with `clamp_0_1` arising as the composition of `clamp_0_inf`
+      and `clamp_m1_1` in either order.
+    </desc>
     <value default="true" desc="Identity">none</value>
     <value desc="Clamp positive">clamp_0_inf</value>
     <value desc="Clamp to $[-1, 1]$">clamp_m1_1</value>
@@ -255,7 +268,12 @@
   </enum>
 
   <enum name="Condition">
-    <desc>Condition code. Type must be inferred from the instruction.</desc>
+    <desc>
+      Condition code. Type must be inferred from the instruction. IEEE 754 total
+      ordering only applies to floating point compares. "Not equal" and "greater
+      than or less than" are distinguished by NaN behaviour conforming to
+      the IEEE 754 specification.
+    </desc>
     <value desc="Equal">eq</value>
     <value desc="Greater than">gt</value>
     <value desc="Greater than or equal">ge</value>
@@ -422,7 +440,7 @@
     <desc>
       Branches to a specified relative offset if its source is nonzero (default)
       or if its source is zero (if `.eq` is set). The offset is 27-bits and
-      sign-extended, given an effective range of ±26-bits. The offset is
+      sign-extended, giving an effective range of ±26-bits. The offset is
       specified in units of instructions, relative to the *next* instruction.
       Positive offsets may be interpreted as "number of instructions to skip".
       Since Valhall instructions are 8 bytes, this operates as:
