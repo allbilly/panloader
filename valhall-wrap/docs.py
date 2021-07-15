@@ -33,6 +33,7 @@ def short_mod(mod):
         "dimension": "dim",
         "lod_mode": "lod",
         "round_mode": "round",
+        "swizzle": "swz",
     }
 
     return SHORT.get(mod.name, mod.name)
@@ -239,6 +240,7 @@ def print_enum(el):
 
 print("""---
 header-includes:
+- \\usepackage[margin=1.20in]{geometry}
 - \\usepackage{fontspec}
 - \\setmainfont[Mapping=tex-text]{Liberation Serif}
 - \\setsansfont[Mapping=tex-text]{Cantarell}
