@@ -52,7 +52,7 @@
     <constant desc="Float $\log(2)$">0x3F317218</constant>
     <constant desc="Float $\pi$">0x40490FDB</constant>
     <constant desc="Float $0.0$">0x00000000</constant>
-    <constant desc="Float $65535.0 = 2^$16$ - 1$">0x477FFF00</constant>
+    <constant desc="Float $65535.0 = 2^{16} - 1$">0x477FFF00</constant>
     <constant desc="Half-float $(255.0, 256.0) = (2^8 - 1, 2^8)$">0x5C005BF8</constant>
     <constant desc="Half-float $0.1 = 1 / 10$">0x2E660000</constant>
     <constant desc="Half-float $0.25 = 2^{-2}$">0x34000000</constant>
@@ -257,9 +257,107 @@
     <value>b3</value>
   </enum>
 
+  <enum name="Lane (32-bit)">
+    <desc>
+      Used for the lane select of `BRANCHZ`. To use an 8-bit condition, a
+      separate `ICMP` is required to cast to 16-bit.
+    </desc>
+    <value default="true">none</value>
+    <value>h0</value>
+    <value>h1</value>
+    <reserved/>
+  </enum>
+
   <enum name="Lane (16-bit)" implied="true">
     <value>h0</value>
     <value>h1</value>
+  </enum>
+
+  <enum name="Load lane (8-bit)">
+    <value default="true">b0</value>
+    <value>b1</value>
+    <value>b2</value>
+    <value>b3</value>
+    <value desc="Zero-extend to 16-bit, low-half">h0</value>
+    <value desc="Zero-extend to 16-bit, high-half">h1</value>
+    <value desc="Zero-extend to 32-bit">w0</value>
+    <value desc="Zero-extend to 32-bit">d0</value>
+  </enum>
+
+  <enum name="Load lane (16-bit)">
+    <value desc="Low half" default="true">h0</value>
+    <value desc="High half">h1</value>
+    <value desc="Zero-extend to 32-bit">w0</value>
+    <value desc="Zero-extend to 64-bit">d0</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Load lane (24-bit)" implied="true">
+    <value default="true">identity</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Load lane (32-bit)">
+    <value default="true">w0</value>
+    <value desc="Zero-extend to 64-bit">d0</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Load lane (48-bit)">
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value default="true">identity</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+  </enum>
+
+  <enum name="Load lane (64-bit)">
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value default="true">identity</value>
+  </enum>
+
+  <enum name="Load lane (96-bit)">
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value default="true">identity</value>
+    <reserved/>
+  </enum>
+
+  <enum name="Load lane (128-bit)">
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value default="true">identity</value>
   </enum>
 
   <enum name="Round mode">
@@ -377,18 +475,6 @@
     <value desc="4 channels">v4</value>
   </enum>
 
-  <enum name="Memory size">
-    <desc>Number of bits loaded/stored for general memory access.</desc>
-    <value desc="8-bits">i8</value>
-    <value desc="16-bits">i16</value>
-    <value desc="24-bits">i24</value>
-    <value desc="32-bits">i32</value>
-    <value desc="48-bits">i48</value>
-    <value desc="64-bits">i64</value>
-    <value desc="96-bits">i96</value>
-    <value desc="128-bits">i128</value>
-  </enum>
-
   <enum name="Slot">
     <desc>
       Dependency slot set on a message-passing instruction that writes to
@@ -487,16 +573,16 @@
       source to a nonzero constant to implement a jump. May introduce
       divergence, so generally requires `.reconverge` flow control.
     </desc>
-    <src>Value to compare against zero</src>
+    <src lane="37">Value to compare against zero</src>
     <imm name="offset" start="8" size="27" signed="true"/>
     <mod name="eq" start="36" size="1"/>
   </ins>
 
-  <ins name="DISCARD" title="Discard fragment" opcode="0x20">
+  <ins name="DISCARD.f32" title="Discard fragment" opcode="0x20">
     <desc>
       Evaluates the given condition, and if it passes, discards the current
       fragment and terminates the thread. The destination should be set to R60.
-      Only valid in a frgment shader.
+      Only valid in a **fragment** shader.
     </desc>
     <cmp/>
     <dest>Updated coverage mask (set to R60)</dest>
@@ -623,28 +709,111 @@
     <src>Linear ID</src>
   </ins>
 
-  <ins name="LOAD" title="Global memory load" opcode="0x60">
+  <ins name="LOAD.i8" title="Global memory load" opcode="0x60" opcode2="0">
     <desc>Loads from main memory</desc>
     <sr write="true"/>
-    <memory_size/>
     <sr_count/>
-    <mod name="zext" start="36" size="1"/>
-    <mod name="unk39" start="39" size="1"/>
+    <mod name="load_lane_8_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
     <slot/>
     <src>Address to load from after adding offset</src>
     <imm name="offset" start="8" size="16" signed="true"/>
   </ins>
 
-  <ins name="STORE" title="Global memory store" opcode="0x61">
+  <ins name="LOAD.i16" title="Global memory load" opcode="0x60" opcode2="1">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_16_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i24" title="Global memory load" opcode="0x60" opcode2="2">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_24_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i32" title="Global memory load" opcode="0x60" opcode2="3">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_32_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i48" title="Global memory load" opcode="0x60" opcode2="4">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_48_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i64" title="Global memory load" opcode="0x60" opcode2="5">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_64_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i96" title="Global memory load" opcode="0x60" opcode2="6">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_96_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <ins name="LOAD.i128" title="Global memory load" opcode="0x60" opcode2="7">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_128_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <imm name="offset" start="8" size="16" signed="true"/>
+  </ins>
+
+  <group name="STORE" title="Global memory store" opcode="0x61">
     <desc>Stores to main memory</desc>
     <sr read="true"/>
-    <memory_size/>
+    <ins name="STORE.i8" opcode2="0x0"/>
+    <ins name="STORE.i16" opcode2="0x1"/>
+    <ins name="STORE.i24" opcode2="0x2"/>
+    <ins name="STORE.i32" opcode2="0x3"/>
+    <ins name="STORE.i48" opcode2="0x4"/>
+    <ins name="STORE.i64" opcode2="0x5"/>
+    <ins name="STORE.i96" opcode2="0x6"/>
+    <ins name="STORE.i128" opcode2="0x7"/>
     <sr_count/>
     <store_segment/>
     <slot/>
     <src>Address to store to after adding offset</src>
     <imm name="offset" start="8" size="16" signed="true"/>
-  </ins>
+  </group>
 
   <ins name="ST_IMAGE" title="Image store" opcode="0x71">
     <desc>Stores to images</desc>
@@ -744,29 +913,38 @@
 
     <ins name="S32_TO_F32" opcode2="0x9"/>
 
-    <ins name="F32_TO_S32" opcode2="0xC"/>
-    <ins name="V2F16_TO_V2S16" opcode2="0xE"/>
-
     <ins name="U16_TO_U32" opcode2="0x14"/>
     <ins name="U16_TO_F32" opcode2="0x15"/>
     <ins name="V2U16_TO_V2F16" opcode2="0x17"/>
 
     <ins name="U32_TO_F32" opcode2="0x19"/>
 
-    <ins name="F32_TO_U32" opcode2="0x1C"/>
-    <ins name="V2F16_TO_V2U16" opcode2="0x1E"/>
-
     <roundmode/>
     <src widen="true">Value to convert</src>
   </group>
 
-  <ins name="F16_TO_F32" title="16-bit float to 32-bit float conversion" dests="1" opcode="0x90" opcode2="0xB">
-    <desc>
-      Converts up with the specified round mode.
-    </desc>
-
+  <group name="CONVERT" title="Float-to-int data conversions" dests="1" opcode="0x90">
+    <desc>Performs the given data conversion.</desc>
+    <ins name="F32_TO_S32" opcode2="0xC"/>
+    <ins name="F32_TO_U32" opcode2="0x1C"/>
     <roundmode/>
-    <src lane="28" size="16">Value to convert</src>
+    <src absneg="true">Value to convert</src>
+  </group>
+
+  <group name="CONVERT" title="Float-to-int data conversions" dests="1" opcode="0x90">
+    <desc>Performs the given data conversion.</desc>
+    <ins name="V2F16_TO_V2S16" opcode2="0xE"/>
+    <ins name="V2F16_TO_V2U16" opcode2="0x1E"/>
+    <ins name="F16_TO_S32" opcode2="0xA"/>
+    <ins name="F16_TO_U32" opcode2="0x1A"/>
+    <roundmode/>
+    <src swizzle="true" absneg="true" size="16">Value to convert</src>
+  </group>
+
+  <ins name="F16_TO_F32" title="16-bit float to 32-bit float conversion" dests="1" opcode="0x90" opcode2="0xB">
+    <desc>Converts up with the specified round mode.</desc>
+    <roundmode/>
+    <src lane="28" size="16" absneg="true">Value to convert</src>
   </ins>
 
   <group name="CONVERT" title="8-bit data conversions" dests="1" opcode="0x90">
@@ -796,7 +974,7 @@
     <ins name="FROUND.v2f16" opcode2="0xF"/>
 
     <roundmode/>
-    <src swizzle="true">Value to convert</src>
+    <src swizzle="true" absneg="true">Value to convert</src>
   </group>
 
   <ins name="MOV.i32" title="Register move" dests="1" opcode="0x91" opcode2="0x0">
@@ -804,28 +982,28 @@
     <src/>
   </ins>
 
-  <ins name="CLZ.i32" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x4">
+  <ins name="CLZ.u32" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x4">
     <desc>
       Used as a primitive for various bitwise operations.
     </desc>
     <src/>
   </ins>
 
-  <ins name="CLZ.v2i16" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x5">
+  <ins name="CLZ.v2u16" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x5">
     <desc>
       Used as a primitive for various bitwise operations.
     </desc>
     <src/>
   </ins>
 
-  <ins name="CLZ.v4i8" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x6">
+  <ins name="CLZ.v4u8" title="Count leading zeroes" dests="1" opcode="0x91" opcode2="0x6">
     <desc>
       Used as a primitive for various bitwise operations.
     </desc>
     <src/>
   </ins>
 
-  <ins name="ABS.i32" title="Absolute value" dests="1" opcode="0x91" opcode2="0x8">
+  <ins name="IABS.s32" title="Absolute value" dests="1" opcode="0x91" opcode2="0x8">
     <desc>
       64-bit abs may be constructed in 4 instructions (5 clocks) by checking the
       sign with `ICMP.s32.lt.m1 hi, 0` and negating based on the result with
@@ -834,11 +1012,11 @@
     <src widen="true"/>
   </ins>
 
-  <ins name="ABS.v2i16" title="Absolute value" dests="1" opcode="0x91" opcode2="0x9">
+  <ins name="IABS.v2s16" title="Absolute value" dests="1" opcode="0x91" opcode2="0x9">
     <src widen="true"/>
   </ins>
 
-  <ins name="ABS.v4i8" title="Absolute value" dests="1" opcode="0x91" opcode2="0xa">
+  <ins name="IABS.v4s8" title="Absolute value" dests="1" opcode="0x91" opcode2="0xa">
     <src/>
   </ins>
 
@@ -909,18 +1087,24 @@
     <ins name="FRCP.f16" opcode2="1"/>
     <ins name="FRSQ.f32" opcode2="2"/>
     <ins name="FRSQ.f16" opcode2="3"/>
-    <ins name="FSIN_TABLE.u6" opcode2="4"/>
-    <ins name="FCOS_TABLE.u6" opcode2="5"/>
     <ins name="FLOGD.f32" opcode2="8"/>
     <desc>
       Performs a given special function. The floating-point reciprocal (`FRCP`)
       and reciprocal square root (`FRSQ`) instructions may be freely used as-is.
-      The trigonometric tables (`FSIN_TABLE.u6` and `FCOS_TABLE.u6`) are crude,
-      requiring both an argument reduction and postprocessing. Likewise the
-      logarithm instruction (`FLOGD.f32`) requires an argument reduction. See the
+      The logarithm instruction (`FLOGD.f32`) requires an argument reduction. See the
       transcendentals section for more information.
     </desc>
-    <src float="true"/>
+    <src float="true" swizzle="true"/>
+  </group>
+
+  <group name="SFU" title="Special function unit" dests="1" opcode="0x9C">
+    <ins name="FSIN_TABLE.u6" opcode2="4"/>
+    <ins name="FCOS_TABLE.u6" opcode2="5"/>
+    <desc>
+      Performs a given special function.The trigonometric tables (`FSIN_TABLE.u6` and `FCOS_TABLE.u6`) are crude,
+      requiring both an argument reduction and postprocessing.
+    </desc>
+    <src/>
   </group>
 
   <group name="FADD" title="Floating-point add" dests="1" opcode2="0">
@@ -1050,9 +1234,9 @@
   </group>
 
   <group name="IMUL" title="Integer multiply" dests="1" opcode2="0x0A">
-    <ins name="IMUL.u32" opcode="0xA0"/>
-    <ins name="IMUL.v2u16" opcode="0xA1"/>
-    <ins name="IMUL.v4u8" opcode="0xA2"/>
+    <ins name="IMUL.i32" opcode="0xA0"/>
+    <ins name="IMUL.v2i16" opcode="0xA1"/>
+    <ins name="IMUL.v4i8" opcode="0xA2"/>
     <ins name="IMUL.s32" opcode="0xA8"/>
     <ins name="IMUL.v2s16" opcode="0xA9"/>
     <ins name="IMUL.v4s8" opcode="0x1A2"/>
@@ -1088,7 +1272,7 @@
   </group>
 
   <group name="CLPER" title="Cross-lane permute" dests="1" opcode2="0xF">
-    <ins name="CLPER.u32" opcode="0xA0"/>
+    <ins name="CLPER.i32" opcode="0xA0"/>
     <ins name="CLPER.v2u16" opcode="0xA1"/>
     <ins name="CLPER.v4u8" opcode="0xA2"/>
     <ins name="CLPER.s32" opcode="0xA8"/>
@@ -1116,7 +1300,7 @@
     <clamp/>
     <src absneg="true" swizzle="true">A</src>
     <src absneg="true" swizzle="true">B</src>
-    <src absneg="true">C</src>
+    <src absneg="true" swizzle="true">C</src>
   </group>
 
   <group name="LSHIFT_AND" title="Left shift and bitwise AND" dests="1" opcode2="0x100">
@@ -1131,7 +1315,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1147,7 +1331,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1163,7 +1347,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1179,7 +1363,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1195,7 +1379,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1211,7 +1395,7 @@
     </desc>
     <not_result/>
     <src widen="true">A</src>
-    <src lanes="true">shift</src>
+    <src lanes="true" size="8">shift</src>
     <src not="true">B</src>
   </group>
 
@@ -1307,12 +1491,12 @@
     </desc>
     <ins name="ICMP.u32" opcode="0xF0"/>
     <ins name="ICMP.v2u16" opcode="0xF1"/>
-    <ins name="ICMP.v2u16" opcode="0xF2"/>
+    <ins name="ICMP.v4u8" opcode="0xF2"/>
     <cmp/>
     <result_type/>
     <mod name="and" start="24" size="1"/>
     <mod name="seq" start="25" size="1"/>
-    <src>A</src>
+    <src widen="true">A</src>
     <src widen="true">B</src>
     <src>C</src>
   </group>
@@ -1354,12 +1538,12 @@
     </desc>
     <ins name="ICMP.s32" opcode="0xF8"/>
     <ins name="ICMP.v2s16" opcode="0xF9"/>
-    <ins name="ICMP.v2s16" opcode="0xFA"/>
+    <ins name="ICMP.v4s8" opcode="0xFA"/>
     <cmp/>
     <result_type/>
     <mod name="and" start="24" size="1"/>
     <mod name="seq" start="25" size="1"/>
-    <src>A</src>
+    <src widen="true">A</src>
     <src widen="true">B</src>
     <src>C</src>
   </group>

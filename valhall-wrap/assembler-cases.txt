@@ -56,6 +56,7 @@ e6 00 00 00 00 c1 91 06    MOV.i32.id r1, core_id
 40 c0 00 28 90 c0 a5 48    FADD.v2f16.barrier r0, `r0.abs, 0x0.neg
 c0 00 00 00 00 f6 10 01    IADD_IMM.i32 r54, 0x0, #0x0
 3c d0 ea 00 02 bc 7d 68    ATEST.td @r60, r60, 0x3F800000, atest_datum
+3c 40 ea 00 02 bc 7d 68    ATEST.td @r60, r60, `r0, atest_datum
 40 db 05 04 00 c1 a1 00    MKVEC.v2i16 r1, `r0.h00, 0x3C000000.h10
 f0 00 3c 33 04 40 7f 78    BLEND.slot0.v4.f16.return @r0:r1, @r60, blend_descriptor_0_x, target:0x0
 #7c 7d 01 12 04 80 66 00    LD_ATTR_IMM.v2.f32.slot0 @r0:r1, `r60, `r61, index:0x0

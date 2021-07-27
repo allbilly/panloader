@@ -124,10 +124,10 @@ class Source:
             self.bits['widen'] = 4 # XXX: too much?
         if lane:
             self.offset['lane'] = self.lane
-            self.bits['lane'] = 2 if size == 8 else 1
+            self.bits['lane'] = 2 if size in (8, 32) else 1
         if swizzle:
             assert(size in [16, 32])
-            self.offset['swizzle'] =  24 + ((2 - index) * 2)
+            self.offset['swizzle'] = 24 + ((2 - index) * 2)
             self.bits['swizzle'] = 2
 
 class Dest:
@@ -141,6 +141,15 @@ class Staging:
         self.write = write
         self.count = count
         self.flags = flags
+
+        # For compatibility
+        self.absneg = False
+        self.swizzle = False
+        self.notted = False
+        self.widen = False
+        self.lanes = False
+        self.lane = False
+        self.size = 32
 
         assert(index < 2)
         self.start = 40 if index == 0 else 16
@@ -179,6 +188,9 @@ class Instruction:
         if opcode == 0x90:
             # XXX: XMLify this, but disambiguates sign of conversions
             self.secondary_mask |= 0x10
+        if name.startswith("LOAD.i") or name.startswith("STORE.i"):
+            self.secondary_shift = 27 # Alias with memory_size
+            self.secondary_mask = 0x7
 
         assert(len(dests) == 0 or not staging)
         assert(not opcode2 or (opcode2 & self.secondary_mask) == opcode2)
@@ -324,7 +336,6 @@ MODIFIERS = {
     "inactive_result": Modifier("inactive_result", 22, 4),
     "store_segment": Modifier("store_segment", 24, 2),
     "regfmt": Modifier("register_format", 24, 3),
-    "memory_size": Modifier("memory_size", 27, 3),
     "vecsize": Modifier("vector_size", 28, 2),
 
     "slot": Modifier("slot", 30, 3),
@@ -350,3 +361,12 @@ for child in root:
 
 instruction_dict = { ins.name: ins for ins in instructions }
 
+# Validate there are no duplicated instructions
+if len(instruction_dict) != len(instructions):
+    import collections
+    counts = collections.Counter([i.name for i in instructions])
+    for c in counts:
+        if counts[c] != 1:
+            print(f'{c} appeared {counts[c]} times.')
+
+assert(len(instruction_dict) == len(instructions))

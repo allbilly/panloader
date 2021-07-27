@@ -200,29 +200,28 @@ def parse_asm(line):
 
         # Has a swizzle been applied yet?
         swizzled = False
-        tsize = typesize(ins.name)
 
         for mod in parts[1:]:
             # Encode the modifier
             if mod in src.offset and src.bits[mod] == 1:
                 encoded |= (1 << src.offset[mod])
-            elif mod in enums[f'swizzles_{tsize}_bit'].bare_values and (src.widen or src.lanes):
+            elif mod in enums[f'swizzles_{src.size}_bit'].bare_values and (src.widen or src.lanes):
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
-                val = enums[f'swizzles_{tsize}_bit'].bare_values.index(mod)
+                val = enums[f'swizzles_{src.size}_bit'].bare_values.index(mod)
                 encoded |= (val << src.offset['widen'])
             elif src.lane and mod in enums[f'lane_{src.size}_bit'].bare_values:
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums[f'lane_{src.size}_bit'].bare_values.index(mod)
                 encoded |= (val << src.offset['lane'])
-            elif tsize == 32 and mod in enums['widen'].bare_values:
+            elif src.size == 32 and mod in enums['widen'].bare_values:
                 die_if(not src.swizzle, "Instruction doesn't take widens")
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
                 val = enums['widen'].bare_values.index(mod)
                 encoded |= (val << src.offset['swizzle'])
-            elif tsize == 16 and mod in enums['swizzles_16_bit'].bare_values:
+            elif src.size == 16 and mod in enums['swizzles_16_bit'].bare_values:
                 die_if(not src.swizzle, "Instruction doesn't take swizzles")
                 die_if(swizzled, "Multiple swizzles specified")
                 swizzled = True
@@ -238,16 +237,15 @@ def parse_asm(line):
                 die(f"Unknown modifier {mod}")
 
         # Encode the identity if a swizzle is required but not specified
-        if src.swizzle and not swizzled and tsize == 16:
+        if src.swizzle and not swizzled and src.size == 16:
             mod = enums['swizzles_16_bit'].default
             val = enums['swizzles_16_bit'].bare_values.index(mod)
             encoded |= (val << src.offset['swizzle'])
-        elif src.widen and not swizzled and tsize == 16:
+        elif src.widen and not swizzled and src.size == 16:
             die_if(swizzled, "Multiple swizzles specified")
             mod = enums['swizzles_16_bit'].default
             val = enums['swizzles_16_bit'].bare_values.index(mod)
             encoded |= (val << src.offset['widen'])
-
 
     operands = operands[len(ins.srcs):]
 
