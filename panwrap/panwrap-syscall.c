@@ -354,7 +354,10 @@ int ioctl(int fd, int _request, ...)
 
 		for (unsigned i = 0; i < js->nr_atoms; ++i) {
                         fprintf(stderr, "decode %i of %i\n", i, js->nr_atoms);
-                        pandecode_jc(atoms[i].jc, bifrost, product_id);
+                        if (atoms[i].jc)
+                                pandecode_jc(atoms[i].jc, bifrost, product_id);
+                        else
+                                fprintf(stderr, "soft job\n");
                 }
                 fprintf(stderr, "decode done\n");
 	}
