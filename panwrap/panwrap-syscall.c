@@ -412,8 +412,14 @@ int ioctl(int fd, int _request, ...)
                                 unsigned pan_flags = 0;
                                 if (flags & BASE_MEM_PROT_GPU_EX)
                                         pan_flags |= PAN_BO_EXECUTE;
-                                if (flags & BASE_MEM_GROW_ON_GPF)
-                                        pan_flags |= PAN_BO_GROWABLE | PAN_BO_INVISIBLE;
+                                if (flags & BASE_MEM_GROW_ON_GPF) {
+                                        /* The blob sometimes tries to map these BOs, just
+                                         * set a constant size. */
+                                        if (0)
+                                                pan_flags |= PAN_BO_GROWABLE | PAN_BO_INVISIBLE;
+                                        else
+                                                size = 1024 * 1024 * 16;
+                                }
                                 if (flags & BASE_MEM_SAME_VA)
                                         pan_flags |= PAN_BO_SAME_VA;
 
