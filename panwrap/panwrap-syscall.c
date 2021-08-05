@@ -348,7 +348,7 @@ int ioctl(int fd, int _request, ...)
 
 	LOCK();
 
-	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT) && fake < 4) {
 		const struct mali_ioctl_job_submit *js = ptr;
 		struct mali_jd_atom_v2 *atoms = js->addr;
 
