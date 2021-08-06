@@ -194,20 +194,26 @@ __fxstat (int vers, int fd, struct stat *buf)
 
         main_thread = pthread_self();
 
-        if (fake >= 3)
+        if (fake >= 3) {
                 pan_dev = panblob_create_device();
 
-        // Patch these functions to only do "return 1;"
-        const char *fns[] = {
-                "osup_sync_object_wait",
-                "osup_sync_object_timedwait",
-        };
-        for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
-                uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]) - 1);
-                printf("fn: %s %p\n", fns[i], function);
-                if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
-                        perror("mprotect");
-                function[0] = 0x2001 | (0x4770 << 16);
+                if (!pan_dev)
+                        fake = 1;
+        }
+
+        if (fake > 1) {
+                // Patch these functions to only do "return 1;"
+                const char *fns[] = {
+                        "osup_sync_object_wait",
+                        "osup_sync_object_timedwait",
+                };
+                for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
+                        uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]) - 1);
+                        printf("fn: %s %p\n", fns[i], function);
+                        if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
+                                perror("mprotect");
+                        function[0] = 0x2001 | (0x4770 << 16);
+                }
         }
 
         if (fake) {
