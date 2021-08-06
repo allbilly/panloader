@@ -384,9 +384,15 @@ int ioctl(int fd, int _request, ...)
 
         if (fake) {
                 switch (IOCTL_CASE(request)) {
-                case IOCTL_CASE(MALI_IOCTL_SET_FLAGS):
-                case IOCTL_CASE(MALI_IOCTL_GET_VERSION):
+                case IOCTL_CASE(MALI_IOCTL_GET_VERSION): {
+                        struct mali_ioctl_get_version *args = ptr;
+                        fprintf(stderr, "maj %i min %i\n", args->major, args->minor);
+                        if (fake > 1) skip = true;
+                        break;
+                }
                 case IOCTL_CASE(MALI_IOCTL_MEM_EXEC_INIT):
+                    fprintf(stderr, "pages: %"PRIx64"\n", ((uint64_t*)ptr)[0]);
+                case IOCTL_CASE(MALI_IOCTL_SET_FLAGS):
                 case IOCTL_CASE(MALI_IOCTL_SYNC): /* Getting sync stuff needs to be handled properly for things to work! I think... */
                 case IOCTL_CASE(MALI_IOCTL_POST_TERM):
                 case IOCTL_CASE(MALI_IOCTL_GET_CONTEXT_ID): /* Probably fine, maybe we need to make it consistent */
