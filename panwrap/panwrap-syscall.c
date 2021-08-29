@@ -214,7 +214,7 @@ __fxstat (int vers, int fd, struct stat *buf)
                         fake = 1;
         }
 
-        if (fake > 1) {
+        if (fake >= 1) {
                 // Patch these functions to only do "return 1;"
                 const char *fns[] = {
                         "osup_sync_object_wait",
@@ -617,13 +617,16 @@ int ioctl(int fd, int _request, ...)
                                 if (fake >= 4)
                                         panblob_submit(pan_dev, jc, reqs);
 
-                                struct mali_jd_event_v2 event = {
-                                        .event_code = 1,
-                                        .atom_number = atoms[i].atom_number,
-                                        .udata = atoms[i].udata,
-                                };
-                                pending_events[pending_events_head++] = event;
-                                pending_events_head %= MAX_PENDING_EVENTS;
+                                /* Don't add an event for soft jobs */
+                                if (atoms[i].jc) {
+                                        struct mali_jd_event_v2 event = {
+                                                .event_code = 1,
+                                                .atom_number = atoms[i].atom_number,
+                                                .udata = atoms[i].udata,
+                                        };
+                                        pending_events[pending_events_head++] = event;
+                                        pending_events_head %= MAX_PENDING_EVENTS;
+                                }
 
                                 pthread_mutex_unlock(&events_lock);
                         }
@@ -741,7 +744,9 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 {
 	void *ret;
 
-        printf("mmap %i %i\n", fd, mali_fd);
+        static int mmap_count = 0;
+        if (mali_fd)
+                printf("mmap %i: %x | %i %i\n", ++mmap_count, length, fd, mali_fd);
 
 	if (!mali_fd || fd != mali_fd)
 		return func(addr, length, prot, flags, fd, offset);
