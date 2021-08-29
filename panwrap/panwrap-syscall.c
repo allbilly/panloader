@@ -31,6 +31,7 @@
 #include <ctype.h>
 #include <dlfcn.h>
 #include <assert.h>
+#include <poll.h>
 
 #include <mali-ioctl.h>
 #include <mali-props.h>
@@ -110,6 +111,7 @@ ioctl_get_info(unsigned long int request)
 }
 
 static int mali_fd = 0;
+static int mali_fd_write = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
@@ -220,6 +222,13 @@ __fxstat (int vers, int fd, struct stat *buf)
                 }
         }
 
+        if (fake > 1) {
+                int pipefd[2];
+                pipe(pipefd);
+                mali_fd_write = pipefd[1];
+                dup2(pipefd[0], mali_fd);
+        }
+
         if (fake) {
                 printf("faking fstat\n");
                 memset(buf, 0, sizeof(struct stat));
@@ -233,6 +242,84 @@ __fxstat (int vers, int fd, struct stat *buf)
         for (int i = 0; i < 16; ++i)
                 printf(": 0x%x\n", ret[i]);
         return o;
+}
+
+struct mali_jd_event_v2 {
+        u32 event_code;
+        mali_atom_id atom_number;
+        u32 :24;
+        struct mali_jd_udata udata;
+} __attribute__((packed));
+
+static pthread_mutex_t events_lock;
+#define MAX_PENDING_EVENTS 256
+static struct mali_jd_event_v2 pending_events[MAX_PENDING_EVENTS];
+static int pending_events_head; // Write to head
+static int pending_events_tail; // Read from tail
+
+int
+__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
+{
+        printf("X(%i) poll", mali_fd);
+        for (int i = 0; i < __nfds; ++i)
+                printf(" %i", __fds[i].fd);
+        printf("\n");
+
+        bool ret = false;
+
+        if (fake > 1)
+        for (int i = 0; i < __nfds; ++i) {
+                if (__fds[i].fd != mali_fd)
+                        continue;
+
+                // maybe we could use.. poll.. for this? ;)
+//                while (pending_events_head == pending_events_tail) {
+//                        printf("waiting for event\n");
+//                        usleep(50000);
+//                }
+
+                pthread_mutex_lock(&events_lock);
+
+                if (pending_events_head != pending_events_tail) {
+                        __fds[i].revents = POLLIN;
+
+                        int atom = pending_events[pending_events_tail].atom_number;
+
+                        write(mali_fd_write, &pending_events[pending_events_tail++], sizeof(struct mali_jd_event_v2));
+                        pending_events_tail %= MAX_PENDING_EVENTS;
+                        ret = true;
+                        printf("poll returning early with atom %i\n", atom);
+                } else {
+                        printf("still no event\n");
+                        // ISTR this not working as expected..
+                        __fds[i].events = 0;
+                }
+
+                pthread_mutex_unlock(&events_lock);
+        }
+
+        if (ret)
+                return 1;
+
+        printf("poll returning normally\n");
+        PROLOG(__poll_chk);
+        int poll_ret = orig___poll_chk(__fds, __nfds, __timeout, __fdslen);
+
+        for (int i = 0; i < __nfds; ++i) {
+                if (__fds[i].events)
+                        printf("event %i: %x\n", __fds[i].fd, __fds[i].revents);
+        }
+
+        if (false) {
+                struct mali_jd_event_v2 event = {0};
+                printf("%i\n", read(mali_fd, &event, sizeof(event)));
+                perror("read");
+                printf("event code: %x\n", event.event_code);
+                printf("atom_number: %x\n", event.atom_number);
+                printf("udata: %"PRIx64" %"PRIx64"\n", event.udata.blob[0], event.udata.blob[1]);
+        }
+
+        return poll_ret;
 }
 
 int
@@ -473,15 +560,31 @@ int ioctl(int fd, int _request, ...)
                         struct mali_jd_atom_v2 *atoms = js->addr;
 
                         for (unsigned i = 0; i < js->nr_atoms; ++i) {
-                                printf("submit %"PRIx64", flags %x\n",
-                                       atoms[i].jc, atoms[i].core_req);
+                                printf("submit %"PRIx64", atom %i, udata %"PRIx64" %"PRIx64" flags %x\n",
+                                       atoms[i].jc, atoms[i].atom_number, atoms[i].udata.blob[0],
+                                       atoms[i].udata.blob[1], atoms[i].core_req);
 
                                 unsigned reqs = 0;
                                 if (atoms[i].core_req & (1 << 0))
                                         reqs |= PANFROST_JD_REQ_FS;
 
+                                pthread_mutex_lock(&events_lock);
+
+                                uint64_t jc = atoms[i].jc;
+                                if (!jc) jc = atoms[i].udata.blob[0];
+
                                 if (fake >= 4)
-                                        panblob_submit(pan_dev, atoms[i].jc, reqs);
+                                        panblob_submit(pan_dev, jc, reqs);
+
+                                struct mali_jd_event_v2 event = {
+                                        .event_code = 1,
+                                        .atom_number = atoms[i].atom_number,
+                                        .udata = atoms[i].udata,
+                                };
+                                pending_events[pending_events_head++] = event;
+                                pending_events_head %= MAX_PENDING_EVENTS;
+
+                                pthread_mutex_unlock(&events_lock);
                         }
                         if (fake > 1) skip = true;
                         break;
