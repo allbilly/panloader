@@ -560,6 +560,21 @@ int ioctl(int fd, int _request, ...)
                         }
                         break;
                 }
+                case IOCTL_CASE(MALI_IOCTL_MEM_ALIAS): {
+                        struct mali_ioctl_mem_alias *alias = ptr;
+                        const struct mali_mem_aliasing_info *info = (void *)(uintptr_t)alias->ai;
+
+                        printf("alias %"PRIx64" %"PRIx64" %"PRIx64" %"PRIx64" ",
+                               alias->flags, alias->stride, alias->nents, alias->ai);
+                        pandecode_log_decoded_flags(alloc_flag_info, alias->flags);
+                        printf("\n");
+
+                        for (unsigned i = 0; i < alias->nents; ++i) {
+                                printf("  - %"PRIx64" %x %x\n", info[i].handle, (int)info[i].offset, (int)info[i].length);
+                        }
+
+                        break;
+                }
                 case IOCTL_CASE(MALI_IOCTL_MEM_FREE):
                         printf("free %"PRIx64"\n", *(uint64_t *)ptr);
                         if (fake > 1) skip = true;
