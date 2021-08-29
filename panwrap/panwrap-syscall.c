@@ -342,10 +342,27 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
 }
 
 int
-aasem_wait(void *sem)
+sem_wait(void *sem)
 {
-//        printf("sem_wait!\n");
+        int (*orig_sem_wait)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
+        if (mali_fd)
+                printf("sem_wait %i %p!\n", gettid(), sem);
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ts.tv_sec += 2;
+        int ret = orig_sem_wait(sem, &ts);
+        if (mali_fd)
+                printf("wait ret %i %i\n", gettid(), ret);
         return 0;
+}
+
+int
+sem_post(void *sem)
+{
+        int (*orig_sem_post)(void *sem) = dlsym(RTLD_NEXT, "sem_post");
+        if (mali_fd)
+                printf("sem_post %i %p!\n", gettid(), sem);
+        return orig_sem_post(sem);
 }
 
 int
