@@ -236,6 +236,7 @@ __fxstat (int vers, int fd, struct stat *buf)
                 pipe(pipefd);
                 mali_fd_write = pipefd[1];
                 dup2(pipefd[0], mali_fd);
+                fcntl(mali_fd, F_SETFL, fcntl(mali_fd, F_GETFL) | O_NONBLOCK);
         }
 
         if (fake) {
@@ -276,9 +277,9 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                 printf(" %i", __fds[i].fd);
         printf("\n");
 
-        bool ret = false;
+        int ret = -1;
 
-        if (fake > 1)
+        if (fake >= 1)
         for (int i = 0; i < __nfds; ++i) {
                 if (__fds[i].fd != mali_fd)
                         continue;
@@ -292,14 +293,17 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                 pthread_mutex_lock(&events_lock);
 
                 if (pending_events_head != pending_events_tail) {
-                        __fds[i].revents = POLLIN;
+                        __fds[i].events = 0;
+                        __timeout = 1;
 
                         int atom = pending_events[pending_events_tail].atom_number;
 
-                        write(mali_fd_write, &pending_events[pending_events_tail++], sizeof(struct mali_jd_event_v2));
+//                        if (mali_fd_write)
+//                                write(mali_fd_write, &pending_events[pending_events_tail], sizeof(struct mali_jd_event_v2));
+                        ++pending_events_tail;
                         pending_events_tail %= MAX_PENDING_EVENTS;
-                        ret = true;
-                        printf("poll returning early with atom %i\n", atom);
+                        ret = i;
+                        printf("poll returning early with atom %i (%i:%i)\n", atom, pending_events_head, pending_events_tail);
 
                         if (done_post_term) {
                                 /* Open /dev/null writeonly so that trying to
@@ -311,18 +315,22 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                 } else {
                         printf("still no event\n");
                         // ISTR this not working as expected..
-                        __fds[i].events = 0;
+                        //uh, what?
+                        //__fds[i].events = 0;
                 }
 
                 pthread_mutex_unlock(&events_lock);
         }
 
-        if (ret)
-                return 1;
-
         printf("poll returning normally\n");
         PROLOG(__poll_chk);
         int poll_ret = orig___poll_chk(__fds, __nfds, __timeout, __fdslen);
+
+        if (ret != -1) {
+                __fds[ret].events = POLLIN;
+                __fds[ret].revents = POLLIN;
+                ++poll_ret;
+        }
 
         for (int i = 0; i < __nfds; ++i) {
                 if (__fds[i].events)
