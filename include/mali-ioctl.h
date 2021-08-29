@@ -657,15 +657,21 @@ struct mali_ioctl_mem_flags_change {
 } __attribute__((packed));
 /* FIXME: Size unconfirmed (haven't seen in a trace yet) */
 
+struct mali_mem_aliasing_info {
+        u64 handle;
+        u64 offset;
+        u64 length;
+} __attribute__((packed));
+
 struct mali_ioctl_mem_alias {
 	union mali_ioctl_header header;
-	/* [in/out] */
-	u64 flags;
 	/* [in] */
+	u64 flags;
 	u64 stride;
 	u64 nents;
 	u64 ai;
 	/* [out] */
+        u64 oflags;
 	mali_ptr gpu_va;
 	u64 va_pages;
 } __attribute__((packed));
