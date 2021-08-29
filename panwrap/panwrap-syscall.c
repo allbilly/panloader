@@ -194,6 +194,10 @@ __fxstat (int vers, int fd, struct stat *buf)
 
         main_thread = pthread_self();
 
+        const char *fake_env = getenv("FAKE");
+        if (fake_env)
+                fake = strtol(fake_env, NULL, 10);
+
         if (fake >= 3) {
                 pan_dev = panblob_create_device();
 
