@@ -537,7 +537,6 @@ int ioctl(int fd, int _request, ...)
                                 args->out.gpu_va = (uintptr_t)out;
                                 // GPU needs_mmap or smthing
                                 args->out.flags = 0;
-                                printf("va 0x%x\n", (unsigned)out);
                                 skip = true;
                         } else if (fake >= 3) {
                                 unsigned pan_flags = 0;
@@ -562,7 +561,6 @@ int ioctl(int fd, int _request, ...)
                         break;
                 }
                 case IOCTL_CASE(MALI_IOCTL_MEM_FREE):
-                        exit(0); // Hack to quit at end of dEQP test
                         printf("free %"PRIx64"\n", *(uint64_t *)ptr);
                         if (fake > 1) skip = true;
                         break;
