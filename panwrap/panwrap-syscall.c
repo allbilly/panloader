@@ -236,7 +236,7 @@ __fxstat (int vers, int fd, struct stat *buf)
 }
 
 int
-sem_wait(void *sem)
+aasem_wait(void *sem)
 {
 //        printf("sem_wait!\n");
         return 0;
