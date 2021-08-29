@@ -257,6 +257,8 @@ static struct mali_jd_event_v2 pending_events[MAX_PENDING_EVENTS];
 static int pending_events_head; // Write to head
 static int pending_events_tail; // Read from tail
 
+bool done_post_term;
+
 int
 __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
 {
@@ -289,6 +291,14 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                         pending_events_tail %= MAX_PENDING_EVENTS;
                         ret = true;
                         printf("poll returning early with atom %i\n", atom);
+
+                        if (done_post_term) {
+                                /* Open /dev/null writeonly so that trying to
+                                 * read it will give EBADF and cause the
+                                 * driver thread to exit */
+                                int fd = open("/dev/null", O_WRONLY);
+                                dup2(fd, mali_fd);
+                        }
                 } else {
                         printf("still no event\n");
                         // ISTR this not working as expected..
@@ -481,11 +491,20 @@ int ioctl(int fd, int _request, ...)
                         if (fake > 1) skip = true;
                         break;
                 }
+                case IOCTL_CASE(MALI_IOCTL_POST_TERM): {
+                        done_post_term = true;
+                        if (fake > 1) {
+                                /* Add another event to trigger the poll early
+                                 * return path */
+                                pending_events_head = (pending_events_head + 1) % MAX_PENDING_EVENTS;
+                        }
+                        break;
+                }
                 case IOCTL_CASE(MALI_IOCTL_MEM_EXEC_INIT):
                     fprintf(stderr, "pages: %"PRIx64"\n", ((uint64_t*)ptr)[0]);
+                    /* fallthrough */
                 case IOCTL_CASE(MALI_IOCTL_SET_FLAGS):
                 case IOCTL_CASE(MALI_IOCTL_SYNC): /* Getting sync stuff needs to be handled properly for things to work! I think... */
-                case IOCTL_CASE(MALI_IOCTL_POST_TERM):
                 case IOCTL_CASE(MALI_IOCTL_GET_CONTEXT_ID): /* Probably fine, maybe we need to make it consistent */
                 case IOCTL_CASE(MALI_IOCTL_GET_GPUPROPS): /* handled later */
                 case IOCTL_CASE(MALI_IOCTL_DEBUGFS_MEM_PROFILE_ADD): /* What does this do? Maybe it's important? */
