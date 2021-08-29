@@ -185,6 +185,13 @@ struct panfrost_device *pan_dev;
 // Haaaaack!
 pthread_t main_thread;
 
+int
+my_sync_object_wait(int a, int b, int c, int d)
+{
+        printf("sync_object %x %x %x %x\n", a, b, c, d);
+        return 1;
+}
+
 /* For some reason breaking on open doesn't work, use __fxstat instead */
 int
 __fxstat (int vers, int fd, struct stat *buf)
@@ -218,7 +225,9 @@ __fxstat (int vers, int fd, struct stat *buf)
                         printf("fn: %s %p\n", fns[i], function);
                         if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
                                 perror("mprotect");
-                        function[0] = 0x2001 | (0x4770 << 16);
+                        function[0] = 0xf8df | (0xc004 << 16);
+                        function[1] = 0x4760;
+                        function[2] = (uintptr_t)my_sync_object_wait;
                 }
         }
 
