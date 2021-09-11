@@ -248,7 +248,11 @@ __fxstat (int vers, int fd, struct stat *buf)
                 pipe(pipefd);
                 mali_fd_write = pipefd[1];
                 dup2(pipefd[0], mali_fd);
-                fcntl(mali_fd, F_SETFL, fcntl(mali_fd, F_GETFL) | O_NONBLOCK);
+
+                /* Avoid symbol versioning problems */
+                int (*fcntl_ptr)(int, int, int) = dlsym(RTLD_DEFAULT, "fcntl");
+
+                fcntl_ptr(mali_fd, F_SETFL, fcntl_ptr(mali_fd, F_GETFL, 0) | O_NONBLOCK);
         }
 
         if (fake) {
@@ -364,14 +368,14 @@ int
 sem_wait(void *sem)
 {
         int (*orig_sem_wait)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
-        if (mali_fd)
-                printf("sem_wait %i %p!\n", gettid(), sem);
+//        if (mali_fd)
+//                printf("sem_wait %i %p!\n", gettid(), sem);
         struct timespec ts;
         clock_gettime(CLOCK_REALTIME, &ts);
         ts.tv_sec += 2;
         int ret = orig_sem_wait(sem, &ts);
-        if (mali_fd)
-                printf("wait ret %i %i\n", gettid(), ret);
+//        if (mali_fd)
+//                printf("wait ret %i %i\n", gettid(), ret);
         return 0;
 }
 
@@ -379,8 +383,8 @@ int
 sem_post(void *sem)
 {
         int (*orig_sem_post)(void *sem) = dlsym(RTLD_NEXT, "sem_post");
-        if (mali_fd)
-                printf("sem_post %i %p!\n", gettid(), sem);
+//        if (mali_fd)
+//                printf("sem_post %i %p!\n", gettid(), sem);
         return orig_sem_post(sem);
 }
 
