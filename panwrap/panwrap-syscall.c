@@ -144,10 +144,19 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 
 //#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
-open(const char *path, int flags, ...)
+__open_2(const char *path, int flags, ...)
 {
 	PROLOG(open);
-	va_list args;
+        printf("open %s\n", path);
+
+        if (strcmp(path, "/dev/mali0") == 0) {
+                /* TODO: Set up the pipe here? */
+                int ret = orig_open("/dev/null", O_RDWR);
+                mali_fd = ret;
+                return ret;
+        }
+
+        va_list args;
 	va_start(args, flags);
 	int o = panwrap_open_wrap(orig_open, path, flags, args);
 	va_end(args);
@@ -196,10 +205,13 @@ my_sync_object_wait(int a, int b, int c, int d)
 int
 __fxstat (int vers, int fd, struct stat *buf)
 {
+        PROLOG(__fxstat);
+
         // This is the first contact we get with /dev/mali0
         printf("fxstat %i fd %i\n", vers, fd);
 
-        mali_fd = fd;
+        if (fd != mali_fd)
+                return orig___fxstat(vers, fd, buf);
 
         main_thread = pthread_self();
 
@@ -246,7 +258,6 @@ __fxstat (int vers, int fd, struct stat *buf)
                 return 0;
         }
 
-        PROLOG(__fxstat);
         int o = orig___fxstat(vers, fd, buf);
         uint32_t *ret = (uint32_t *)buf;
         for (int i = 0; i < 16; ++i)
