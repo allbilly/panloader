@@ -144,23 +144,18 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 
 //#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
-__open_2(const char *path, int flags, ...)
+__open_2(const char *path, int flags)
 {
-	PROLOG(open);
-        printf("open %s\n", path);
+	PROLOG(__open_2);
 
         if (strcmp(path, "/dev/mali0") == 0) {
                 /* TODO: Set up the pipe here? */
-                int ret = orig_open("/dev/null", O_RDWR);
+                int ret = orig___open_2("/dev/null", O_RDWR);
                 mali_fd = ret;
                 return ret;
         }
 
-        va_list args;
-	va_start(args, flags);
-	int o = panwrap_open_wrap(orig_open, path, flags, args);
-	va_end(args);
-	return o;
+	return orig___open_2(path, flags);
 }
 //#endif
 
