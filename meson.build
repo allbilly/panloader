@@ -34,9 +34,15 @@ common_exec_largs += ['-pg']
 
 m_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: false)
+drm_dep = cc.find_library('drm', required: false)
 pthread_dep = dependency('threads')
 
-libpanfrost_decode_dep = cc.find_library('libpanfrost_decode', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib')
+libpanfrost_decode_per_arch = []
+foreach ver : ['4', '5', '6', '7']
+  libpanfrost_decode_per_arch += cc.find_library('libpandecode-arch-v' + ver, dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib/genxml')
+endforeach
+
+libpanfrost_decode_dep = cc.find_library('libpanfrost_decode', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib/genxml')
 libpanfrost_midgard_dep = cc.find_library('libpanfrost_midgard_disasm', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/midgard')
 libpanfrost_bifrost_dep = cc.find_library('libpanfrost_bifrost_disasm', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/bifrost')
 libpanfrost_lib_dep = cc.find_library('libpanfrost_lib', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib')
@@ -46,7 +52,9 @@ util_dep = cc.find_library('libmesa_util', dirs : meson.current_source_dir() + '
 common_dep = [
     m_dep,
     dl_dep,
+    drm_dep,
     pthread_dep,
+    libpanfrost_decode_per_arch,
     libpanfrost_decode_dep,
     libpanfrost_midgard_dep,
     libpanfrost_bifrost_dep,
