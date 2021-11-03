@@ -750,6 +750,7 @@
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
     <field name="Unk 3" size="8" start="0:24" type="uint" default="0x80"/>
     <!-- Seen 0x3000 for fragment shader, 0x3800 for vertex/coordinate -->
+    <!-- Set to 0x1000 for compute + stack, 0x0 for compute without stack -->
     <field name="Unk 4" size="32" start="1:0" type="uint" default="0x3800"/>
     <field name="Binary" size="64" start="2:0" type="address"/>
   </struct>
@@ -1215,6 +1216,7 @@
     <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
     <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
     <field name="Compute" start="8:0" size="128" type="Draw"/>
+    <field name="Unk 2" start="28:0" size="64" type="address"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->

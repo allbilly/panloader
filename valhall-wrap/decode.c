@@ -678,6 +678,8 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "Compute FAU");
 	if (payload.compute.unk_64)
 		pandecode_unk_wrapper(payload.compute.unk_64, "Unk 80:\n");
+	if (payload.unk_2)
+		dump_named_buffer(payload.unk_2, 64, "Unk 2"); // Points to the naturals as fp32?
 	
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
