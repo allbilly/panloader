@@ -1207,7 +1207,7 @@
     <field name="FAU" start="14:0" size="64" type="address"/>
   </struct>
 
-  <struct name="Compute Payload" size="88">
+  <struct name="Compute Payload" size="24">
     <field name="Workgroup size X" start="0:0" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Y" start="0:10" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Z" start="0:20" size="10" type="uint" modifier="minus(1)"/>
@@ -1215,20 +1215,13 @@
     <field name="Workgroup count X" start="2:0" size="32" type="uint"/>
     <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
     <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
-    <field name="Compute" start="8:0" size="128" type="Draw"/>
-    <field name="Unk 2" start="28:0" size="64" type="address"/>
+    <field name="Compute" start="8:0" size="512" type="Draw"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->
   <aggregate name="Compute Job">
     <section name="Header" offset="0" type="Job Header"/>
     <section name="Payload" offset="32" type="Compute Payload"/>
-    <!--
-    <section name="Invocation" offset="32" type="Invocation"/>
-    <section name="Parameters" offset="40" type="Compute Job Parameters"/>
-    <section name="Draw" offset="64" type="Draw"/>
-    <section name="Draw Padding" offset="184" type="Draw Padding"/>
-    -->
   </aggregate>
 
   <struct name="Primitive Size">

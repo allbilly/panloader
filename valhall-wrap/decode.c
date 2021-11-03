@@ -121,13 +121,14 @@ dump_buffer(mali_ptr addr, size_t sz)
 	struct pandecode_mapped_memory *mem =
 		pandecode_find_mapped_gpu_mem_containing(addr);
         const uint8_t *PANDECODE_PTR_VAR(raw, mem, addr);
+	fprintf(pandecode_dump_stream, "Addr %llx\n", addr);
 	hexdump(pandecode_dump_stream, raw, sz, false);
 }
 
 static void
 dump_named_buffer(mali_ptr addr, size_t sz, const char *name)
 {
-	fprintf(pandecode_dump_stream, "%s:\n", name);
+	fprintf(pandecode_dump_stream, "%s:\n", name, addr);
 	dump_buffer(addr, sz);
 	fprintf(pandecode_dump_stream, "\n");
 }
@@ -678,8 +679,6 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "Compute FAU");
 	if (payload.compute.unk_64)
 		pandecode_unk_wrapper(payload.compute.unk_64, "Unk 80:\n");
-	if (payload.unk_2)
-		dump_named_buffer(payload.unk_2, 64, "Unk 2"); // Points to the naturals as fp32?
 	
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
