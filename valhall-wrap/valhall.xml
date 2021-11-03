@@ -1229,7 +1229,7 @@
     <field name="Size Array" size="64" start="0:0" type="uint"/>
   </struct>
 
-  <struct name="Unk wrapper" size="16">
+  <struct name="Unk wrapper" size="4">
     <field name="Unk 0" start="0:0" size="32" type="hex"/>
     <field name="Address" start="1:0" size="64" type="address"/>
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
