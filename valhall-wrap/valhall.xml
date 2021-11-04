@@ -646,6 +646,17 @@
     <field name="Border Color A" size="32" start="7:0" type="float" default="0.0"/>
   </struct>
 
+  <!-- Size unknown. Need to check what happens with mipmapping, cubemapping, 3D... -->
+  <struct name="Surface" size="32" align="32">
+    <field name="Type" size="4" start="0:0" type="uint" default="10"/>
+    <field name="Unk 1" size="28" start="0:4" type="hex" default="0x0200021"/> <!-- XXX: maybe counts -->
+    <!-- In bytes. Might also be surface stride? For basic use, computed as
+         (line_stride * height) - (line_stride - width*bpp) -->
+    <field name="Size" size="32" start="1:0" type="uint"/>
+    <field name="Address" size="64" start="2:0" type="address"/>
+    <field name="Line stride" size="32" start="4:0" type="uint"/>
+  </struct>
+
   <struct name="Bifrost Texture" size="8">
     <field name="Type" size="4" start="0:0" type="uint" default="2"/>
     <field name="Dimension" size="2" start="0:4" type="Texture Dimension"/>
