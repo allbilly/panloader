@@ -727,6 +727,7 @@
     <slot/>
     <sr_count/>
     <sr write="true"/>
+    <imm name="unk" start="36" size="4"/>
     <src>Vertex ID</src>
     <src>Instance ID</src>
     <src>Index</src>
@@ -857,12 +858,18 @@
     <imm name="offset" start="8" size="16" signed="true"/>
   </group>
 
+  <!-- Might this be ST_CVT? -->
   <ins name="ST_IMAGE" title="Image store" opcode="0x71" unit="LS">
     <desc>Stores to images</desc>
     <sr read="true"/>
     <sr_count/>
+    <regfmt/>
+    <vecsize/>
     <slot/>
     <src>Address to store to after adding offset</src>
+    <src>Unk</src>
+    <src>Unk</src>
+    <imm name="unk" start="36" size="4"/>
   </ins>
 
   <ins name="LD_TILE" title="Load from tilebuffer" opcode="0x78" unit="NONE">
