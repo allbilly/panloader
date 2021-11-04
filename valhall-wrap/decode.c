@@ -760,6 +760,16 @@ pandecode_write_value_job(const struct pandecode_mapped_memory *mem,
         pandecode_log("\n");
 }
 
+static void
+pandecode_cache_flush_job(const struct pandecode_mapped_memory *mem,
+                          mali_ptr job, int job_no)
+{
+        struct mali_cache_flush_job_packed *PANDECODE_PTR_VAR(p, mem, job);
+        pan_section_unpack(p, CACHE_FLUSH_JOB, PAYLOAD, u);
+        DUMP_SECTION(CACHE_FLUSH_JOB, PAYLOAD, p, "Cache Flush Payload:\n");
+        pandecode_log("\n");
+}
+
 /* Entrypoint to start tracing. jc_gpu_va is the GPU address for the first job
  * in the chain; later jobs are found by walking the chain. Bifrost is, well,
  * if it's bifrost or not. GPU ID is the more finegrained ID (at some point, we
@@ -778,8 +788,6 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
         mali_ptr next_job = 0;
 
         do {
-		dump_buffer(jc_gpu_va, 128);
-
                 struct pandecode_mapped_memory *mem =
                         pandecode_find_mapped_gpu_mem_containing(jc_gpu_va);
 
@@ -792,18 +800,22 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                 DUMP_UNPACKED(JOB_HEADER, h, "Job Header:\n");
                 pandecode_log("\n");
 
-		dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
-
                 switch (h.type) {
                 case MALI_JOB_TYPE_WRITE_VALUE:
                         pandecode_write_value_job(mem, jc_gpu_va, job_no);
                         break;
 
+                case MALI_JOB_TYPE_CACHE_FLUSH:
+                        pandecode_cache_flush_job(mem, jc_gpu_va, job_no);
+                        break;
+
                 case MALI_JOB_TYPE_COMPUTE:
+			dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
                         pandecode_compute_job(mem, jc_gpu_va);
                         break;
 
                 case MALI_JOB_TYPE_IDVS_HELPER:
+			dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
 			pandecode_idvs_helper_job(mem, jc_gpu_va);
                         break;
 
