@@ -1205,16 +1205,27 @@
     <field name="Shader" start="10:0" size="64" type="address"/>
     <field name="Thread storage" start="12:0" size="64" type="address"/>
     <field name="FAU" start="14:0" size="64" type="address"/>
+    <!-- Missing/unknown from Bifrost v7 for compute alone
+      UBOs
+      Textures
+      Sampler
+      Attributes
+      Attribute buffers
+    -->
   </struct>
 
   <struct name="Compute Payload" size="24">
     <field name="Workgroup size X" start="0:0" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Y" start="0:10" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Z" start="0:20" size="10" type="uint" modifier="minus(1)"/>
-    <field name="Unk 1" start="1:0" size="32" type="hex"/>
+    <field name="Unk 1" start="1:0" size="32" type="hex"/> <!-- 0x8001 -->
     <field name="Workgroup count X" start="2:0" size="32" type="uint"/>
     <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
     <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
+    <!-- Missing/unknown from Bifrost v7:
+      Thread group split
+      Job Task Split
+    -->
     <field name="Compute" start="8:0" size="512" type="Draw"/>
   </struct>
 
