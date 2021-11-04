@@ -733,6 +733,21 @@
     <src>Index</src>
   </ins>
 
+  <ins name="LD_ATTR_2" title="Load indirect attribute" opcode="0x76" unit="LS">
+    <!-- TODO: for some reason, blob is using index (1<<24)|x for [x] -->
+    <desc>The index must not diverge within a warp.</desc>
+    <sr_count/>
+    <vecsize/>
+    <regfmt/>
+    <slot/>
+    <sr write="true"/>
+    <src>Vertex ID</src>
+    <src>Instance ID</src>
+    <src>Index</src>
+  </ins>
+
+
+
   <ins name="LEA_ATTR" title="Load effective address" opcode="0x5E" unit="LS">
     <desc>
       Loads the effective address of the position buffer (in a position shader)
