@@ -1247,15 +1247,15 @@
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
 
     <!-- Top bit of the pointer set. Maybe an enable XXX. -->
-    <field name="1 address" start="6:0" size="56" type="address"/>
-    <field name="1 address present" start="7:24" size="1" type="bool"/>
-    <field name="1 unk" start="8:0" size="64" type="hex"/>
-    <field name="2 address" start="10:0" size="56" type="address"/>
-    <field name="2 address present" start="11:24" size="1" type="bool"/>
-    <field name="2 unk" start="12:0" size="64" type="hex"/>
-    <field name="3 address" start="14:0" size="56" type="address"/>
-    <field name="3 address present" start="15:24" size="1" type="bool"/>
-    <field name="3 unk" start="16:0" size="64" type="hex"/>
+    <field name="R1 address" start="6:0" size="56" type="address"/>
+    <field name="R1 address present" start="7:24" size="1" type="bool"/>
+    <field name="R1 unk" start="8:0" size="64" type="hex"/>
+    <field name="R2 address" start="10:0" size="56" type="address"/>
+    <field name="R2 address present" start="11:24" size="1" type="bool"/>
+    <field name="R2 unk" start="12:0" size="64" type="hex"/>
+    <field name="R3 address" start="14:0" size="56" type="address"/>
+    <field name="R3 address present" start="15:24" size="1" type="bool"/>
+    <field name="R3 unk" start="16:0" size="64" type="hex"/>
   </struct>
 
   <struct name="Depth/stencil" size="5">

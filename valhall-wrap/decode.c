@@ -612,6 +612,9 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
   pan_unpack(cl, UNK_WRAPPER, desc);
   DUMP_UNPACKED(UNK_WRAPPER, desc, label);
 
+  if (desc.r1_address)
+	  pandecode_textures(desc.r1_address, 1, 0);
+
 //  if (desc.address)
 //	  dump_named_buffer(desc.address, 64, "Subbuffer");
 }
