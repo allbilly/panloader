@@ -409,9 +409,10 @@
   </enum>
 
   <enum name="Texture Layout">
+    <value name="Linear" value="0"/>
+    <!-- TODO: confirm others -->
     <!--- 16x16 block u-interleaved -->
     <value name="Tiled" value="1"/>
-    <value name="Linear" value="2"/>
     <value name="AFBC" value="12"/>
   </enum>
 
