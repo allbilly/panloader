@@ -440,6 +440,7 @@ pandecode_texture_payload(mali_ptr payload,
                           uint16_t array_size,
                           struct pandecode_mapped_memory *tmem)
 {
+#if 0
         pandecode_log("Payload:\n");
 
         /* A bunch of bitmap pointers follow.
@@ -482,6 +483,10 @@ pandecode_texture_payload(mali_ptr payload,
                         free(a);
                 }
         }
+#endif
+        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(payload);
+        const struct mali_surface_packed *PANDECODE_PTR_VAR(s, mem, payload);
+        DUMP_CL(SURFACE, s, "Surface:\n");
 }
 
 static void
