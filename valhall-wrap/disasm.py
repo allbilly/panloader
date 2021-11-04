@@ -183,9 +183,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fputs(valhall_swizzles_16_bit[(instr >> ${src.offset['swizzle']}) & 3], fp);
 % endif
 % endif
-% if src.lanes and src.size == 16:
+% if src.lanes:
             fputs(valhall_lanes_8_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
-% elif src.widen or src.lanes:
+% elif src.widen:
 		    fputs(valhall_swizzles_${src.size}_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
 % endif
 % if src.lane:
