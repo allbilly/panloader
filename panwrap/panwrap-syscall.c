@@ -298,6 +298,10 @@ int ioctl(int fd, int _request, ...)
        }
 #endif
 
+		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
+			 pandecode_dump_mappings();
+	
+
 	UNLOCK();
 	return ret;
 }
