@@ -624,10 +624,19 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
 	  count = 1;
 	  pandecode_textures(desc.image_address, count, 0);
   }
-#endif
 
-//  if (desc.r2_address)
-//	  pandecode_textures(desc.r1_address, 1, 0);
+  if (desc.textures_address) {
+	  assert((desc.textures_size % MALI_BIFROST_TEXTURE_LENGTH) == 0);
+	  unsigned count = desc.textures_size / MALI_BIFROST_TEXTURE_LENGTH;
+	  pandecode_textures(desc.textures_address, count, 0);
+  }
+
+  if (desc.samplers_address) {
+	  assert((desc.samplers_size % MALI_BIFROST_SAMPLER_LENGTH) == 0);
+	  unsigned count = desc.samplers_size / MALI_BIFROST_SAMPLER_LENGTH;
+	  pandecode_samplers(desc.samplers_address, count, 0);
+  }
+#endif
 
 //  if (desc.address)
 //	  dump_named_buffer(desc.address, 64, "Subbuffer");

@@ -725,7 +725,7 @@
       given immediate index. Returns three staging register: the low/high
       32-bits of the address and the internal conversion descriptor. The format
       of the internal conversion descriptor is compatible with Bifrost but
-      omits the register format, as this is specified with the ST_IMAGE
+      omits the register format, as this is specified with the ST_CVT
       instruction on Valhall.
 
       Coordinates are specified as 16-bit integers, packed into 32-bit sources.
@@ -879,20 +879,21 @@
     <imm name="offset" start="8" size="16" signed="true"/>
   </group>
 
-  <!-- Might this be ST_CVT? -->
-  <ins name="ST_IMAGE" title="Image store" opcode="0x71" unit="LS">
+  <ins name="ST_CVT" title="Store with conversion" opcode="0x71" unit="LS">
     <desc>
-      Stores to images. The address to store to is given in the first source,
-      which must be a 64-bit register (a pair of 32-bit registers). For
-      backwards compatibility with Bifrost, there is a second source which
-      should be the high 32-bits of the register. However, on Valhall the first
-      source is 64-bit so the second source is unused. The third source is the
-      conversion descriptor used for the store.
+      Store to memory with data conversion. The address to store to is given in
+      the first source, which must be a 64-bit register (a pair of 32-bit
+      registers). For backwards compatibility with Bifrost, there is a second
+      source which should be the high 32-bits of the register. However, on
+      Valhall the first source is 64-bit so the second source is unused. The
+      third source is the conversion descriptor used for the store.
+
+      Used with LEA_IMAGE_IMM to implement image stores.
     </desc>
     <sr read="true"/>
     <sr_count/>
-    <regfmt/>
     <vecsize/>
+    <regfmt/>
     <slot/>
     <src>64-bit address to store to (low)</src>
     <src>64-bit address to store to (high)</src>

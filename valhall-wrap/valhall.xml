@@ -1262,12 +1262,12 @@
     <field name="Image address" start="6:0" size="56" type="address"/>
     <field name="Image address present" start="7:24" size="1" type="bool"/>
     <field name="Image size" start="8:0" size="64" type="uint"/> <!-- bytes -->
-    <field name="R2 address" start="10:0" size="56" type="address"/>
-    <field name="R2 address present" start="11:24" size="1" type="bool"/>
-    <field name="R2 size" start="12:0" size="64" type="hex"/>
-    <field name="R3 address" start="14:0" size="56" type="address"/>
-    <field name="R3 address present" start="15:24" size="1" type="bool"/>
-    <field name="R3 size" start="16:0" size="64" type="hex"/>
+    <field name="Textures address" start="10:0" size="56" type="address"/>
+    <field name="Textures address present" start="11:24" size="1" type="bool"/>
+    <field name="Textures size" start="12:0" size="64" type="hex"/>
+    <field name="Samplers address" start="14:0" size="56" type="address"/>
+    <field name="Samplers address present" start="15:24" size="1" type="bool"/>
+    <field name="Samplers size" start="16:0" size="64" type="hex"/>
   </struct>
 
   <struct name="Depth/stencil" size="5">
