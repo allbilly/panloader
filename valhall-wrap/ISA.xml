@@ -473,8 +473,7 @@
 
   <enum name="Register format">
     <desc>Format of data loaded to / stored from registers for general memory access.</desc>
-    <!-- or maybe this is auto? and LD_ATTR is really LEA_ATTR? -->
-    <value desc="Effective address with LD_ATTR">addr</value>
+    <reserved/>
     <reserved/>
     <value desc="32-bit floats">f32</value>
     <value desc="16-bit floats">f16</value>
@@ -720,20 +719,19 @@
     <imm name="index" start="20" size="4"/>
   </ins>
 
-  <ins name="LD_ATTR" title="Load indirect attribute" opcode="0x67" unit="LS">
-    <desc>The index must not diverge within a warp.</desc>
+  <ins name="LEA_IMAGE_IMM" title="Load effective address of image texel" opcode="0x67" unit="LS">
     <vecsize/>
-    <regfmt/>
     <slot/>
     <sr_count/>
     <sr write="true"/>
     <imm name="unk" start="36" size="4"/>
-    <src>Vertex ID</src>
-    <src>Instance ID</src>
-    <src>Index</src>
+    <src>X/Y coordinates (16:16)</src>
+    <src>Z/W coordinates (16:16)</src>
+    <imm name="index" start="20" size="4"/>
+    <imm name="unk2" start="16" size="4"/>
   </ins>
 
-  <ins name="LD_ATTR_2" title="Load indirect attribute" opcode="0x76" unit="LS">
+  <ins name="LD_ATTR" title="Load indirect attribute" opcode="0x76" unit="LS">
     <!-- TODO: for some reason, blob is using index (1<<24)|x for [x] -->
     <desc>The index must not diverge within a warp.</desc>
     <sr_count/>
@@ -745,8 +743,6 @@
     <src>Instance ID</src>
     <src>Index</src>
   </ins>
-
-
 
   <ins name="LEA_ATTR" title="Load effective address" opcode="0x5E" unit="LS">
     <desc>
