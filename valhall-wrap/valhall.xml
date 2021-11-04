@@ -650,7 +650,7 @@
     <field name="Type" size="4" start="0:0" type="uint" default="2"/>
     <field name="Dimension" size="2" start="0:4" type="Texture Dimension"/>
     <field name="Sample corner position" size="1" start="0:8" type="bool" default="false"/>
-    <field name="Normalize coordinatess" size="1" start="0:9" type="bool" default="false"/>
+    <field name="Normalize coordinates" size="1" start="0:9" type="bool" default="false"/>
     <field name="Format" size="22" start="0:10" type="uint"/>
     <field name="Width" size="16" start="1:0" type="uint" modifier="minus(1)"/>
     <field name="Height" size="16" start="1:16" type="uint" modifier="minus(1)"/>
@@ -1240,10 +1240,22 @@
     <field name="Size Array" size="64" start="0:0" type="uint"/>
   </struct>
 
-  <struct name="Unk wrapper" size="4">
+  <!--- XXX: This might be a resource table or something. Needs a lot more investigation. -->
+  <struct name="Unk wrapper" size="18">
     <field name="Unk 0" start="0:0" size="32" type="hex"/>
     <field name="Address" start="1:0" size="64" type="address"/>
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
+
+    <!-- Top bit of the pointer set. Maybe an enable XXX. -->
+    <field name="1 address" start="6:0" size="56" type="address"/>
+    <field name="1 address present" start="7:24" size="1" type="bool"/>
+    <field name="1 unk" start="8:0" size="64" type="hex"/>
+    <field name="2 address" start="10:0" size="56" type="address"/>
+    <field name="2 address present" start="11:24" size="1" type="bool"/>
+    <field name="2 unk" start="12:0" size="64" type="hex"/>
+    <field name="3 address" start="14:0" size="56" type="address"/>
+    <field name="3 address present" start="15:24" size="1" type="bool"/>
+    <field name="3 unk" start="16:0" size="64" type="hex"/>
   </struct>
 
   <struct name="Depth/stencil" size="5">
