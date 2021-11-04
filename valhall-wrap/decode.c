@@ -617,10 +617,11 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
   pan_unpack(cl, UNK_WRAPPER, desc);
   DUMP_UNPACKED(UNK_WRAPPER, desc, label);
 
-#if 0
+#if 1
   if (desc.image_address) {
 	  assert((desc.image_size % MALI_BIFROST_TEXTURE_LENGTH) == 0);
 	  unsigned count = desc.image_size / MALI_BIFROST_TEXTURE_LENGTH;
+	  count = 1;
 	  pandecode_textures(desc.image_address, count, 0);
   }
 #endif
