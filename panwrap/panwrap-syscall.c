@@ -91,13 +91,6 @@ static struct device_info mali_info = {
 #undef IOCTL_INFO
 #undef IOCTL_TYPE
 
-static inline const struct ioctl_info *
-ioctl_get_info(unsigned long int request)
-{
-	return &mali_info.info[_IOC_TYPE(request) - MALI_IOCTL_TYPE_BASE]
-	                      [_IOC_NR(request)];
-}
-
 static int mali_fd = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
