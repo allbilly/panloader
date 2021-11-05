@@ -613,6 +613,9 @@ pandecode_shader(mali_ptr addr, const char *label)
 static void
 pandecode_unk_wrapper(mali_ptr addr, const char *label)
 {
+	fprintf(pandecode_dump_stream, "Tag %x\n", addr & 0xF);
+	addr = addr & ~0xF;
+	dump_named_buffer(addr, 128, "Resources");
 	MAP_ADDR(UNK_WRAPPER, addr, cl);
   pan_unpack(cl, UNK_WRAPPER, desc);
   DUMP_UNPACKED(UNK_WRAPPER, desc, label);

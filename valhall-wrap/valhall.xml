@@ -1270,21 +1270,21 @@
   </struct>
 
   <!--- XXX: This might be a resource table or something. Needs a lot more investigation. -->
-  <struct name="Unk wrapper" size="18">
+  <struct name="Unk wrapper" size="20">
     <field name="Unk 0" start="0:0" size="32" type="hex"/>
     <field name="Address" start="1:0" size="64" type="address"/>
     <field name="Unk 3" start="3:0" size="32" type="uint"/>
 
     <!-- Top bit of the pointer set. Maybe an enable XXX. -->
-    <field name="Image address" start="6:0" size="56" type="address"/>
-    <field name="Image address present" start="7:24" size="1" type="bool"/>
-    <field name="Image size" start="8:0" size="64" type="uint"/> <!-- bytes -->
-    <field name="Textures address" start="10:0" size="56" type="address"/>
-    <field name="Textures address present" start="11:24" size="1" type="bool"/>
-    <field name="Textures size" start="12:0" size="64" type="hex"/>
-    <field name="Samplers address" start="14:0" size="56" type="address"/>
-    <field name="Samplers address present" start="15:24" size="1" type="bool"/>
-    <field name="Samplers size" start="16:0" size="64" type="hex"/>
+    <field name="Image address" start="8:0" size="56" type="address"/>
+    <field name="Image address present" start="9:24" size="1" type="bool"/>
+    <field name="Image size" start="10:0" size="64" type="uint"/> <!-- bytes -->
+    <field name="Textures address" start="12:0" size="56" type="address"/>
+    <field name="Textures address present" start="13:24" size="1" type="bool"/>
+    <field name="Textures size" start="14:0" size="64" type="hex"/>
+    <field name="Samplers address" start="16:0" size="56" type="address"/>
+    <field name="Samplers address present" start="17:24" size="1" type="bool"/>
+    <field name="Samplers size" start="18:0" size="64" type="hex"/>
   </struct>
 
   <struct name="Depth/stencil" size="5">
