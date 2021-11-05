@@ -508,29 +508,29 @@ pandecode_bifrost_texture(
 }
 
 static void
-pandecode_textures(mali_ptr textures, unsigned texture_count, int job_no)
+pandecode_resources(mali_ptr addr, unsigned size)
 {
-	struct pandecode_mapped_memory *mmem = pandecode_find_mapped_gpu_mem_containing(textures);
+	struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
+	const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
+	assert((size % 0x20) == 0);
+ 
+	for (unsigned i = 0; i < size; i += 0x20) {
+		unsigned type = (cl[0] & 0xF);
 
-	if (!mmem)
-		return;
+		switch (type) {
+		case MALI_DESCRIPTOR_TYPE_SAMPLER:
+			DUMP_CL(BIFROST_SAMPLER, cl, "Sampler:\n");
+			break;
+		case MALI_DESCRIPTOR_TYPE_TEXTURE:
+			pandecode_bifrost_texture(cl, 0, i);
+			break;
+		default:
+			fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
+			hexdump(pandecode_dump_stream, cl, 0x20, false);
+			break;
+		}
 
-	const void *cl = pandecode_fetch_gpu_mem(mmem,
-			textures, MALI_BIFROST_TEXTURE_LENGTH *
-			texture_count);
 
-	for (unsigned tex = 0; tex < texture_count; ++tex) {
-		pandecode_bifrost_texture(cl +
-				MALI_BIFROST_TEXTURE_LENGTH * tex,
-				job_no, tex);
-	}
-}
-
-static void
-pandecode_samplers(mali_ptr samplers, unsigned sampler_count, int job_no)
-{
-        for (int i = 0; i < sampler_count; ++i) {
-		DUMP_ADDR(BIFROST_SAMPLER, samplers + (MALI_BIFROST_SAMPLER_LENGTH * i), "Sampler:\n");
         }
 }
 
@@ -620,26 +620,14 @@ pandecode_unk_wrapper(mali_ptr addr, const char *label)
   pan_unpack(cl, UNK_WRAPPER, desc);
   DUMP_UNPACKED(UNK_WRAPPER, desc, label);
 
-#if 1
-  if (desc.image_address) {
-	  assert((desc.image_size % MALI_BIFROST_TEXTURE_LENGTH) == 0);
-	  unsigned count = desc.image_size / MALI_BIFROST_TEXTURE_LENGTH;
-	  count = 1;
-	  pandecode_textures(desc.image_address, count, 0);
-  }
+  if (desc.image_address)
+	  pandecode_resources(desc.image_address, desc.image_size);
 
-  if (desc.textures_address) {
-	  assert((desc.textures_size % MALI_BIFROST_TEXTURE_LENGTH) == 0);
-	  unsigned count = desc.textures_size / MALI_BIFROST_TEXTURE_LENGTH;
-	  pandecode_textures(desc.textures_address, count, 0);
-  }
+  if (desc.textures_address)
+	  pandecode_resources(desc.textures_address, desc.textures_size);
 
-  if (desc.samplers_address) {
-	  assert((desc.samplers_size % MALI_BIFROST_SAMPLER_LENGTH) == 0);
-	  unsigned count = desc.samplers_size / MALI_BIFROST_SAMPLER_LENGTH;
-	  pandecode_samplers(desc.samplers_address, count, 0);
-  }
-#endif
+  if (desc.samplers_address)
+	  pandecode_resources(desc.samplers_address, desc.samplers_size);
 
 //  if (desc.address)
 //	  dump_named_buffer(desc.address, 64, "Subbuffer");
