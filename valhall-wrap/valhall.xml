@@ -1238,14 +1238,12 @@
 
   <struct name="Draw" size="16">
     <field name="FAU count" start="1:0" size="32" type="uint"/>
-    <field name="Unk 64" start="8:0" size="64" type="address"/>
+    <field name="Resources" start="8:0" size="64" type="address"/>
     <field name="Shader" start="10:0" size="64" type="address"/>
     <field name="Thread storage" start="12:0" size="64" type="address"/>
     <field name="FAU" start="14:0" size="64" type="address"/>
-    <!-- Missing/unknown from Bifrost v7 for compute alone
+    <!-- TODO: Missing/unknown from Bifrost v7 for compute alone
       UBOs
-      Textures
-      Sampler
       Attributes
       Attribute buffers
     -->
@@ -1259,7 +1257,7 @@
     <field name="Workgroup count X" start="2:0" size="32" type="uint"/>
     <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
     <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
-    <!-- Missing/unknown from Bifrost v7:
+    <!-- TODO: Missing/unknown from Bifrost v7:
       Thread group split
       Job Task Split
     -->

@@ -618,7 +618,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
 	dump_named_buffer(addr, 128, label);
 
 	struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-	unsigned count = 8; // TODO: what is the actual count?
+	unsigned count = 8; // TODO: what is the actual count? at least 5.
 	const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
 	for (unsigned i = 0; i < count; ++i) {
@@ -658,22 +658,24 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		pandecode_disassemble(blend_shader, "Blend shader");
 	}
 
-	if (payload.fragment.unk_64)
-		dump_named_buffer(payload.fragment.unk_64, 64, "Unk 48");
+	if (payload.fragment.resources)
+		pandecode_resource_tables(payload.fragment.resources, "Fragment resources:\n");
 	if (payload.fragment.thread_storage)
 		dump_named_buffer(payload.fragment.thread_storage, 64, "Unk 52");
-	if (payload.position.unk_64)
-		pandecode_resource_tables(payload.position.unk_64, "Unk 64:\n");
-	if (payload.position.thread_storage)
-		dump_named_buffer(payload.position.thread_storage, 64, "Unk 68");
-	if (payload.varying.unk_64)
-		pandecode_resource_tables(payload.varying.unk_64, "Unk 80:\n");
-	if (payload.varying.thread_storage)
-		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.fragment.fau)
 		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
+
+	if (payload.position.resources)
+		pandecode_resource_tables(payload.position.resources, "Position resources:\n");
+	if (payload.position.thread_storage)
+		dump_named_buffer(payload.position.thread_storage, 64, "Unk 68");
 	if (payload.position.fau)
 		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
+
+	if (payload.varying.resources)
+		pandecode_resource_tables(payload.varying.resources, "Varying resources:\n");
+	if (payload.varying.thread_storage)
+		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.varying.fau)
 		dump_fau(payload.varying.fau, payload.varying.fau_count, "Varying FAU");
 
@@ -690,9 +692,9 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
 	if (payload.compute.thread_storage)
 		pandecode_thread_storage(payload.compute.thread_storage);
 	if (payload.compute.fau)
-		dump_fau(payload.compute.fau, payload.compute.fau_count, "Compute FAU");
-	if (payload.compute.unk_64)
-		pandecode_resource_tables(payload.compute.unk_64, "Unk 80:\n");
+		dump_fau(payload.compute.fau, payload.compute.fau_count, "FAU");
+	if (payload.compute.resources)
+		pandecode_resource_tables(payload.compute.resources, "Resources");
 	
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
