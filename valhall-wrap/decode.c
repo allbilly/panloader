@@ -121,14 +121,14 @@ dump_buffer(mali_ptr addr, size_t sz)
 	struct pandecode_mapped_memory *mem =
 		pandecode_find_mapped_gpu_mem_containing(addr);
         const uint8_t *PANDECODE_PTR_VAR(raw, mem, addr);
-	fprintf(pandecode_dump_stream, "Addr %llx\n", addr);
+	fprintf(pandecode_dump_stream, "Addr %" PRIx64 "\n", addr);
 	hexdump(pandecode_dump_stream, raw, sz, false);
 }
 
 static void
 dump_named_buffer(mali_ptr addr, size_t sz, const char *name)
 {
-	fprintf(pandecode_dump_stream, "%s:\n", name, addr);
+	fprintf(pandecode_dump_stream, "%s:\n", name);
 	dump_buffer(addr, sz);
 	fprintf(pandecode_dump_stream, "\n");
 }
@@ -333,7 +333,7 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
 
         for (int i = 0; i < count; ++i) {
                 pan_unpack(cl + i * MALI_ATTRIBUTE_BUFFER_LENGTH, ATTRIBUTE_BUFFER, temp);
-                DUMP_UNPACKED(ATTRIBUTE_BUFFER, temp, prefix);
+                DUMP_UNPACKED(ATTRIBUTE_BUFFER, temp, "%s", prefix);
 
                 if (temp.type != MALI_ATTRIBUTE_TYPE_1D_NPOT_DIVISOR)
                         continue;
@@ -591,7 +591,7 @@ pandecode_shader(mali_ptr addr, const char *label)
 static void
 pandecode_resource_tables(mali_ptr addr, const char *label)
 {
-	fprintf(pandecode_dump_stream, "Tag %x\n", addr & 0xF);
+	fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
 	addr = addr & ~0xF;
 	dump_named_buffer(addr, 128, label);
 
