@@ -515,18 +515,18 @@ pandecode_resources(mali_ptr addr, unsigned size)
 	assert((size % 0x20) == 0);
  
 	for (unsigned i = 0; i < size; i += 0x20) {
-		unsigned type = (cl[0] & 0xF);
+		unsigned type = (cl[i] & 0xF);
 
 		switch (type) {
 		case MALI_DESCRIPTOR_TYPE_SAMPLER:
-			DUMP_CL(BIFROST_SAMPLER, cl, "Sampler:\n");
+			DUMP_CL(BIFROST_SAMPLER, cl + i, "Sampler:\n");
 			break;
 		case MALI_DESCRIPTOR_TYPE_TEXTURE:
-			pandecode_bifrost_texture(cl, 0, i);
+			pandecode_bifrost_texture(cl + i, 0, i);
 			break;
 		default:
 			fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
-			hexdump(pandecode_dump_stream, cl, 0x20, false);
+			hexdump(pandecode_dump_stream, cl + i, 0x20, false);
 			break;
 		}
 
@@ -623,7 +623,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
 
 	for (unsigned i = 0; i < count; ++i) {
 		pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
-		DUMP_UNPACKED(RESOURCE, entry, "Entry %u\n", i);
+		DUMP_UNPACKED(RESOURCE, entry, "Entry %u:\n", i);
 
 		if (entry.address)
 			pandecode_resources(entry.address, entry.size);
@@ -659,21 +659,21 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	}
 
 	if (payload.fragment.resources)
-		pandecode_resource_tables(payload.fragment.resources, "Fragment resources:\n");
+		pandecode_resource_tables(payload.fragment.resources, "Fragment resources");
 	if (payload.fragment.thread_storage)
 		dump_named_buffer(payload.fragment.thread_storage, 64, "Unk 52");
 	if (payload.fragment.fau)
 		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
 
 	if (payload.position.resources)
-		pandecode_resource_tables(payload.position.resources, "Position resources:\n");
+		pandecode_resource_tables(payload.position.resources, "Position resources");
 	if (payload.position.thread_storage)
 		dump_named_buffer(payload.position.thread_storage, 64, "Unk 68");
 	if (payload.position.fau)
 		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
 
 	if (payload.varying.resources)
-		pandecode_resource_tables(payload.varying.resources, "Varying resources:\n");
+		pandecode_resource_tables(payload.varying.resources, "Varying resources");
 	if (payload.varying.thread_storage)
 		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.varying.fau)
