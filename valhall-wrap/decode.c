@@ -346,16 +346,6 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
         pandecode_log("\n");
 }
 
-/* return bits [lo, hi) of word */
-static u32
-bits(u32 word, u32 lo, u32 hi)
-{
-        if (hi - lo >= 32)
-                return word; // avoid undefined behavior with the shift
-
-        return (word >> lo) & ((1 << (hi - lo)) - 1);
-}
-
 static void
 pandecode_primitive(const void *p)
 {
