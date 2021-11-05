@@ -1277,30 +1277,10 @@
     <field name="Size Array" size="64" start="0:0" type="uint"/>
   </struct>
 
-  <!--- XXX: This might be a resource table or something. Needs a lot more investigation. -->
-  <struct name="Unk wrapper" size="32">
-    <field name="Address" start="0:0" size="64" type="address"/>
-    <field name="Unk 2" start="2:0" size="64" type="hex"/>
-    <field name="Unk 4" start="4:0" size="64" type="hex"/>
-    <field name="Unk 6" start="6:0" size="64" type="hex"/>
-
-    <!-- Top bit of the pointer set. Maybe an enable XXX. -->
-    <field name="Image address" start="8:0" size="56" type="address"/>
-    <field name="Image address present" start="9:24" size="1" type="bool"/>
-    <field name="Image size" start="10:0" size="64" type="uint"/> <!-- bytes -->
-    <field name="Textures address" start="12:0" size="56" type="address"/>
-    <field name="Textures address present" start="13:24" size="1" type="bool"/>
-    <field name="Textures size" start="14:0" size="64" type="hex"/>
-    <field name="Samplers address" start="16:0" size="56" type="address"/>
-    <field name="Samplers address present" start="17:24" size="1" type="bool"/>
-    <field name="Samplers size" start="18:0" size="64" type="hex"/>
-
-    <field name="Unk 20" start="20:0" size="64" type="hex"/>
-    <field name="Unk 22" start="22:0" size="64" type="hex"/>
-    <field name="Unk 24" start="24:0" size="64" type="hex"/>
-    <field name="Unk 26" start="26:0" size="64" type="hex"/>
-    <field name="Unk 28" start="28:0" size="64" type="hex"/>
-    <field name="Unk 30" start="30:0" size="64" type="hex"/>
+  <struct name="Resource" size="4">
+    <field name="Address" start="0:0" size="56" type="address"/>
+    <field name="Unk" start="1:24" size="1" type="bool"/>
+    <field name="Size" start="2:0" size="64" type="uint"/> <!-- bytes -->
   </struct>
 
   <struct name="Depth/stencil" size="5">

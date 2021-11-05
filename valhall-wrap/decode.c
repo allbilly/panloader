@@ -37,8 +37,8 @@
 #include "panfrost-job.h"
 #include "disassemble.h"
 
-#define DUMP_UNPACKED(T, var, str) { \
-        pandecode_log(str); \
+#define DUMP_UNPACKED(T, var, ...) { \
+        pandecode_log(__VA_ARGS__); \
         pan_print(pandecode_dump_stream, T, var, (pandecode_indent + 1) * 2); \
 }
 
@@ -67,7 +67,7 @@
 
 FILE *pandecode_dump_stream;
 
-#define pandecode_log(str) fputs(str, pandecode_dump_stream)
+#define pandecode_log(...) fprintf(pandecode_dump_stream, __VA_ARGS__)
 #define pandecode_msg(str) fprintf(pandecode_dump_stream, "// %s", str)
 
 unsigned pandecode_indent = 0;
@@ -611,26 +611,23 @@ pandecode_shader(mali_ptr addr, const char *label)
 }
 
 static void
-pandecode_unk_wrapper(mali_ptr addr, const char *label)
+pandecode_resource_tables(mali_ptr addr, const char *label)
 {
 	fprintf(pandecode_dump_stream, "Tag %x\n", addr & 0xF);
 	addr = addr & ~0xF;
-	dump_named_buffer(addr, 128, "Resources");
-	MAP_ADDR(UNK_WRAPPER, addr, cl);
-  pan_unpack(cl, UNK_WRAPPER, desc);
-  DUMP_UNPACKED(UNK_WRAPPER, desc, label);
+	dump_named_buffer(addr, 128, label);
 
-  if (desc.image_address)
-	  pandecode_resources(desc.image_address, desc.image_size);
+	struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
+	unsigned count = 8; // TODO: what is the actual count?
+	const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
-  if (desc.textures_address)
-	  pandecode_resources(desc.textures_address, desc.textures_size);
+	for (unsigned i = 0; i < count; ++i) {
+		pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
+		DUMP_UNPACKED(RESOURCE, entry, "Entry %u\n", i);
 
-  if (desc.samplers_address)
-	  pandecode_resources(desc.samplers_address, desc.samplers_size);
-
-//  if (desc.address)
-//	  dump_named_buffer(desc.address, 64, "Subbuffer");
+		if (entry.address)
+			pandecode_resources(entry.address, entry.size);
+        }
 }
 
 static void
@@ -666,11 +663,11 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	if (payload.fragment.thread_storage)
 		dump_named_buffer(payload.fragment.thread_storage, 64, "Unk 52");
 	if (payload.position.unk_64)
-		pandecode_unk_wrapper(payload.position.unk_64, "Unk 64:\n");
+		pandecode_resource_tables(payload.position.unk_64, "Unk 64:\n");
 	if (payload.position.thread_storage)
 		dump_named_buffer(payload.position.thread_storage, 64, "Unk 68");
 	if (payload.varying.unk_64)
-		pandecode_unk_wrapper(payload.varying.unk_64, "Unk 80:\n");
+		pandecode_resource_tables(payload.varying.unk_64, "Unk 80:\n");
 	if (payload.varying.thread_storage)
 		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.fragment.fau)
@@ -695,7 +692,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job)
 	if (payload.compute.fau)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "Compute FAU");
 	if (payload.compute.unk_64)
-		pandecode_unk_wrapper(payload.compute.unk_64, "Unk 80:\n");
+		pandecode_resource_tables(payload.compute.unk_64, "Unk 80:\n");
 	
         DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
