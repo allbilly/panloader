@@ -377,7 +377,7 @@ class Field(object):
             type = 'bool'
         elif self.type == 'float':
             type = 'float'
-        elif self.type == 'uint' and self.end - self.start > 32:
+        elif self.type in ['uint', 'hex'] and self.end - self.start > 32:
             type = 'uint64_t'
         elif self.type == 'int':
             type = 'int32_t'
@@ -652,7 +652,7 @@ class Group(object):
                 pack_name = self.parser.gen_prefix(safe_name(field.type)).upper()
                 print('   fprintf(fp, "%*s{}:\\n", indent, "");'.format(field.human_name))
                 print("   {}_print(fp, &values->{}, indent + 2);".format(pack_name, field.name))
-            elif field.type == "address":
+            elif field.type == "address" or (field.type == "hex" and (field.end - field.start) >= 32):
                 # TODO resolve to name
                 print('   fprintf(fp, "%*s{}: 0x%" PRIx64 "\\n", indent, "", {});'.format(name, val))
             elif field.type in self.parser.enums:
