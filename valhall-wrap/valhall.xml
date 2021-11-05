@@ -38,6 +38,14 @@
     <value name="IDVS helper" value="11"/> 
   </enum>
 
+  <enum name="Descriptor Type">
+    <value name="Sampler" value="1"/>
+    <value name="Texture" value="2"/>
+    <value name="Depth/stencil" value="7"/>
+    <value name="Shader" value="8"/>
+    <value name="Surface" value="10"/>
+  </enum>
+
   <enum name="Draw Mode">
     <value name="None" value="0"/>
     <value name="Points" value="1"/>
@@ -619,7 +627,7 @@
   </struct>
 
   <struct name="Bifrost Sampler" size="8">
-    <field name="Type" size="4" start="0:0" type="uint" default="1"/>
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Sampler"/>
     <field name="Wrap Mode R" size="4" start="0:8" type="Wrap Mode" default="Clamp to Edge"/>
     <field name="Wrap Mode T" size="4" start="0:12" type="Wrap Mode" default="Clamp to Edge"/>
     <field name="Wrap Mode S" size="4" start="0:16" type="Wrap Mode" default="Clamp to Edge"/>
@@ -649,7 +657,7 @@
 
   <!-- Size unknown. Need to check what happens with mipmapping, cubemapping, 3D... -->
   <struct name="Surface" size="32" align="32">
-    <field name="Type" size="4" start="0:0" type="uint" default="10"/>
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Surface"/>
     <field name="Unk 1" size="28" start="0:4" type="hex" default="0x0200021"/> <!-- XXX: maybe counts -->
     <!-- In bytes. Might also be surface stride? For basic use, computed as
          (line_stride * height) - (line_stride - width*bpp) -->
@@ -659,7 +667,7 @@
   </struct>
 
   <struct name="Bifrost Texture" size="8">
-    <field name="Type" size="4" start="0:0" type="uint" default="2"/>
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Texture"/>
     <field name="Dimension" size="2" start="0:4" type="Texture Dimension"/>
     <field name="Sample corner position" size="1" start="0:8" type="bool" default="false"/>
     <field name="Normalize coordinates" size="1" start="0:9" type="bool" default="false"/>
@@ -752,7 +760,7 @@
   register counts.. admittedly there are a bunch of other descriptors for
   shaders -->
   <struct name="Shader" align="32">
-    <field name="Type" size="4" start="0:0" type="uint" default="8"/>
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Shader"/>
     <!-- Seen 2 for fragment shader, 3 for vertex/coordinate -->
     <field name="Unk 1" size="4" start="0:4" type="uint"/>
     <!-- Seen 0 for coordinate shader, 1 for vertex/fragment -->
@@ -1296,7 +1304,7 @@
   </struct>
 
   <struct name="Depth/stencil" size="5">
-    <field name="Type" size="4" start="0:0" type="uint" default="7"/>
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Depth/stencil"/>
     <field name="Front compare function" size="3" start="0:4" type="Func"/>
     <field name="Front stencil fail" size="3" start="0:7" type="Stencil Op"/>
     <field name="Front depth fail" size="3" start="0:10" type="Stencil Op"/>
