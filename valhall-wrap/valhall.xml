@@ -1270,10 +1270,11 @@
   </struct>
 
   <!--- XXX: This might be a resource table or something. Needs a lot more investigation. -->
-  <struct name="Unk wrapper" size="20">
-    <field name="Unk 0" start="0:0" size="32" type="hex"/>
-    <field name="Address" start="1:0" size="64" type="address"/>
-    <field name="Unk 3" start="3:0" size="32" type="uint"/>
+  <struct name="Unk wrapper" size="32">
+    <field name="Address" start="0:0" size="64" type="address"/>
+    <field name="Unk 2" start="2:0" size="64" type="hex"/>
+    <field name="Unk 4" start="4:0" size="64" type="hex"/>
+    <field name="Unk 6" start="6:0" size="64" type="hex"/>
 
     <!-- Top bit of the pointer set. Maybe an enable XXX. -->
     <field name="Image address" start="8:0" size="56" type="address"/>
@@ -1285,6 +1286,13 @@
     <field name="Samplers address" start="16:0" size="56" type="address"/>
     <field name="Samplers address present" start="17:24" size="1" type="bool"/>
     <field name="Samplers size" start="18:0" size="64" type="hex"/>
+
+    <field name="Unk 20" start="20:0" size="64" type="hex"/>
+    <field name="Unk 22" start="22:0" size="64" type="hex"/>
+    <field name="Unk 24" start="24:0" size="64" type="hex"/>
+    <field name="Unk 26" start="26:0" size="64" type="hex"/>
+    <field name="Unk 28" start="28:0" size="64" type="hex"/>
+    <field name="Unk 30" start="30:0" size="64" type="hex"/>
   </struct>
 
   <struct name="Depth/stencil" size="5">
