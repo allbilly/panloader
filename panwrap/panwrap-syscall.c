@@ -61,36 +61,6 @@ struct device_info {
 typedef void* (mmap_func)(void *, size_t, int, int, int, loff_t);
 typedef int (open_func)(const char *, int flags, ...);
 
-#define IOCTL_TYPE(type) [type - MALI_IOCTL_TYPE_BASE] =
-#define IOCTL_INFO(n) [_IOC_NR(MALI_IOCTL_##n)] = { .name = #n }
-static struct device_info mali_info = {
-	.name = "mali",
-	.info = {
-		IOCTL_TYPE(0x80) {
-			IOCTL_INFO(GET_VERSION),
-#ifndef dvalin
-		},
-		IOCTL_TYPE(0x82) {
-#endif
-			IOCTL_INFO(MEM_ALLOC),
-			IOCTL_INFO(MEM_IMPORT),
-			IOCTL_INFO(MEM_COMMIT),
-			IOCTL_INFO(MEM_QUERY),
-			IOCTL_INFO(MEM_FREE),
-			IOCTL_INFO(MEM_FLAGS_CHANGE),
-			IOCTL_INFO(MEM_ALIAS),
-			IOCTL_INFO(SYNC),
-#ifndef dvalin
-			IOCTL_INFO(GPU_PROPS_REG_DUMP),
-			IOCTL_INFO(GET_VERSION_NEW),
-#endif
-			IOCTL_INFO(JOB_SUBMIT),
-		},
-	},
-};
-#undef IOCTL_INFO
-#undef IOCTL_TYPE
-
 static int mali_fd = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
