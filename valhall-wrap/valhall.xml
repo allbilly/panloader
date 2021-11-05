@@ -41,6 +41,7 @@
   <enum name="Descriptor Type">
     <value name="Sampler" value="1"/>
     <value name="Texture" value="2"/>
+    <value name="Attribute" value="5"/>
     <value name="Depth/stencil" value="7"/>
     <value name="Shader" value="8"/>
     <value name="Surface" value="10"/>
@@ -444,11 +445,19 @@
     <value name="Mirrored Clamp to Border" value="15"/>
   </enum>
 
-  <struct name="Attribute">
-    <field name="Buffer index" size="9" start="0" type="uint"/>
-    <field name="Offset enable" size="1" start="9" type="bool" default="true"/>
-    <field name="Format" size="22" start="10" type="Pixel Format"/>
-    <field name="Offset" size="32" start="32" type="int"/>
+  <struct name="Attribute" size="8">
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Attribute"/>
+    <field name="Unk 0" size="6" start="0:4" type="hex"/>
+    <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
+    <field name="Format" size="22" start="0:10" type="Pixel Format"/>
+    <field name="Unk 1" size="32" start="1:0" type="hex"/>
+    <field name="Unk 2" size="32" start="2:0" type="hex"/>
+    <field name="Buffer index" size="32" start="3:0" type="uint"/> 
+    <!-- <field name="Offset" size="32" start="32" type="int"/> -->
+    <field name="Stride" size="32" start="4:0" type="uint"/>
+    <field name="Unk 5" size="32" start="5:0" type="hex"/>
+    <field name="Unk 6" size="64" start="6:0" type="hex"/>
+    <!-- TODO: offset -->
   </struct>
 
   <struct name="Attribute Buffer">

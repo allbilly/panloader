@@ -346,21 +346,6 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
         pandecode_log("\n");
 }
 
-/* Attributes and varyings have descriptor records, which contain information
- * about their format and ordering with the attribute/varying buffers. We'll
- * want to validate that the combinations specified are self-consistent.
- */
-
-static int
-pandecode_attribute_meta(int count, mali_ptr attribute, bool varying, char *suffix)
-{
-        for (int i = 0; i < count; ++i, attribute += MALI_ATTRIBUTE_LENGTH)
-                DUMP_ADDR(ATTRIBUTE, attribute, varying ? "Varying:\n" : "Attribute:\n");
-
-        pandecode_log("\n");
-        return count;
-}
-
 /* return bits [lo, hi) of word */
 static u32
 bits(u32 word, u32 lo, u32 hi)
@@ -523,6 +508,9 @@ pandecode_resources(mali_ptr addr, unsigned size)
 			break;
 		case MALI_DESCRIPTOR_TYPE_TEXTURE:
 			pandecode_bifrost_texture(cl + i, 0, i);
+			break;
+		case MALI_DESCRIPTOR_TYPE_ATTRIBUTE:
+			DUMP_CL(ATTRIBUTE, cl + i, "Attribute:\n");
 			break;
 		default:
 			fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
