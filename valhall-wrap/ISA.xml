@@ -741,10 +741,10 @@
     <imm name="unk2" start="16" size="4"/>
   </ins>
 
-  <ins name="TODO.LEA_SOMETHING" title="Load address of something" opcode="0x6a" unit="LS">
+  <ins name="TODO.LEA_BUFFER" title="Load address of something" opcode="0x6a" unit="LS">
     <desc>
-      Used to load some address in fixed 1x1x1 compute shaders emitted by the
-      OpenGL DDK before draws
+      Used to load a buffer descriptor address in fixed 1x1x1 compute shaders
+      emitted by the OpenGL DDK before draws.
     </desc>
     <sr write="true"/>
     <src>Unk</src>
