@@ -730,11 +730,12 @@
   </struct>
 
   <struct name="Fragment Preload" size="1" no-direct-packing="true">
-    <field name="PC" size="1" start="6" type="bool"/>
-    <field name="Coverage" size="1" start="7" type="bool"/>
-    <field name="Primitive ID" size="1" start="9" type="bool"/>
+    <field name="PC" size="1" start="6" type="bool"/> <!-- TODO: test -->
+    <field name="Coverage mask type" size="1" start="7" type="bool"/> <!-- TODO: test -->
+    <field name="Primitive ID" size="1" start="9" type="bool"/> <!-- TODO: test -->
     <field name="Primitive flags" size="1" start="10" type="bool"/>
     <field name="Fragment position" size="1" start="11" type="bool"/>
+    <field name="Coverage mask" size="1" start="12" type="bool"/>
     <field name="Sample mask/ID" size="1" start="13" type="bool"/>
   </struct>
 
@@ -742,7 +743,6 @@
     <field name="Compute" size="32" start="0" type="Compute Preload"/>
     <field name="Vertex" size="32" start="0" type="Vertex Preload"/>
     <field name="Fragment" size="32" start="0" type="Fragment Preload"/>
-    <field name="Uniform count" size="7" start="15" type="uint"/>
   </struct>
 
   <!-- TODO: where are the counts? attribute/uniforms/textures/samplers and
@@ -758,9 +758,7 @@
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
     <field name="Register allocation" size="2" start="0:30" type="Shader Register Allocation"/>
-    <!-- Seen 0x3000 for fragment shader, 0x3800 for vertex/coordinate -->
-    <!-- Set to 0x1000 for compute + stack, 0x0 for compute without stack -->
-    <field name="Unk 4" size="32" start="1:0" type="uint" default="0x3800"/>
+    <field name="Preload" size="16" start="1:0" type="Preload"/>
     <field name="Binary" size="64" start="2:0" type="address"/>
   </struct>
 
