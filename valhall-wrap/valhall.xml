@@ -624,9 +624,6 @@
     <field name="Occlusion" size="64" start="26:0" type="address"/>
   </struct>-->
 
-  <struct name="Draw Padding" size="2">
-  </struct>
-
   <struct name="Bifrost Sampler" size="8">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Sampler"/>
     <field name="Wrap Mode R" size="4" start="0:8" type="Wrap Mode" default="Clamp to Edge"/>
@@ -1219,10 +1216,6 @@
     <section name="Payload" offset="32" type="Write Value Job Payload"/>
   </aggregate>
 
-  <struct name="Compute Job Parameters" size="6">
-    <field name="Job Task Split" size="4" start="0:26" type="uint"/>
-  </struct>
-
   <struct name="Draw" size="16">
     <field name="FAU count" start="1:0" size="32" type="uint"/>
     <field name="Resources" start="8:0" size="64" type="address"/>
@@ -1256,11 +1249,6 @@
     <section name="Header" offset="0" type="Job Header"/>
     <section name="Payload" offset="32" type="Compute Payload"/>
   </aggregate>
-
-  <struct name="Primitive Size">
-    <field name="Constant" size="32" start="0:0" type="float"/>
-    <field name="Size Array" size="64" start="0:0" type="uint"/>
-  </struct>
 
   <struct name="Resource" size="4">
     <field name="Address" start="0:0" size="56" type="address"/>
