@@ -554,11 +554,6 @@
 
   <struct name="Blend Fixed-Function" size="2">
     <field name="Num Comps" size="2" start="0:3" type="uint" modifier="minus(1)" default="1"/>
-    <!--
-    Seems to be unused by the DDK
-    <field name="Alpha Zero NOP" size="1" start="0:5" type="bool"/>
-    <field name="Alpha One Store" size="1" start="0:6" type="bool"/>
-    -->
     <field name="RT" size="4" start="0:16" type="uint">
        <value name="MALI_BLEND_MAX_RT" value="8"/>
     </field>
@@ -1319,8 +1314,8 @@
 
     <!-- TODO: not sure what any of these are for yet -->
     <field name="Depth write mask" size="1" start="24:6" type="bool"/>
-    <field name="Alpha Zero NOP // Overdraw Alpha 0" start="24:7" size="1" type="bool"/>
-    <field name="Alpha One Store // Overdraw Alpha 1" size="1" start="24:8" type="bool"/>
+    <field name="Alpha Zero NOP" start="24:7" size="1" type="bool"/>
+    <field name="Alpha One Store" size="1" start="24:8" type="bool"/>
     <field name="Clear colour/depth (depth write can be on, blend can read dest)" size="1" start="24:13" type="bool"/>
 
     <field name="Front face CW" size="1" start="24:16" type="bool"/>
