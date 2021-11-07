@@ -700,7 +700,6 @@
   <struct name="Renderer Properties" size="1">
     <field name="Point sprite coord origin max Y" size="1" start="27" type="bool"/>
     <field name="Uniform buffer count" size="8" start="0" type="uint"/>
-    <field name="Stencil from shader" size="1" start="28" type="bool"/>
   </struct>
 
   <struct name="Compute Preload" size="1" no-direct-packing="true">
@@ -1277,6 +1276,7 @@
     <field name="Depth source" size="2" start="4:25" type="Depth Source" default="Fixed function"/>
     <field name="Depth write enable" size="1" start="4:27" type="bool"/>
     <field name="Depth function" size="3" start="4:29" type="Func"/>
+    <field name="Stencil from shader" size="1" start="30" type="bool"/>
   </struct>
 
   <struct name="IDVS Helper Payload" size="88">
