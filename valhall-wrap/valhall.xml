@@ -699,10 +699,6 @@
   <!-- TODO: find analogues -->
   <struct name="Renderer Properties" size="1">
     <field name="Shader modifies coverage" size="1" start="16" type="bool"/>
-    <field name="Allow forward pixel to kill" size="1" start="19" type="bool"/>
-    <field name="Allow forward pixel to be killed" size="1" start="20" type="bool"/>
-    <field name="Pixel kill operation" size="2" start="21" type="Pixel Kill"/>
-    <field name="ZS update operation" size="2" start="23" type="Pixel Kill"/>
     <field name="Point sprite coord origin max Y" size="1" start="27" type="bool"/>
     <field name="Shader wait dependency 6" size="1" start="30" type="bool"/>
     <field name="Shader wait dependency 7" size="1" start="31" type="bool"/>
@@ -1310,18 +1306,14 @@
     <field name="Scissor" start="18:0" size="64" type="Scissor"/>
     <field name="Line width" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
-    <!-- TODO: Discard fields are early-z, etc -->
       <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
       <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
-      <field name="Depth from shader or frag side effects" size="1" start="24:2" type="bool"/>
-      <!--
-        0 with depth/stencil and no discard
-        5 with no depth/stencil and no discard, or no depth/stencil and discard
-        7 with depth/stencil and discard
-      -->
-      <field name="Discard 1" size="3" start="24:3" type="hex"/>
+      <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
+      <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
+      <!-- TODO -->
       <field name="Blend doesnt read dest 2" size="1" start="24:8" type="bool"/>
       <field name="Front face CW" size="1" start="24:16" type="bool"/>
+      <!-- TODO -->
       <field name="Discard 2" size="1" start="24:20" type="bool"/>
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
     <field name="Unk 26" start="26:0" size="32" type="hex"/>
