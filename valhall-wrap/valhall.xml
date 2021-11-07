@@ -1304,15 +1304,16 @@
     <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
     <field name="Scissor" start="18:0" size="64" type="Scissor"/>
     <field name="Line width" start="20:0" size="32" type="float"/>
-    <field name="Unk 24" start="24:0" size="32" type="hex"/>
-      <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
-      <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
-      <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
-      <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
-      <!-- TODO -->
-      <field name="Blend doesnt read dest 2" size="1" start="24:8" type="bool"/>
-      <field name="Front face CW" size="1" start="24:16" type="bool"/>
-      <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
+
+    <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
+    <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
+    <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
+    <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
+    <!-- TODO -->
+    <field name="Blend doesnt read dest 2" size="1" start="24:8" type="bool"/>
+    <field name="Front face CW" size="1" start="24:16" type="bool"/>
+    <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
+
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
     <field name="Unk 26" start="26:0" size="32" type="hex"/>
     <field name="Unk 27" start="27:0" size="32" type="hex"/>
