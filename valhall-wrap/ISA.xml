@@ -741,6 +741,20 @@
     <imm name="unk2" start="16" size="4"/>
   </ins>
 
+  <ins name="TODO.LEA_SOMETHING" title="Load address of something" opcode="0x6a" unit="LS">
+    <desc>
+      Used to load some address in fixed 1x1x1 compute shaders emitted by the
+      OpenGL DDK before draws
+    </desc>
+    <sr write="true"/>
+    <src>Unk</src>
+    <src>Unk</src>
+    <imm name="unk0" start="24" size="6"/>
+    <slot/>
+    <sr_count/>
+    <imm name="unk1" start="36" size="4"/>
+  </ins>
+
   <ins name="LD_ATTR" title="Load indirect attribute" opcode="0x76" unit="LS">
     <!-- TODO: for some reason, blob is using index (1<<24)|x for [x] -->
     <desc>The index must not diverge within a warp.</desc>
