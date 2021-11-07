@@ -367,17 +367,6 @@ pandecode_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
 }
 
 static void
-pandecode_uniforms(mali_ptr uniforms, unsigned uniform_count)
-{
-        pandecode_validate_buffer(uniforms, uniform_count * 16);
-
-        char *ptr = pointer_as_memory_reference(uniforms);
-        fprintf(pandecode_dump_stream, "vec4 uniforms[%u] = %s\n", uniform_count, ptr);
-        free(ptr);
-        pandecode_log("\n");
-}
-
-static void
 pandecode_texture_payload(mali_ptr payload,
                           enum mali_texture_dimension dim,
                           enum mali_texture_layout layout,
