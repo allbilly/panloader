@@ -988,6 +988,11 @@ pandecode_dump_mappings(void)
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
 	      continue;
+      } else if (mmap_array[i].flags & MALI_MEM_PROT_GPU_EX) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
       }
 
       if (!mmap_array[i].addr || !mmap_array[i].length)

@@ -745,6 +745,13 @@
     <desc>
       Used to load a buffer descriptor address in fixed 1x1x1 compute shaders
       emitted by the OpenGL DDK before draws.
+
+      Loads from buffer descriptor `buffer_index` in resource table 2
+
+      src0 = 0x8 | (buffer_index &lt;&lt; 9)
+      src1 = 0x3E000002
+      unk0 = 0x28
+      unk1 = 0xF
     </desc>
     <sr write="true"/>
     <src>Unk</src>
