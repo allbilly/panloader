@@ -723,10 +723,9 @@
   <struct name="Vertex Preload" size="1" no-direct-packing="true">
     <field name="Warp limit" size="2" start="0" type="Warp Limit"/>
     <field name="PC" size="1" start="6" type="bool"/>
-    <field name="Position result address lo" size="1" start="10" type="bool"/>
-    <field name="Position result address hi" size="1" start="11" type="bool"/>
-    <field name="Vertex ID" size="1" start="13" type="bool"/>
-    <field name="Instance ID" size="1" start="14" type="bool"/>
+    <field name="Linear ID" size="1" start="11" type="bool"/>
+    <field name="Vertex ID" size="1" start="12" type="bool"/>
+    <field name="Instance ID" size="1" start="13" type="bool"/>
   </struct>
 
   <struct name="Fragment Preload" size="1" no-direct-packing="true">
