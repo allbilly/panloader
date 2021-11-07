@@ -773,7 +773,7 @@
     <!-- XXX DDK sets/clears these together, so I might have them backward -->
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
-    <field name="Unk 3" size="8" start="0:24" type="uint" default="0x80"/>
+    <field name="Register allocation" size="2" start="0:30" type="Shader Register Allocation"/>
     <!-- Seen 0x3000 for fragment shader, 0x3800 for vertex/coordinate -->
     <!-- Set to 0x1000 for compute + stack, 0x0 for compute without stack -->
     <field name="Unk 4" size="32" start="1:0" type="uint" default="0x3800"/>
