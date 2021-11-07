@@ -597,8 +597,12 @@ class Group(object):
             ALL_ONES = 0xffffffff
 
             if mask != ALL_ONES:
-                TMPL = '   if (((const uint32_t *) cl)[{}] & {}) fprintf(stderr, "XXX: Invalid field of {} unpacked at word {}\\n");'
-                print(TMPL.format(index, hex(mask ^ ALL_ONES), self.label, index))
+                print('{')
+                print(f'uint32_t val = ((const uint32_t *) cl)[{index}];')
+                print(f'uint32_t bad = val & {hex(mask ^ ALL_ONES)};')
+                print(f'if (val & bad)')
+                print(f'  fprintf(stderr, "XXX: Invalid field of {self.label} unpacked at word {index}: got %X, bad mask %X\\n", val, bad);')
+                print('}')
 
         fieldrefs = []
         self.collect_fields(self.fields, 0, '', fieldrefs)

@@ -1300,6 +1300,10 @@
   <struct name="IDVS Helper Payload" size="88">
     <field name="Primitive" start="0" size="128" type="Primitive"/>
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
+    <!--
+      gl_Position: 0x10
+      gl_Position and a vec4 varying: 100020
+    -->
     <field name="Unk 5" start="5:0" size="32" type="hex"/>
     <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
     <field name="Scissor" start="18:0" size="64" type="Scissor"/>
@@ -1317,6 +1321,7 @@
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
     <field name="Unk 26" start="26:0" size="32" type="hex"/>
     <field name="Unk 27" start="27:0" size="32" type="hex"/>
+    <!-- Equal to unk 5 -->
     <field name="Unk 28" start="28:0" size="32" type="hex"/>
     <field name="Unk 31" start="31:0" size="32" type="float"/>
   <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
