@@ -39,6 +39,12 @@
     <value name="IDVS helper" value="11"/> 
   </enum>
 
+  <enum name="Shader stage">
+    <value name="Compute" value="1"/>
+    <value name="Fragment" value="2"/>
+    <value name="Vertex" value="3"/>
+  </enum>
+
   <enum name="Descriptor Type">
     <value name="Sampler" value="1"/>
     <value name="Texture" value="2"/>
@@ -702,7 +708,7 @@
   </struct>
 
   <struct name="Compute Preload" size="1" no-direct-packing="true">
-    <field name="PC" size="1" start="6" type="bool"/>
+    <field name="PC" size="1" start="6" type="bool"/> <!-- TODO: test -->
     <field name="Local Invocation XY" size="1" start="7" type="bool"/>
     <field name="Local Invocation Z" size="1" start="8" type="bool"/>
     <field name="Work group X" size="1" start="9" type="bool"/>
@@ -721,8 +727,8 @@
   </enum>
 
   <struct name="Vertex Preload" size="1" no-direct-packing="true">
-    <field name="Warp limit" size="2" start="0" type="Warp Limit"/>
-    <field name="PC" size="1" start="6" type="bool"/>
+    <field name="Warp limit" size="2" start="0" type="Warp Limit"/> <!-- TODO: test -->
+    <field name="PC" size="1" start="6" type="bool"/> <!-- TODO: test -->
     <field name="Linear ID" size="1" start="11" type="bool"/>
     <field name="Vertex ID" size="1" start="12" type="bool"/>
     <field name="Instance ID" size="1" start="13" type="bool"/>
@@ -749,9 +755,8 @@
   shaders -->
   <struct name="Shader" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Shader"/>
-    <!-- Seen 2 for fragment shader, 3 for vertex/coordinate -->
-    <field name="Unk 1" size="4" start="0:4" type="uint"/>
-    <!-- Seen 0 for coordinate shader, 1 for vertex/fragment -->
+    <field name="Stage" size="4" start="0:4" type="Shader stage"/>
+    <!-- Seen 0 for coordinate shader, 1 for everything else? -->
     <field name="Unk 2" size="8" start="0:8" type="uint"/>
     <!-- XXX DDK sets/clears these together, so I might have them backward -->
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
