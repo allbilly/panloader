@@ -610,11 +610,7 @@
 
   <!--
   <struct name="Draw" size="30">
-    <field name="Four Components Per Vertex" size="1" start="0:0" type="bool"/>
-    <field name="Draw Descriptor Is 64b" size="1" start="0:1" type="bool"/>
-    <field name="Texture Descriptor Is 64b" size="1" start="0:2" type="bool"/>
     <field name="Occlusion query" size="2" start="0:3" type="Occlusion Mode" default="Disabled"/>
-    <field name="Front face CCW" size="1" start="0:5" type="bool"/>
     <field name="Cull front face" size="1" start="0:6" type="bool"/>
     <field name="Cull back face" size="1" start="0:7" type="bool"/>
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
@@ -626,18 +622,11 @@
     <field name="Primitive Index Base" size="32" start="2:0" type="uint"/>
     <field name="Position" size="64" start="4:0" type="address"/>
     <field name="Uniform buffers" size="64" start="6:0" type="address"/>
-    <field name="Textures" size="64" start="8:0" type="address"/>
-    <field name="Samplers" size="64" start="10:0" type="address"/>
-    <field name="Push uniforms" size="64" start="12:0" type="address"/>
-    <field name="State" size="64" start="14:0" type="address"/>
     <field name="Attribute buffers" size="64" start="16:0" type="address"/>
-    <field name="Attributes" size="64" start="18:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
     <field name="Varyings" size="64" start="22:0" type="address"/>
     <field name="Viewport" size="64" start="24:0" type="address"/>
     <field name="Occlusion" size="64" start="26:0" type="address"/>
-    <field name="Thread Storage" size="64" start="28:0" type="address"/>
-    <field name="FBD" size="64" start="28:0" type="address"/>
   </struct>-->
 
   <struct name="Draw Padding" size="2">
@@ -1262,7 +1251,6 @@
     <field name="FAU" start="14:0" size="64" type="address"/>
     <!-- TODO: Missing/unknown from Bifrost v7 for compute alone
       UBOs
-      Attributes
       Attribute buffers
     -->
   </struct>
@@ -1328,8 +1316,11 @@
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
     <field name="Unk 5" start="5:0" size="32" type="hex"/>
     <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
+
+    <!-- I would totally believe that the viewport descriptor got yeeted and this is the scissor instead -->
     <field name="Framebuffer width" start="19:0" size="16" type="uint" modifier="minus(1)"/>
     <field name="Framebuffer height" start="19:16" size="16" type="uint" modifier="minus(1)"/>
+
     <field name="Unk 20" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
       <field name="Front face CW" size="1" start="24:16" type="bool"/>
