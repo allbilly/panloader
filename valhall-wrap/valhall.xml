@@ -699,9 +699,6 @@
   <!-- TODO: find analogues -->
   <struct name="Renderer Properties" size="1">
     <field name="Point sprite coord origin max Y" size="1" start="27" type="bool"/>
-    <field name="Shader wait dependency 6" size="1" start="30" type="bool"/>
-    <field name="Shader wait dependency 7" size="1" start="31" type="bool"/>
-
     <field name="Uniform buffer count" size="8" start="0" type="uint"/>
     <field name="Stencil from shader" size="1" start="28" type="bool"/>
   </struct>
