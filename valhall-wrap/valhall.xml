@@ -1316,7 +1316,7 @@
     <field name="Alpha One Store" size="1" start="24:8" type="bool"/>
     <field name="Clear colour/depth (depth write can be on, blend can read dest)" size="1" start="24:13" type="bool"/>
 
-    <field name="Front face CW" size="1" start="24:16" type="bool"/>
+    <field name="Front face CCW" size="1" start="24:16" type="bool"/>
     <field name="Cull front face" size="1" start="24:17" type="bool"/>
     <field name="Cull back face" size="1" start="24:18" type="bool"/>
     <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
