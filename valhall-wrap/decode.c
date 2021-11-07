@@ -347,34 +347,6 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
 }
 
 static void
-pandecode_primitive(const void *p)
-{
-        pan_unpack(p, PRIMITIVE, primitive);
-        DUMP_UNPACKED(PRIMITIVE, primitive, "Primitive:\n");
-
-        /* Validate an index buffer is present if we need one. TODO: verify
-         * relationship between invocation_count and index_count */
-
-#if 0
-        if (primitive.indices) {
-                /* Grab the size */
-                unsigned size = (primitive.index_type == MALI_INDEX_TYPE_UINT32) ?
-                        sizeof(uint32_t) : primitive.index_type;
-
-                /* Ensure we got a size, and if so, validate the index buffer
-                 * is large enough to hold a full set of indices of the given
-                 * size */
-
-                if (!size)
-                        pandecode_msg("XXX: index size missing\n");
-                else
-                        pandecode_validate_buffer(primitive.indices, primitive.index_count * size);
-        } else if (primitive.index_type)
-                pandecode_msg("XXX: unexpected index size\n");
-#endif
-}
-
-static void
 pandecode_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
 {
         struct pandecode_mapped_memory *umem = pandecode_find_mapped_gpu_mem_containing(pubufs);
@@ -532,16 +504,6 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
         pandecode_bifrost_tiler_heap(t.heap, job_no);
 
         DUMP_UNPACKED(BIFROST_TILER, t, "Bifrost Tiler:\n");
-}
-
-static void
-pandecode_primitive_size(const void *s, bool constant)
-{
-        pan_unpack(s, PRIMITIVE_SIZE, ps);
-        if (ps.size_array == 0x0)
-                return;
-
-        DUMP_UNPACKED(PRIMITIVE_SIZE, ps, "Primitive Size:\n")
 }
 
 static void
