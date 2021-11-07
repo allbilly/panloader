@@ -609,8 +609,6 @@
   <!--
   <struct name="Draw" size="30">
     <field name="Occlusion query" size="2" start="0:3" type="Occlusion Mode" default="Disabled"/>
-    <field name="Cull front face" size="1" start="0:6" type="bool"/>
-    <field name="Cull back face" size="1" start="0:7" type="bool"/>
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
     <field name="Primitive Barrier" size="1" start="0:10" type="bool"/>
     <field name="Clean Fragment Write" size="1" start="0:11" type="bool"/>
@@ -1319,6 +1317,8 @@
     <field name="Clear colour/depth (depth write can be on, blend can read dest)" size="1" start="24:13" type="bool"/>
 
     <field name="Front face CW" size="1" start="24:16" type="bool"/>
+    <field name="Cull front face" size="1" start="24:17" type="bool"/>
+    <field name="Cull back face" size="1" start="24:18" type="bool"/>
     <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
 
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
