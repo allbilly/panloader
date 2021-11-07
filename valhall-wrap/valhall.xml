@@ -44,6 +44,7 @@
     <value name="Attribute" value="5"/>
     <value name="Depth/stencil" value="7"/>
     <value name="Shader" value="8"/>
+    <value name="Buffer" value="9"/>
     <value name="Surface" value="10"/>
   </enum>
 
@@ -458,6 +459,13 @@
     <field name="Unk 5" size="32" start="5:0" type="hex"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
     <!-- TODO: offset -->
+  </struct>
+
+  <struct name="Buffer" size="8">
+    <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Buffer"/>
+    <field name="Unk 1" size="28" start="0:4" type="hex"/>
+    <field name="Size" size="32" start="1:0" type="uint"/>
+    <field name="Address" size="64" start="2:0" type="address"/>
   </struct>
 
   <struct name="Attribute Buffer">

@@ -502,6 +502,9 @@ pandecode_resources(mali_ptr addr, unsigned size)
 		case MALI_DESCRIPTOR_TYPE_ATTRIBUTE:
 			DUMP_CL(ATTRIBUTE, cl + i, "Attribute:\n");
 			break;
+		case MALI_DESCRIPTOR_TYPE_BUFFER:
+			DUMP_CL(BUFFER, cl + i, "Buffer:\n");
+			break;
 		default:
 			fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
 			hexdump(pandecode_dump_stream, cl + i, 0x20, false);
