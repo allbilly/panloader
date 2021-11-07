@@ -703,7 +703,6 @@
     <field name="Shader wait dependency 7" size="1" start="31" type="bool"/>
 
     <field name="Uniform buffer count" size="8" start="0" type="uint"/>
-    <field name="Shader contains barrier" size="1" start="11" type="bool"/>
     <field name="Stencil from shader" size="1" start="28" type="bool"/>
   </struct>
 
@@ -761,6 +760,7 @@
     <!-- XXX DDK sets/clears these together, so I might have them backward -->
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
+    <field name="Shader contains barrier" size="1" start="0:28" type="bool"/>
     <field name="Register allocation" size="2" start="0:30" type="Shader Register Allocation"/>
     <field name="Preload" size="16" start="1:0" type="Preload"/>
     <field name="Binary" size="64" start="2:0" type="address"/>
