@@ -532,15 +532,6 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
         pandecode_bifrost_tiler_heap(t.heap, job_no);
 
         DUMP_UNPACKED(BIFROST_TILER, t, "Bifrost Tiler:\n");
-        pandecode_indent++;
-        if (t.hierarchy_mask != 0xa &&
-            t.hierarchy_mask != 0x14 &&
-            t.hierarchy_mask != 0x28 &&
-            t.hierarchy_mask != 0x50 &&
-            t.hierarchy_mask != 0xa0)
-                pandecode_msg("XXX: Unexpected hierarchy_mask (not 0xa, 0x14, 0x28, 0x50 or 0xa0)!");
-
-        pandecode_indent--;
 }
 
 static void
@@ -659,6 +650,9 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 		dump_named_buffer(payload.varying.thread_storage, 64, "Unk 84");
 	if (payload.varying.fau)
 		dump_fau(payload.varying.fau, payload.varying.fau_count, "Varying FAU");
+
+	if (payload.tiler_pointer.address)
+		pandecode_bifrost_tiler(payload.tiler_pointer.address, 0);
 
         DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }

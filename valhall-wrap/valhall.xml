@@ -1323,15 +1323,18 @@
   </struct>
 
   <struct name="IDVS Helper Payload" size="88">
-    <field name="Primitive" start="0" size="16" type="Primitive"/>
+    <field name="Primitive" start="0" size="128" type="Primitive"/>
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
     <field name="Unk 5" start="5:0" size="32" type="hex"/>
-    <field name="Unk 6" start="6:0" size="64" type="address"/>
+    <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
     <field name="Unk 19" start="19:0" size="32" type="hex"/>
     <field name="Unk 20" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
       <field name="Front face CW" size="1" start="24:16" type="bool"/>
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
+    <field name="Unk 26" start="26:0" size="32" type="hex"/>
+    <field name="Unk 27" start="27:0" size="32" type="hex"/>
+    <field name="Unk 28" start="28:0" size="32" type="hex"/>
     <field name="Unk 31" start="31:0" size="32" type="float"/>
   <!-- TODO: Lots of unknowns need to be sorted through, this is a big struct.
   Some specific things here ... this should be split out into a pair of valhall
@@ -1339,9 +1342,9 @@
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
-    <field name="Fragment" start="40:0" size="128" type="Draw"/>
-    <field name="Position" start="56:0" size="128" type="Draw"/>
-    <field name="Varying" start="72:0" size="128" type="Draw"/>
+    <field name="Fragment" start="40:0" size="512" type="Draw"/>
+    <field name="Position" start="56:0" size="512" type="Draw"/>
+    <field name="Varying" start="72:0" size="512" type="Draw"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
