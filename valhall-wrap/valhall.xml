@@ -1311,11 +1311,11 @@
     <field name="Line width" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
     <!-- TODO: Discard fields are early-z, fpk, etc -->
-      <field name="Blend doesnt read dest 1" size="1" start="24:0" type="bool"/>
+      <field name="Blend doesnt read dest 1 and no discard" size="1" start="24:0" type="bool"/>
       <field name="Depth from shader" size="1" start="24:2" type="bool"/>
       <!--
         0 with depth/stencil and no discard
-        5 with no depth/stencil and no discard
+        5 with no depth/stencil and no discard, or no depth/stencil and discard
         7 with depth/stencil and discard
       -->
       <field name="Discard 1" size="3" start="24:3" type="hex"/>
