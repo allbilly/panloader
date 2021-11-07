@@ -625,7 +625,6 @@
     <field name="Attribute buffers" size="64" start="16:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
     <field name="Varyings" size="64" start="22:0" type="address"/>
-    <field name="Viewport" size="64" start="24:0" type="address"/>
     <field name="Occlusion" size="64" start="26:0" type="address"/>
   </struct>-->
 
@@ -786,17 +785,11 @@
     <field name="Pointer" size="52" start="12" type="address" modifier="shr(4)" element="16" count="Entries"/>
   </struct>
 
-  <struct name="Viewport">
-    <field name="Minimum X" size="32" start="0:0" default="-INFINITY" type="float"/>
-    <field name="Minimum Y" size="32" start="1:0" default="-INFINITY" type="float"/>
-    <field name="Maximum X" size="32" start="2:0" default="+INFINITY" type="float"/>
-    <field name="Maximum Y" size="32" start="3:0" default="+INFINITY" type="float"/>
-    <field name="Minimum Z" size="32" start="4:0" default="0.0" type="float"/>
-    <field name="Maximum Z" size="32" start="5:0" default="1.0" type="float"/>
-    <field name="Scissor Minimum X" size="16" start="6:0" default="0" type="uint"/>
-    <field name="Scissor Minimum Y" size="16" start="6:16" default="0" type="uint"/>
-    <field name="Scissor Maximum X" size="16" start="7:0" type="uint"/>
-    <field name="Scissor Maximum Y" size="16" start="7:16" type="uint"/>
+  <struct name="Scissor">
+    <field name="Scissor Minimum X" size="16" start="0:0" type="uint"/>
+    <field name="Scissor Minimum Y" size="16" start="0:16" type="uint"/>
+    <field name="Scissor Maximum X" size="16" start="1:0" type="uint"/>
+    <field name="Scissor Maximum Y" size="16" start="1:16" type="uint"/>
   </struct>
 
   <struct name="Thread Storage" size="8">
@@ -1316,11 +1309,7 @@
     <field name="Unk 4" start="4:0" size="32" type="hex"/>
     <field name="Unk 5" start="5:0" size="32" type="hex"/>
     <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
-
-    <!-- I would totally believe that the viewport descriptor got yeeted and this is the scissor instead -->
-    <field name="Framebuffer width" start="19:0" size="16" type="uint" modifier="minus(1)"/>
-    <field name="Framebuffer height" start="19:16" size="16" type="uint" modifier="minus(1)"/>
-
+    <field name="Scissor" start="18:0" size="64" type="Scissor"/>
     <field name="Unk 20" start="20:0" size="32" type="float"/>
     <field name="Unk 24" start="24:0" size="32" type="hex"/>
       <field name="Front face CW" size="1" start="24:16" type="bool"/>

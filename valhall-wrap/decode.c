@@ -775,12 +775,12 @@ pandecode_jc(mali_ptr jc_gpu_va, bool bifrost, unsigned gpu_id)
                         break;
 
                 case MALI_JOB_TYPE_COMPUTE:
-			dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
+			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "Compute payload");
                         pandecode_compute_job(mem, jc_gpu_va);
                         break;
 
                 case MALI_JOB_TYPE_IDVS_HELPER:
-			dump_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384);
+			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "IDVS payload");
 			pandecode_idvs_helper_job(mem, jc_gpu_va);
                         break;
 
