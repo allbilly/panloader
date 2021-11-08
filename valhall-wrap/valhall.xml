@@ -624,7 +624,6 @@
     <field name="Offset start" size="32" start="1:0" type="uint"/>
     <field name="Primitive Index Base" size="32" start="2:0" type="uint"/>
     <field name="Position" size="64" start="4:0" type="address"/>
-    <field name="Uniform buffers" size="64" start="6:0" type="address"/>
     <field name="Attribute buffers" size="64" start="16:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
     <field name="Varyings" size="64" start="22:0" type="address"/>
@@ -696,12 +695,6 @@
     <value name="32 Per Thread" value="2"/>
   </enum>
 
-  <!-- TODO: find analogues -->
-  <struct name="Renderer Properties" size="1">
-    <field name="Point sprite coord origin max Y" size="1" start="27" type="bool"/>
-    <field name="Uniform buffer count" size="8" start="0" type="uint"/>
-  </struct>
-
   <struct name="Compute Preload" size="1" no-direct-packing="true">
     <field name="PC" size="1" start="6" type="bool"/> <!-- TODO: test -->
     <field name="Local Invocation XY" size="1" start="7" type="bool"/>
@@ -745,7 +738,7 @@
     <field name="Fragment" size="32" start="0" type="Fragment Preload"/>
   </struct>
 
-  <!-- TODO: where are the counts? attribute/uniforms/textures/samplers and
+  <!-- TODO: where are the counts? attribute/textures/samplers and
   register counts.. admittedly there are a bunch of other descriptors for
   shaders -->
   <struct name="Shader" align="32">
@@ -760,11 +753,6 @@
     <field name="Register allocation" size="2" start="0:30" type="Shader Register Allocation"/>
     <field name="Preload" size="16" start="1:0" type="Preload"/>
     <field name="Binary" size="64" start="2:0" type="address"/>
-  </struct>
-
-  <struct name="Uniform Buffer">
-    <field name="Entries" size="12" start="0" type="uint" modifier="minus(1)"/>
-    <field name="Pointer" size="52" start="12" type="address" modifier="shr(4)" element="16" count="Entries"/>
   </struct>
 
   <struct name="Scissor">
