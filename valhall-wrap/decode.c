@@ -148,44 +148,6 @@ dump_fau(mali_ptr addr, unsigned count, const char *name)
 	fprintf(pandecode_dump_stream, "\n");
 }
 
-/* To check for memory safety issues, validates that the given pointer in GPU
- * memory is valid, containing at least sz bytes. The goal is to eliminate
- * GPU-side memory bugs (NULL pointer dereferences, buffer overflows, or buffer
- * overruns) by statically validating pointers.
- */
-
-static void
-pandecode_validate_buffer(mali_ptr addr, size_t sz)
-{
-        if (!addr) {
-                pandecode_msg("XXX: null pointer deref");
-                return;
-        }
-
-        /* Find a BO */
-
-        struct pandecode_mapped_memory *bo =
-                pandecode_find_mapped_gpu_mem_containing(addr);
-
-        if (!bo) {
-                pandecode_msg("XXX: invalid memory dereference\n");
-                return;
-        }
-
-        /* Bounds check */
-
-        unsigned offset = addr - bo->gpu_va;
-        unsigned total = offset + sz;
-
-        if (total > bo->length) {
-                fprintf(pandecode_dump_stream, "// XXX: buffer overrun. "
-                                "Chunk of size %zu at offset %d in buffer of size %zu. "
-                                "Overrun by %zu bytes. \n",
-                                sz, offset, bo->length, total - bo->length);
-                return;
-        }
-}
-
 /* Information about the framebuffer passed back for
  * additional analysis */
 
@@ -343,26 +305,6 @@ pandecode_attributes(const struct pandecode_mapped_memory *mem,
                 pan_print(pandecode_dump_stream, ATTRIBUTE_BUFFER_CONTINUATION_NPOT,
                           temp2, (pandecode_indent + 1) * 2);
         }
-        pandecode_log("\n");
-}
-
-static void
-pandecode_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
-{
-        struct pandecode_mapped_memory *umem = pandecode_find_mapped_gpu_mem_containing(pubufs);
-        uint64_t *PANDECODE_PTR_VAR(ubufs, umem, pubufs);
-
-        for (int i = 0; i < ubufs_count; i++) {
-                unsigned size = (ubufs[i] & ((1 << 10) - 1)) * 16;
-                mali_ptr addr = (ubufs[i] >> 10) << 2;
-
-                pandecode_validate_buffer(addr, size);
-
-                char *ptr = pointer_as_memory_reference(addr);
-                fprintf(pandecode_dump_stream, "ubuf_%d[%u] = %s\n", i, size, ptr);
-                free(ptr);
-        }
-
         pandecode_log("\n");
 }
 
