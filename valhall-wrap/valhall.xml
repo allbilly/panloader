@@ -1269,7 +1269,7 @@
 
   <struct name="IDVS Helper Payload" size="88">
     <field name="Primitive" start="0" size="128" type="Primitive"/>
-    <field name="Unk 4" start="4:0" size="32" type="hex"/>
+    <field name="Instance count" start="4:0" size="32" type="uint"/>
     <!--
       gl_Position: 0x10
       gl_Position and a vec4 varying: 100020
