@@ -741,25 +741,107 @@
     <imm name="unk2" start="16" size="4"/>
   </ins>
 
-  <ins name="TODO.LEA_BUFFER" title="Load address of something" opcode="0x6a" unit="LS">
+  <ins name="LEA_BUFFER.i8" title="Global memory load" opcode="0x6a" opcode2="0" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_8_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i16" title="Global memory load" opcode="0x6a" opcode2="1" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_16_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i24" title="Global memory load" opcode="0x6a" opcode2="2" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_24_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i32" title="Global memory load" opcode="0x6a" opcode2="3" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_32_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i48" title="Global memory load" opcode="0x6a" opcode2="4" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_48_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i64" title="Global memory load" opcode="0x6a" opcode2="5" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_64_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i96" title="Global memory load" opcode="0x6a" opcode2="6" unit="LS">
+    <desc>Loads from main memory</desc>
+    <sr write="true"/>
+    <sr_count/>
+    <mod name="load_lane_96_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
+  </ins>
+
+  <ins name="LEA_BUFFER.i128" title="Global memory load" opcode="0x6a" opcode2="7" unit="LS">
     <desc>
       Used to load a buffer descriptor address in fixed 1x1x1 compute shaders
       emitted by the OpenGL DDK before draws.
 
-      Loads from buffer descriptor `buffer_index` in resource table 2
+      Loads from buffer descriptor `index` in resource table 2
 
-      src0 = 0x8 | (buffer_index &lt;&lt; 9)
+      src0 = 0x8 | (index &lt;&lt; 9)
       src1 = 0x3E000002
-      unk0 = 0x28
-      unk1 = 0xF
+
+      (Or maybe that's buffer 2 in resource table 2, at various offsets?)
+
+      Used to load buffer index UBO indirectly from UBOs in resource table 0
+
+      src0 = byte offset into the buffer
+      src1 = UBO
     </desc>
     <sr write="true"/>
-    <src>Unk</src>
-    <src>Unk</src>
-    <imm name="unk0" start="24" size="6"/>
-    <slot/>
     <sr_count/>
-    <imm name="unk1" start="36" size="4"/>
+    <mod name="load_lane_128_bit" start="36" size="3"/>
+    <mod name="unsigned" start="39" size="1"/>
+    <slot/>
+    <src>Address to load from after adding offset</src>
+    <src/>
   </ins>
 
   <ins name="LD_ATTR" title="Load indirect attribute" opcode="0x76" unit="LS">

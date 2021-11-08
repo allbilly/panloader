@@ -142,7 +142,7 @@ dump_fau(mali_ptr addr, unsigned count, const char *name)
 
 	fprintf(pandecode_dump_stream, "%s:\n", name);
 	for (unsigned i = 0; i < count; ++i) {
-		fprintf(pandecode_dump_stream, "  %04X %04X\n",
+		fprintf(pandecode_dump_stream, "  %08X %08X\n",
 				raw[2*i], raw[2*i + 1]);
 	}
 	fprintf(pandecode_dump_stream, "\n");
