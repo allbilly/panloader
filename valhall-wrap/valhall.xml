@@ -457,18 +457,15 @@
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Attribute"/>
 
     <!-- no instancing: 0x11
+         instancing, div = 0: 0x11
          instancing, div = 1: 0x1
-         instancing, div = 2: 0x2
-         instancing, div = 3: 0x3
-         instancing, div = 4: 0x2
-         instancing, div = 5: 0x3
-         instancing, div = 6: 0x3
-         instancing, div = 7: 0x3
+         instancing, div POT: 0x2
+         instancing, div NPOT: 0x3
     -->
     <field name="Unk 0" size="6" start="0:4" type="hex"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
-    <!-- no instancing: 0x8
+    <!-- no instancing, modulo: 0x8
          instancing, divisor : 0x48
     -->
     <field name="Unk 2" size="24" start="1:0" type="hex"/>
