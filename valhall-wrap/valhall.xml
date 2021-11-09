@@ -463,16 +463,18 @@
          instancing, div = 4: 0x2
          instancing, div = 5: 0x3
          instancing, div = 6: 0x3
+         instancing, div = 7: 0x3
     -->
     <field name="Unk 0" size="6" start="0:4" type="hex"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
-    <field name="Unk 1" size="32" start="1:0" type="hex"/>
     <!-- no instancing: 0x8
          instancing, divisor : 0x48
     -->
-    <field name="Unk 2" size="24" start="2:0" type="hex"/>
-    <field name="Divisor R" size="8" start="2:24" type="uint"/>
+    <field name="Unk 2" size="24" start="1:0" type="hex"/>
+    <field name="Divisor R" size="5" start="1:24" type="uint"/>
+    <field name="Divisor E" size="1" start="1:29" type="bool"/>
+    <field name="Unk 1" size="32" start="2:0" type="hex"/>
     <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <!-- <field name="Offset" size="32" start="32" type="int"/> -->
     <field name="Stride" size="32" start="4:0" type="uint"/>
