@@ -605,8 +605,6 @@
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
     <field name="Primitive Barrier" size="1" start="0:10" type="bool"/>
     <field name="Clean Fragment Write" size="1" start="0:11" type="bool"/>
-    <field name="Instance Size" size="8" start="0:16" type="padded" default="1"/>
-    <field name="Instance Primitive Size" size="8" start="0:24" type="padded" default="1"/>
     <field name="Offset start" size="32" start="1:0" type="uint"/>
     <field name="Primitive Index Base" size="32" start="2:0" type="uint"/>
     <field name="Position" size="64" start="4:0" type="address"/>
