@@ -1272,11 +1272,16 @@
     <ins name="FRSQ.f32" opcode2="2"/>
     <ins name="FRSQ.f16" opcode2="3"/>
     <ins name="FLOGD.f32" opcode2="8"/>
+    <ins name="FRCP_APPROX.f32" opcode2="14"/>
     <desc>
       Performs a given special function. The floating-point reciprocal (`FRCP`)
       and reciprocal square root (`FRSQ`) instructions may be freely used as-is.
       The logarithm instruction (`FLOGD.f32`) requires an argument reduction. See the
       transcendentals section for more information.
+
+      FRCP_APPROX.f32 first scales its input to $[\frac{1}{2}, 1]$ and then
+      calculates an approximate reciprocal. It satisfies $\text{FRCP_APPROX.f32}
+      (2^n) = 2.0$.
     </desc>
     <src float="true" swizzle="true" absneg="true"/>
   </group>
