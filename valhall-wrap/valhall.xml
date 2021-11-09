@@ -404,6 +404,7 @@
     <value name="Disabled" value="0"/>
     <value name="Predicate" value="1"/>
     <value name="Counter" value="3"/>
+    <!-- TODO: test counter mode -->
   </enum>
 
   <enum name="Stencil Op">
@@ -601,7 +602,6 @@
 
   <!--
   <struct name="Draw" size="30">
-    <field name="Occlusion query" size="2" start="0:3" type="Occlusion Mode" default="Disabled"/>
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
     <field name="Primitive Barrier" size="1" start="0:10" type="bool"/>
     <field name="Clean Fragment Write" size="1" start="0:11" type="bool"/>
@@ -609,7 +609,6 @@
     <field name="Position" size="64" start="4:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
     <field name="Varyings" size="64" start="22:0" type="address"/>
-    <field name="Occlusion" size="64" start="26:0" type="address"/>
   </struct>-->
 
   <struct name="Bifrost Sampler" size="8">
@@ -1266,13 +1265,11 @@
     <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
     <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
     <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
-
-    <!-- TODO: not sure what any of these are for yet -->
-    <field name="Depth write mask" size="1" start="24:6" type="bool"/>
+    <field name="Depth write mask" size="1" start="24:6" type="bool"/> <!-- TODO -->
     <field name="Alpha Zero NOP" start="24:7" size="1" type="bool"/>
     <field name="Alpha One Store" size="1" start="24:8" type="bool"/>
-    <field name="Clear colour/depth (depth write can be on, blend can read dest)" size="1" start="24:13" type="bool"/>
-
+    <field name="Clear colour/depth (depth write can be on, blend can read dest)" size="1" start="24:13" type="bool"/> <!-- TODO -->
+    <field name="Occlusion query" size="2" start="24:14" type="Occlusion Mode" default="Disabled"/>
     <field name="Front face CCW" size="1" start="24:16" type="bool"/>
     <field name="Cull front face" size="1" start="24:17" type="bool"/>
     <field name="Cull back face" size="1" start="24:18" type="bool"/>
@@ -1290,6 +1287,7 @@
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
+    <field name="Occlusion" size="64" start="38:0" type="address"/>
     <field name="Fragment" start="40:0" size="512" type="Draw"/>
     <field name="Position" start="56:0" size="512" type="Draw"/>
     <field name="Varying" start="72:0" size="512" type="Draw"/>
