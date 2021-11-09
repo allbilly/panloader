@@ -281,34 +281,6 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, bool is_comput
 }
 
 static void
-pandecode_attributes(const struct pandecode_mapped_memory *mem,
-                            mali_ptr addr, int job_no, char *suffix,
-                            int count, bool varying, enum mali_job_type job_type)
-{
-        char *prefix = varying ? "Varying:\n" : "Attribute:\n";
-        assert(addr);
-
-        if (!count)
-                return;
-
-        MAP_ADDR(ATTRIBUTE_BUFFER, addr, cl);
-
-        for (int i = 0; i < count; ++i) {
-                pan_unpack(cl + i * MALI_ATTRIBUTE_BUFFER_LENGTH, ATTRIBUTE_BUFFER, temp);
-                DUMP_UNPACKED(ATTRIBUTE_BUFFER, temp, "%s", prefix);
-
-                if (temp.type != MALI_ATTRIBUTE_TYPE_1D_NPOT_DIVISOR)
-                        continue;
-
-                pan_unpack(cl + (i + 1) * MALI_ATTRIBUTE_BUFFER_LENGTH,
-                           ATTRIBUTE_BUFFER_CONTINUATION_NPOT, temp2);
-                pan_print(pandecode_dump_stream, ATTRIBUTE_BUFFER_CONTINUATION_NPOT,
-                          temp2, (pandecode_indent + 1) * 2);
-        }
-        pandecode_log("\n");
-}
-
-static void
 pandecode_texture_payload(mali_ptr payload,
                           enum mali_texture_dimension dim,
                           enum mali_texture_layout layout,

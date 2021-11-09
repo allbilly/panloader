@@ -1,11 +1,10 @@
 <panxml arch="9">
 
-  <enum name="Attribute Type">
-    <value name="1D" value="1"/>
-    <value name="1D POT Divisor" value="2"/>
-    <value name="1D Modulus" value="3"/>
-    <value name="1D NPOT Divisor" value="4"/>
-    <value name="Continuation" value="32"/>
+  <enum name="Instancing">
+    <value name="Per-vertex" value="17"/>
+    <value name="Per-instance" value="1"/>
+    <value name="POT Divisor" value="2"/>
+    <value name="NPOT Divisor" value="3"/>
   </enum>
 
   <enum name="Channel">
@@ -455,14 +454,7 @@
 
   <struct name="Attribute" size="8">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Attribute"/>
-
-    <!-- no instancing: 0x11
-         instancing, div = 0: 0x11
-         instancing, div = 1: 0x1
-         instancing, div POT: 0x2
-         instancing, div NPOT: 0x3
-    -->
-    <field name="Unk 0" size="6" start="0:4" type="hex"/>
+    <field name="Instancing" size="6" start="0:4" type="Instancing"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
     <!-- no instancing, modulo: 0x8
@@ -471,13 +463,13 @@
     <field name="Unk 2" size="24" start="1:0" type="hex"/>
     <field name="Divisor R" size="5" start="1:24" type="uint"/>
     <field name="Divisor E" size="1" start="1:29" type="bool"/>
-    <field name="Unk 1" size="32" start="2:0" type="hex"/>
-    <field name="Buffer index" size="32" start="3:0" type="uint"/> 
+    <field name="Unk 1" size="32" start="2:0" type="hex"/> <!-- TODO: candidate for offset? -->
     <!-- <field name="Offset" size="32" start="32" type="int"/> -->
+    <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <field name="Stride" size="32" start="4:0" type="uint"/>
     <field name="Divisor D" size="32" start="5:0" type="uint"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
-    <!-- TODO: offset -->
+    <!-- TODO: offset could be here, too -->
   </struct>
 
   <struct name="Buffer" size="8">
@@ -485,24 +477,6 @@
     <field name="Unk 1" size="28" start="0:4" type="hex"/>
     <field name="Size" size="32" start="1:0" type="uint"/>
     <field name="Address" size="64" start="2:0" type="address"/>
-  </struct>
-
-  <struct name="Attribute Buffer">
-    <field name="Type" size="6" start="0" type="Attribute Type" default="1D"/>
-    <field name="Pointer" size="50" start="6" type="address" modifier="shr(6)"/>
-    <field name="Stride" size="32" start="64" type="uint"/>
-    <field name="Size" size="32" start="96" type="uint"/>
-
-    <field name="Divisor" size="8" start="56" type="padded" default="1"/>
-    <field name="Divisor R" size="5" start="56" type="uint"/>
-    <field name="Divisor P" size="3" start="61" type="uint"/>
-    <field name="Divisor E" size="1" start="61" type="uint"/>
-  </struct>
-
-  <struct name="Attribute Buffer Continuation NPOT">
-    <field name="Type" size="6" start="0:0" type="Attribute Type" default="Continuation"/>
-    <field name="Divisor Numerator" size="32" start="1:0" type="uint"/>
-    <field name="Divisor" size="32" start="3:0" type="uint"/>
   </struct>
 
   <enum name="Blend Operand A">
