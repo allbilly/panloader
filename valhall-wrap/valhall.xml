@@ -605,7 +605,6 @@
     <field name="Flat Shading Vertex" size="1" start="0:8" type="uint"/>
     <field name="Primitive Barrier" size="1" start="0:10" type="bool"/>
     <field name="Clean Fragment Write" size="1" start="0:11" type="bool"/>
-    <field name="Offset start" size="32" start="1:0" type="uint"/>
     <field name="Primitive Index Base" size="32" start="2:0" type="uint"/>
     <field name="Position" size="64" start="4:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
@@ -1261,6 +1260,7 @@
     <field name="Tiler Pointer" size="64" start="6:0" type="Bifrost Tiler Pointer"/>
     <field name="Scissor" start="18:0" size="64" type="Scissor"/>
     <field name="Line width" start="20:0" size="32" type="float"/>
+    <field name="Indices" size="64" start="22:0" type="address"/>
 
     <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
     <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
