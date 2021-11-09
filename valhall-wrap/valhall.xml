@@ -469,23 +469,14 @@
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
     <field name="Unk 1" size="32" start="1:0" type="hex"/>
     <!-- no instancing: 0x8
-         instancing, div = 1: 0x48
-         instancing, div = 2: 0x1000048
-         instancing, div = 3: 0x1000048
-         instancing, div = 4: 0x2000048
-         instancing, div = 5: 0x2000048
-         instancing, div = 6: 0x2000048
-                                _ r
+         instancing, divisor : 0x48
     -->
-    <field name="Unk 2" size="32" start="2:0" type="hex"/>
+    <field name="Unk 2" size="24" start="2:0" type="hex"/>
+    <field name="Divisor R" size="8" start="2:24" type="uint"/>
     <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <!-- <field name="Offset" size="32" start="32" type="int"/> -->
     <field name="Stride" size="32" start="4:0" type="uint"/>
-    <!-- Instancing, div = 3: 2AAAAAAB (magic divisor)
-         Instancing, div = 5: 4CCCCCCD (magic divisor)
-         Instancing, div = 6: 2AAAAAAB (magic divisor)
-         Else zero -->
-    <field name="Unk 5" size="32" start="5:0" type="hex"/>
+    <field name="Divisor D" size="32" start="5:0" type="uint"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
     <!-- TODO: offset -->
   </struct>
