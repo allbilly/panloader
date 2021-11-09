@@ -610,7 +610,6 @@
     <field name="Offset start" size="32" start="1:0" type="uint"/>
     <field name="Primitive Index Base" size="32" start="2:0" type="uint"/>
     <field name="Position" size="64" start="4:0" type="address"/>
-    <field name="Attribute buffers" size="64" start="16:0" type="address"/>
     <field name="Varying buffers" size="64" start="20:0" type="address"/>
     <field name="Varyings" size="64" start="22:0" type="address"/>
     <field name="Occlusion" size="64" start="26:0" type="address"/>
