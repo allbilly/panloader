@@ -457,8 +457,6 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
 	struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
 	unsigned count = 8; // TODO: what is the actual count? at least 5.
 	const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
-	memcpy(cl + MALI_RESOURCE_LENGTH*1, cl, MALI_RESOURCE_LENGTH);
-	memset(cl, 0, MALI_RESOURCE_LENGTH);
 
 	for (unsigned i = 0; i < count; ++i) {
 		pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
