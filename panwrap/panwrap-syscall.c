@@ -135,6 +135,27 @@ int ioctl(int fd, int _request, ...)
 #endif
 	}
 
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
+		const struct mali_ioctl_job_submit *js = ptr;
+		struct mali_jd_atom_v2 *atoms = js->addr;
+		if (sizeof(atoms[0]) == js->stride) {
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc(atoms[i].jc, bifrost, product_id);
+			}
+
+		if (getenv("VALHALL_DUMP"))
+			 pandecode_dump_mappings();
+		} else {
+			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
+		}
+	}
+
+
+
+
 	ret = orig_ioctl(fd, request, ptr);
 
 	/* Track memory allocation if needed  */
@@ -178,25 +199,6 @@ int ioctl(int fd, int _request, ...)
 
 		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
 			 pandecode_dump_mappings();
-
-	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
-		const struct mali_ioctl_job_submit *js = ptr;
-		struct mali_jd_atom_v2 *atoms = js->addr;
-		if (sizeof(atoms[0]) == js->stride) {
-			for (unsigned i = 0; i < js->nr_atoms; ++i) {
-				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
-					printf("soft job %X\n", atoms[i].core_req);
-				else
-					pandecode_jc(atoms[i].jc, bifrost, product_id);
-			}
-
-		if (getenv("VALHALL_DUMP"))
-			 pandecode_dump_mappings();
-		} else {
-			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
-		}
-	}
-
 
 	
 
