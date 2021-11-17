@@ -41,6 +41,7 @@ enum mali_ioctl_mem_flags {
 	MALI_MEM_PROT_GPU_WR = (1U << 3),      /**< Write access GPU side */
 	MALI_MEM_PROT_GPU_EX = (1U << 4),      /**< Execute allowed on the GPU
 						    side */
+	MALI_MEM_GPU_VA_SAME_4GB_PAGE = (1U << 6), /** Thread local storage */
 
 	MALI_MEM_GROW_ON_GPF = (1U << 9),      /**< Grow backing store on GPU
 						    Page Fault */
@@ -527,13 +528,12 @@ enum mali_external_resource_access {
 typedef u64 mali_external_resource;
 
 struct mali_jd_atom_v2 {
+	u64 seq_nr;
 	mali_ptr jc;           /**< job-chain GPU address */
 	struct mali_jd_udata udata;	    /**< user data */
 	PAD_CPU_PTR(mali_external_resource *ext_res_list); /**< list of external resources */
 	u16 nr_ext_res;			    /**< nr of external resources */
-	u16 compat_core_req;	            /**< core requirements which
-					      correspond to the legacy support
-					      for UK 10.2 */
+	u8 jit_id[2];
 	struct mali_jd_dependency pre_dep[2];  /**< pre-dependencies, one need to
 					      use SETTER function to assign
 					      this field, this is done in
@@ -547,8 +547,10 @@ struct mali_jd_atom_v2 {
 	u8 device_nr;			    /**< coregroup when
 					      BASE_JD_REQ_SPECIFIC_COHERENT_GROUP
 					      specified */
-	u8 :8;
+	u8 jobslot;
 	mali_jd_core_req core_req;          /**< core requirements */
+	u8 renderpass_id;
+	u8 padding[7];
 } __attribute__((packed));
 
 /**

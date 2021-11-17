@@ -499,26 +499,17 @@ int ioctl(int fd, int _request, ...)
 
 	LOCK();
 
-	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT) && fake < 4) {
-		const struct mali_ioctl_job_submit *js = ptr;
-		struct mali_jd_atom_v2 *atoms = js->addr;
-
-		for (unsigned i = 0; i < js->nr_atoms; ++i) {
-                        fprintf(stderr, "decode %i of %i\n", i, js->nr_atoms);
-                        if (atoms[i].jc)
-                                pandecode_jc(atoms[i].jc, product_id);
-                        else
-                                fprintf(stderr, "soft job\n");
-                }
-                fprintf(stderr, "decode done\n");
-	}
-
 	mali_ptr alloc_va_pages = 0;
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
-		const union mali_ioctl_mem_alloc *args = ptr;
+		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
+		args->in.flags |= MALI_MEM_PROT_CPU_RD;
+		args->in.flags |= MALI_MEM_PROT_CPU_WR;
+		args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
+		args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;
+
 		alloc_va_pages = args->in.va_pages;
 #else
 		alloc_va_pages = args->inout.va_pages;
@@ -687,6 +678,24 @@ int ioctl(int fd, int _request, ...)
                         ret = orig_ioctl(fd, request, ptr);
         }
 
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
+		const struct mali_ioctl_job_submit *js = ptr;
+		struct mali_jd_atom_v2 *atoms = js->addr;
+		if (sizeof(atoms[0]) == js->stride) {
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc(atoms[i].jc, bifrost, product_id);
+			}
+
+		if (getenv("VALHALL_DUMP"))
+			 pandecode_dump_mappings();
+		} else {
+			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
+		}
+	}
+
 	/* Track memory allocation if needed  */
 	if ((IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) && track_alloc) {
 		const union mali_ioctl_mem_alloc *args = ptr;
@@ -768,6 +777,11 @@ int ioctl(int fd, int _request, ...)
                 }
        }
 #endif
+
+		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
+			 pandecode_dump_mappings();
+
+	
 
 	UNLOCK();
 	return ret;
