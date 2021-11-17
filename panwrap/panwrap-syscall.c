@@ -215,7 +215,7 @@ __fxstat (int vers, int fd, struct stat *buf)
                 fake = strtol(fake_env, NULL, 10);
 
         if (fake >= 3) {
-                pan_dev = panblob_create_device();
+//                pan_dev = panblob_create_device();
 
                 if (!pan_dev)
                         fake = 1;
@@ -580,7 +580,7 @@ int ioctl(int fd, int _request, ...)
                                         pan_flags |= PAN_BO_SAME_VA;
 
                                 track_alloc = false;
-                                args->out.gpu_va = panblob_create_bo(pan_dev, size, pan_flags);
+//                                args->out.gpu_va = panblob_create_bo(pan_dev, size, pan_flags);
                                 args->out.flags = 0;
                                 skip = true;
                         }
@@ -640,8 +640,8 @@ int ioctl(int fd, int _request, ...)
                                 uint64_t jc = atoms[i].jc;
                                 if (!jc) jc = atoms[i].udata.blob[0];
 
-                                if (fake >= 4)
-                                        panblob_submit(pan_dev, jc, reqs);
+//                                if (fake >= 4)
+//                                        panblob_submit(pan_dev, jc, reqs);
 
                                 /* Don't add an event for soft jobs */
                                 if (atoms[i].jc) {
@@ -791,7 +791,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 				      void *addr, size_t length, int prot,
 				      int flags, int fd, loff_t offset)
 {
-	void *ret;
+	void *ret = NULL;
 
         static int mmap_count = 0;
         if (mali_fd)
@@ -802,7 +802,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 
 	LOCK();
         if (fake >= 3) {
-                ret = panblob_cpu_addr(pan_dev, offset);
+//                ret = panblob_cpu_addr(pan_dev, offset);
                 if (!ret) {
                         printf("could not find BO for %"PRIx64"\n", offset);
                         ret = (void*)(uintptr_t)offset;
