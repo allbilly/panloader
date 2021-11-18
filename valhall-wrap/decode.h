@@ -147,4 +147,8 @@ struct midgard_disasm_stats {
         bool helper_invocations;
 };
 
+#define PAN_ARCH 9
+#define GENX(X) X##_v9
+#define PRINTFLIKE(x,y) 
+
 #endif /* __MMAP_TRACE_H__ */

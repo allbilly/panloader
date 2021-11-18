@@ -36,6 +36,8 @@
 #include "decode.h"
 #include "panfrost-job.h"
 
+FILE *pandecode_dump_stream;
+
 /* Memory handling, this can't pull in proper data structures so hardcode some
  * things, it should be "good enough" for most use cases */
 
@@ -239,5 +241,3 @@ pandecode_dump_mappings(void)
       fprintf(pandecode_dump_stream, "\n");
    }
 }
-
-

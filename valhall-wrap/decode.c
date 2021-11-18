@@ -35,10 +35,6 @@
 
 #include "disassemble.h"
 
-#define PAN_ARCH 9
-#define GENX(X) X##_v9
-#define PRINTFLIKE(x,y) 
-
 #define DUMP_UNPACKED(T, var, ...) { \
         pandecode_log(__VA_ARGS__); \
         pan_print(pandecode_dump_stream, T, var, (pandecode_indent + 1) * 2); \
@@ -66,8 +62,6 @@
         MAP_ADDR(T, addr, cl) \
         DUMP_CL(T, cl, __VA_ARGS__); \
 }
-
-FILE *pandecode_dump_stream;
 
 /* Semantic logging type.
  *
