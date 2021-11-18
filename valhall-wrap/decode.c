@@ -65,6 +65,8 @@
         DUMP_CL(T, cl, __VA_ARGS__); \
 }
 
+FILE *pandecode_dump_stream;
+
 /* Semantic logging type.
  *
  * Raw: for raw messages to be printed as is.
