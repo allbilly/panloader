@@ -197,6 +197,11 @@ int ioctl(int fd, int _request, ...)
        }
 #endif
 
+       if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GET_VERSION)) {
+	       const struct mali_ioctl_get_version *dump = ptr;
+	       fprintf(stderr, "panwrap: Detected kbase version %d.%d\n", dump->major, dump->minor);
+       }
+
 		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
 			 pandecode_dump_mappings();
 
