@@ -1171,6 +1171,24 @@ pandecode_cache_flush_job(const struct pandecode_mapped_memory *mem,
 
 #if PAN_ARCH >= 9
 static void
+dump_buffer(mali_ptr addr, size_t sz)
+{
+        struct pandecode_mapped_memory *mem =
+                pandecode_find_mapped_gpu_mem_containing(addr);
+        const uint8_t *PANDECODE_PTR_VAR(raw, mem, addr);
+        fprintf(pandecode_dump_stream, "Addr %" PRIx64 "\n", addr);
+        hexdump(pandecode_dump_stream, raw, sz, false);
+}
+
+static void
+dump_named_buffer(mali_ptr addr, size_t sz, const char *name)
+{
+        fprintf(pandecode_dump_stream, "%s:\n", name);
+        dump_buffer(addr, sz);
+        fprintf(pandecode_dump_stream, "\n");
+}
+
+static void
 dump_fau(mali_ptr addr, unsigned count, const char *name)
 {
         struct pandecode_mapped_memory *mem =
@@ -1225,6 +1243,7 @@ pandecode_resources(mali_ptr addr, unsigned size)
                         break;
                 default:
                         fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
+                        hexdump(pandecode_dump_stream, cl + i, 0x20, false);
                         break;
                 }
         }
@@ -1235,6 +1254,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
 {
         fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
         addr = addr & ~0xF;
+        dump_named_buffer(addr, 128, label);
 
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
         unsigned count = 8; // TODO: what is the actual count? at least 5.
@@ -1384,10 +1404,12 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
 #endif
 #else
 		case MALI_JOB_TYPE_COMPUTE:
+			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "Compute payload");
 			pandecode_compute_job(mem, jc_gpu_va, gpu_id);
 			break;
 
 		case MALI_JOB_TYPE_IDVS_HELPER:
+			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "IDVS payload");
 			pandecode_idvs_helper_job(mem, jc_gpu_va, gpu_id);
 			break;
 #endif
