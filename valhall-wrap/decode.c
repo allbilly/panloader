@@ -500,13 +500,13 @@ pandecode_invocation(const void *i)
 }
 #endif
 
+#if PAN_ARCH <= 7
 static void
 pandecode_primitive(const void *p)
 {
         pan_unpack(p, PRIMITIVE, primitive);
         DUMP_UNPACKED(PRIMITIVE, primitive, "Primitive:\n");
 
-#if PAN_ARCH <= 7
         /* Validate an index buffer is present if we need one. TODO: verify
          * relationship between invocation_count and index_count */
 
@@ -525,10 +525,8 @@ pandecode_primitive(const void *p)
                         pandecode_validate_buffer(primitive.indices, primitive.index_count * size);
         } else if (primitive.index_type)
                 pandecode_msg("XXX: unexpected index size\n");
-#endif
 }
 
-#if PAN_ARCH <= 7
 static void
 pandecode_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
 {
@@ -548,7 +546,6 @@ pandecode_uniform_buffers(mali_ptr pubufs, int ubufs_count, int job_no)
 
         pandecode_log("\n");
 }
-#endif
 
 static void
 pandecode_uniforms(mali_ptr uniforms, unsigned uniform_count)
@@ -560,6 +557,7 @@ pandecode_uniforms(mali_ptr uniforms, unsigned uniform_count)
         free(ptr);
         pandecode_log("\n");
 }
+#endif
 
 static const char *
 shader_type_for_job(unsigned type)
@@ -731,6 +729,7 @@ pandecode_bifrost_texture(
 }
 #endif
 
+#if PAN_ARCH <= 7
 static void
 pandecode_blend_shader_disassemble(mali_ptr shader, int job_no, int job_type,
                                    unsigned gpu_id)
@@ -812,7 +811,6 @@ pandecode_samplers(mali_ptr samplers, unsigned sampler_count, int job_no)
         pandecode_log("\n");
 }
 
-#if PAN_ARCH <= 7
 static void
 pandecode_dcd(const struct MALI_DRAW *p,
               int job_no, enum mali_job_type job_type,
