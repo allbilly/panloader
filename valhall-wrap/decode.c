@@ -33,6 +33,8 @@
 #include <ctype.h>
 #include "decode.h"
 
+#include "disassemble.h"
+
 #define PAN_ARCH 9
 #define GENX(X) X##_v9
 #define PRINTFLIKE(x,y) 
@@ -593,7 +595,7 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
         struct midgard_disasm_stats stats;
 
 #if PAN_ARCH >= 9
-	/* TODO */
+	disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz);
 #elif PAN_ARCH >= 6 && PAN_ARCH <= 7
         disassemble_bifrost(pandecode_dump_stream, code, sz, true);
 
@@ -1167,6 +1169,164 @@ pandecode_cache_flush_job(const struct pandecode_mapped_memory *mem,
         pandecode_log("\n");
 }
 
+#if PAN_ARCH >= 9
+static void
+dump_fau(mali_ptr addr, unsigned count, const char *name)
+{
+        struct pandecode_mapped_memory *mem =
+                pandecode_find_mapped_gpu_mem_containing(addr);
+        const uint32_t *PANDECODE_PTR_VAR(raw, mem, addr);
+
+	pandecode_validate_buffer(addr, count * 8);
+
+        fprintf(pandecode_dump_stream, "%s:\n", name);
+        for (unsigned i = 0; i < count; ++i) {
+                fprintf(pandecode_dump_stream, "  %08X %08X\n",
+                                raw[2*i], raw[2*i + 1]);
+        }
+        fprintf(pandecode_dump_stream, "\n");
+}
+
+static mali_ptr
+pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
+{
+        MAP_ADDR(SHADER, addr, cl);
+        pan_unpack(cl, SHADER, desc);
+
+        assert(desc.type == 8);
+
+        DUMP_UNPACKED(SHADER, desc, "%s Shader:\n", label);
+        pandecode_shader_disassemble(desc.binary, 0, 0, gpu_id);
+        return desc.binary;
+}
+
+static void
+pandecode_resources(mali_ptr addr, unsigned size)
+{
+        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
+        const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
+        assert((size % 0x20) == 0);
+
+        for (unsigned i = 0; i < size; i += 0x20) {
+                unsigned type = (cl[i] & 0xF);
+
+                switch (type) {
+                case MALI_DESCRIPTOR_TYPE_SAMPLER:
+                        DUMP_CL(SAMPLER, cl + i, "Sampler:\n");
+                        break;
+                case MALI_DESCRIPTOR_TYPE_TEXTURE:
+                        pandecode_bifrost_texture(cl + i, 0, i);
+                        break;
+                case MALI_DESCRIPTOR_TYPE_ATTRIBUTE:
+                        DUMP_CL(ATTRIBUTE, cl + i, "Attribute:\n");
+                        break;
+                case MALI_DESCRIPTOR_TYPE_BUFFER:
+                        DUMP_CL(BUFFER, cl + i, "Buffer:\n");
+                        break;
+                default:
+                        fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
+                        break;
+                }
+        }
+}
+
+static void
+pandecode_resource_tables(mali_ptr addr, const char *label)
+{
+        fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
+        addr = addr & ~0xF;
+
+        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
+        unsigned count = 8; // TODO: what is the actual count? at least 5.
+        const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
+
+        for (unsigned i = 0; i < count; ++i) {
+                pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
+                DUMP_UNPACKED(RESOURCE, entry, "Entry %u:\n", i);
+
+                if (entry.address)
+                        pandecode_resources(entry.address, entry.size);
+        }
+}
+
+static void
+pandecode_depth_stencil(mali_ptr addr)
+{
+	MAP_ADDR(DEPTH_STENCIL, addr, cl);
+	pan_unpack(cl, DEPTH_STENCIL, desc);
+	DUMP_UNPACKED(DEPTH_STENCIL, desc, "Depth/stencil");
+}
+
+static void
+pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
+                          mali_ptr job, unsigned gpu_id)
+{
+	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
+	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
+
+	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
+
+	if (payload.varying.shader)
+		pandecode_shader(payload.varying.shader, "Varying", gpu_id);
+
+	pandecode_shader(payload.position.shader, "Position", gpu_id);
+	pandecode_depth_stencil(payload.depth_stencil);
+
+        struct pandecode_mapped_memory *blend_mem =
+                pandecode_find_mapped_gpu_mem_containing(payload.blend);
+        struct mali_blend_packed *PANDECODE_PTR_VAR(blend_descs, blend_mem, payload.blend);
+
+	mali_ptr blend_shader = pandecode_bifrost_blend(blend_descs, 0, 0, frag_shader);
+	if (blend_shader) {
+		fprintf(pandecode_dump_stream, "Blend shader");
+		pandecode_shader_disassemble(blend_shader, 0, 0, gpu_id);
+	}
+
+	if (payload.fragment.resources)
+		pandecode_resource_tables(payload.fragment.resources, "Fragment resources");
+	if (payload.fragment.thread_storage)
+		pandecode_local_storage(payload.fragment.thread_storage, 0);
+	if (payload.fragment.fau)
+		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
+
+	if (payload.position.resources)
+		pandecode_resource_tables(payload.position.resources, "Position resources");
+	if (payload.position.thread_storage)
+		pandecode_local_storage(payload.position.thread_storage, 0);
+	if (payload.position.fau)
+		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
+
+	if (payload.varying.resources)
+		pandecode_resource_tables(payload.varying.resources, "Varying resources");
+	if (payload.varying.thread_storage)
+		pandecode_local_storage(payload.varying.thread_storage, 0);
+	if (payload.varying.fau)
+		dump_fau(payload.varying.fau, payload.varying.fau_count, "Varying FAU");
+
+	if (payload.tiler)
+		pandecode_bifrost_tiler(payload.tiler, 0);
+
+	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
+}
+
+static void
+pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, unsigned gpu_id)
+{
+	struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
+	pan_section_unpack(p, COMPUTE_JOB, PAYLOAD, payload);
+
+	pandecode_shader(payload.compute.shader, "Shader", gpu_id);
+	if (payload.compute.thread_storage)
+		pandecode_local_storage(payload.compute.thread_storage, 0);
+	if (payload.compute.fau)
+		dump_fau(payload.compute.fau, payload.compute.fau_count, "FAU");
+	if (payload.compute.resources)
+		pandecode_resource_tables(payload.compute.resources, "Resources");
+
+	DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
+}
+#endif
+
 /* Entrypoint to start tracing. jc_gpu_va is the GPU address for the first job
  * in the chain; later jobs are found by walking the chain. Bifrost is, well,
  * if it's bifrost or not. GPU ID is the more finegrained ID (at some point, we
@@ -1222,6 +1382,14 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
                         pandecode_indexed_vertex_job(&h, mem, jc_gpu_va, job_no, gpu_id);
                         break;
 #endif
+#else
+		case MALI_JOB_TYPE_COMPUTE:
+			pandecode_compute_job(mem, jc_gpu_va, gpu_id);
+			break;
+
+		case MALI_JOB_TYPE_IDVS_HELPER:
+			pandecode_idvs_helper_job(mem, jc_gpu_va, gpu_id);
+			break;
 #endif
 
                 case MALI_JOB_TYPE_FRAGMENT:
