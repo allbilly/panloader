@@ -95,30 +95,6 @@ pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out)
 	return pandev_general_allocate(fd, va_pages, va_pages, 0, flags, out);
 }
 
-/**
- * Sync data to/from the GPU explicitly.
- * CPU is a pointer to the CPU-side buffer (CPU address space).
- * GPU is the GPU address to the GPU mapping.
- * Direction is one of MALI_SYNC_TO_DEVICE or MALI_SYNC_FROM_DEVICE
- *
- * Apparently (?), syncs must be page aligned, so a little excess is synced.
- *
- * TODO: Figure out exactly what and when data needs to be synced.
- */
-
-static int
-pandev_sync_gpu(int fd, u8* cpu, u64 gpu, size_t sz, int direction)
-{
-	struct mali_ioctl_sync sync = {
-		.handle = gpu & PAGE_MASK,
-		.user_addr = cpu - (gpu & ~PAGE_MASK),
-		.size = (gpu & ~PAGE_MASK) + sz,
-		.type = direction
-	};
-
-	return pandev_ioctl(fd, MALI_IOCTL_SYNC, &sync);
-}
-
 /* The Memmap Tracking Handle is necessary to be mapped for the kernel
  * driver to be happy. It is still unclear why this is mapped or what
  * we are supposed to dowith the mapped region. TODO
