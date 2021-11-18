@@ -103,7 +103,7 @@ pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out)
 u8*
 pandev_map_mtp(int fd)
 {
-	return mmap(NULL, PAGE_SIZE, PROT_NONE, MAP_SHARED, fd, MALI_MEM_MAP_TRACKING_HANDLE);
+	return mmap(NULL, 4096, PROT_NONE, MAP_SHARED, fd, MALI_MEM_MAP_TRACKING_HANDLE);
 }
 
 int main(int argc, char **argv) {
