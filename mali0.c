@@ -10,12 +10,6 @@
 
 #include <sys/user.h>
 
-/* From Linux arch/arm/include/asm/page.h */
-
-#define PAGE_SHIFT	12
-#define PAGE_SIZE 	(1 << PAGE_SHIFT)
-#define PAGE_MASK 	(~(PAGE_SIZE - 1))
-
 /* From the kernel module */
 
 #define MALI_MEM_MAP_TRACKING_HANDLE (3ull << 12)
@@ -34,8 +28,8 @@ pandev_get_driver_version(int fd, unsigned *major, unsigned *minor)
 
 	/* Report old version for legacy mmap handling */
 	struct mali_ioctl_get_version args = {
-		.major = 8,
-		.minor = 2
+		.major = 11,
+		.minor = 21
 	};
 
 	/* So far this seems to be the only ioctl that uses 0x80 for dir */
@@ -141,12 +135,16 @@ int main(int argc, char **argv) {
 	int rc;
 	unsigned major, minor;
 
+	printf("Trying to demo mali, fd %d\n", fd);
+
 	if (fd < 0)
 		return fd;
 
 	rc = pandev_get_driver_version(fd, &major, &minor);
-	if (rc)
+	if (rc) {
+		printf("Failed to get driver version: %d\n", rc);
 		return rc;
+	}
 
 	printf("Found kernel driver version v%d.%d at /dev/mali0\n",
 	       major, minor);
