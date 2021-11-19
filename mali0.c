@@ -151,7 +151,32 @@ int main(int argc, char **argv) {
 	}
 	gpu_va = (uintptr_t) cpu;
 
+	struct mali_jd_atom_v2 atoms[1] = {
+		{
+			.jc = 0xDEAD0000,
+			.atom_number = 1,
+			.core_req = MALI_JD_REQ_CS,
+			//u8 jobslot;
+			//mali_jd_core_req core_req;          /**< core requirements */
+			//u8 renderpass_id;
+		}
+	};
 
+
+	struct mali_ioctl_job_submit js = {
+		.addr = atoms,
+		.nr_atoms = sizeof(atoms) / sizeof(atoms[0]),
+		.stride = sizeof(atoms[0])
+	};
+
+	rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &js);
+
+	if (rc) {
+		printf("submit failed %d\n", rc);
+		return rc;
+	}
+
+	printf("submit garbage job\n");
 
 	return 0;
 }
