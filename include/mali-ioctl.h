@@ -711,7 +711,6 @@ struct mali_ioctl_sync {
 } __attribute__((packed));
 
 struct mali_ioctl_set_flags {
-	union mali_ioctl_header header;
 	u32 create_flags; /* [in] */
 } __attribute__((packed));
 
