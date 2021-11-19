@@ -81,10 +81,14 @@ pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, int 
 
 	int rc = pandev_ioctl(fd, MALI_IOCTL_MEM_ALLOC, &args);
 
-	if (rc)
+	if (rc) {
+		printf("allocation failed %d\n", rc);
 		return rc;
+	}
 
+	printf("%" PRIx64", %"PRIx64"\n", args.out.flags, args.out.gpu_va);
 	*out = args.out.gpu_va;
+	printf("*out = %"PRIx64"\n", *out);
 
 	return 0;
 }
@@ -137,6 +141,15 @@ int main(int argc, char **argv) {
 		return -1;
 
 	printf("Mapped mtp\n");
+
+	/* Same VA allocation */
+	u64 gpu_va = 0;
+	pandev_standard_allocate(fd, 4096, 0xF | MALI_MEM_SAME_VA, &gpu_va);
+	void *cpu = mmap(NULL, 4096*4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, gpu_va);
+	if (cpu == MAP_FAILED) {
+		printf("map failed at %"PRIx64 "\n", gpu_va);
+	}
+	gpu_va = (uintptr_t) cpu;
 
 
 
