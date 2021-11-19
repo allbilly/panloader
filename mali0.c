@@ -15,12 +15,6 @@
 #define MALI_MEM_MAP_TRACKING_HANDLE (3ull << 12)
 #define MALI_CONTEXT_CREATE_FLAG_NONE 0
 
-int
-pandev_ioctl(int fd, unsigned long request, void *args)
-{
-	return ioctl(fd, request, args);
-}
-
 static int
 pandev_get_driver_version(int fd, unsigned *major, unsigned *minor)
 {
@@ -33,7 +27,7 @@ pandev_get_driver_version(int fd, unsigned *major, unsigned *minor)
 	};
 
 	/* So far this seems to be the only ioctl that uses 0x80 for dir */
-	rc = pandev_ioctl(fd, MALI_IOCTL_GET_VERSION, &args);
+	rc = ioctl(fd, MALI_IOCTL_GET_VERSION, &args);
 	if (rc)
 		return rc;
 
@@ -50,23 +44,7 @@ pandev_set_flags(int fd)
 		.create_flags = MALI_CONTEXT_CREATE_FLAG_NONE
 	};
 
-	return pandev_ioctl(fd, MALI_IOCTL_SET_FLAGS, &args);
-}
-
-static int
-pandev_create_stream(int fd, const char *name, int *out)
-{
-	struct mali_ioctl_stream_create args = {};
-	int rc;
-
-	memcpy(args.name, name, strlen(name));
-
-	rc = pandev_ioctl(fd, MALI_IOCTL_STREAM_CREATE, &args);
-	if (rc)
-		return rc;
-
-	*out = args.fd;
-	return 0;
+	return ioctl(fd, MALI_IOCTL_SET_FLAGS, &args);
 }
 
 int
@@ -78,7 +56,7 @@ pandev_allocate(int fd, int va_pages, int flags, void **cpu, u64 *gpu_va)
 		.in.flags = flags
 	};
 
-	int rc = pandev_ioctl(fd, MALI_IOCTL_MEM_ALLOC, &args);
+	int rc = ioctl(fd, MALI_IOCTL_MEM_ALLOC, &args);
 
 	if (rc) {
 		printf("allocation failed %d\n", rc);
@@ -97,11 +75,6 @@ pandev_allocate(int fd, int va_pages, int flags, void **cpu, u64 *gpu_va)
 
 	return 0;
 }
-
-/* The Memmap Tracking Handle is necessary to be mapped for the kernel
- * driver to be happy. It is still unclear why this is mapped or what
- * we are supposed to dowith the mapped region. TODO
- */
 
 u8*
 pandev_map_mtp(int fd)
@@ -164,7 +137,7 @@ int main(int argc, char **argv) {
 		.stride = sizeof(atoms[0])
 	};
 
-	rc = pandev_ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &js);
+	rc = ioctl(fd, MALI_IOCTL_JOB_SUBMIT, &js);
 
 	if (rc) {
 		printf("submit failed %d\n", rc);
