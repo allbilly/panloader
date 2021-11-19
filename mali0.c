@@ -35,19 +35,21 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 {
 	struct ptr output = galloc(&heap, 1024);
 
-	uint8_t prog[8] = {
-		0, 0, 0, 0, 0, 0xc0, 0, 0x78
+	uint8_t prog[] = {
+		0xc0, 0xbe, 0xba, 0xfe, 0xca, 0xc0, 0x10, 0x01,
+		0x80, 0x00, 0x00, 0x18, 0x02, 0x40, 0x61, 0x78
 	};
 
 	memcpy(shaders.cpu, prog, sizeof(prog));
 
-	/* TODO: instructions */
+	struct ptr fau = galloc(&heap, 1024);
+	u64 *fau_cpu = fau.cpu;
+	fau_cpu[0] = output.gpu;
 
 	struct ptr resources = galloc(&heap, 1024);
 	pan_pack(resources.cpu, RESOURCE, cfg) {
 		//
 	}
-
 
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
@@ -78,9 +80,11 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 		cfg.unk_0 = 0x2;
 		cfg.unk_1 = 0x8010;
 
+		cfg.compute.fau_count = 1;
 		cfg.compute.resources = resources.gpu;
 		cfg.compute.shader = shader.gpu;
 		cfg.compute.thread_storage = tsd.gpu;
+		cfg.compute.fau = fau.gpu;
 	}
 
 	return jc.gpu;
