@@ -125,12 +125,20 @@ int main(int argc, char **argv) {
 	printf("Found kernel driver version v%d.%d at /dev/mali0\n",
 	       major, minor);
 
+	rc = pandev_set_flags(fd);
+	if (rc) {
+		printf("Failed to set flags %d\n", rc);
+		return rc;
+	}
+
+	printf("Set flags\n");
+
 	if (pandev_map_mtp(fd) == MAP_FAILED)
 		return -1;
 
-	rc = pandev_set_flags(fd);
-	if (rc)
-		return rc;
+	printf("Mapped mtp\n");
+
+
 
 	return 0;
 }
