@@ -35,14 +35,52 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 {
 	struct ptr output = galloc(&heap, 1024);
 
+	uint8_t prog[8] = {
+		0, 0, 0, 0, 0, 0xc0, 0, 0x78
+	};
+
+	memcpy(shaders.cpu, prog, sizeof(prog));
+
+	/* TODO: instructions */
+
+	struct ptr resources = galloc(&heap, 1024);
+	pan_pack(resources.cpu, RESOURCE, cfg) {
+		//
+	}
+
+
+	struct ptr tsd = galloc(&heap, 1024);
+	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
+		cfg.tls_base_pointer = (1ull << 60);
+	}
+
+	struct ptr shader = galloc(&heap, 1024);
+	pan_pack(shader.cpu, SHADER, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_COMPUTE;
+		cfg.unk_2 = 1;
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
+		cfg.binary = shaders.gpu;
+	}
+
 	struct ptr jc = galloc(&heap, 1024);
 	pan_pack(jc.cpu, JOB_HEADER, cfg) {
-		cfg.type = MALI_JOB_TYPE_WRITE_VALUE;
+		cfg.type = MALI_JOB_TYPE_COMPUTE;
 		cfg.index = 1;
 	}
-	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, WRITE_VALUE_JOB_PAYLOAD, cfg) {
-		cfg.address = output.gpu;
-		cfg.type = MALI_WRITE_VALUE_TYPE_SYSTEM_TIMESTAMP;
+	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, COMPUTE_PAYLOAD, cfg) {
+		cfg.workgroup_size_x = 1;
+		cfg.workgroup_size_y = 1;
+		cfg.workgroup_size_z = 1;
+		cfg.workgroup_count_x = 1;
+		cfg.workgroup_count_y = 1;
+		cfg.workgroup_count_z = 1;
+
+		cfg.unk_0 = 0x2;
+		cfg.unk_1 = 0x8010;
+
+		cfg.compute.resources = resources.gpu;
+		cfg.compute.shader = shader.gpu;
+		cfg.compute.thread_storage = tsd.gpu;
 	}
 
 	return jc.gpu;
@@ -155,7 +193,7 @@ int main(int argc, char **argv) {
 		{
 			.jc = demo(main, shader),
 			.atom_number = 1,
-			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_PERMON,
+			.core_req = MALI_JD_REQ_CS,
 		}
 	};
 
