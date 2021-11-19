@@ -42,8 +42,7 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 	}
 	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, WRITE_VALUE_JOB_PAYLOAD, cfg) {
 		cfg.address = output.gpu;
-		cfg.type = MALI_WRITE_VALUE_TYPE_IMMEDIATE_64;
-		cfg.immediate_value = 0xCAFEBABEDEADBEEFull;
+		cfg.type = MALI_WRITE_VALUE_TYPE_SYSTEM_TIMESTAMP;
 	}
 
 	return jc.gpu;
@@ -156,7 +155,7 @@ int main(int argc, char **argv) {
 		{
 			.jc = demo(main, shader),
 			.atom_number = 1,
-			.core_req = MALI_JD_REQ_CS,
+			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_PERMON,
 		}
 	};
 
