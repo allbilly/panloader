@@ -5,10 +5,23 @@
 #include <errno.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <assert.h>
 
 #include <mali-ioctl.h>
 
 #include <sys/user.h>
+
+struct ptr {
+	void *cpu;
+	u64 gpu;
+};
+
+/* Valhall data structures demo */
+
+static void demo(struct ptr heap, struct ptr shaders)
+{
+
+}
 
 /* From the kernel module */
 
@@ -40,8 +53,8 @@ pandev_set_flags(int fd)
 	return ioctl(fd, MALI_IOCTL_SET_FLAGS, &args);
 }
 
-int
-pandev_allocate(int fd, int va_pages, int flags, void **cpu, u64 *gpu_va)
+struct ptr
+pandev_allocate(int fd, int va_pages, int flags)
 {
 	union mali_ioctl_mem_alloc args = {
 		.in.va_pages = va_pages,
@@ -50,23 +63,15 @@ pandev_allocate(int fd, int va_pages, int flags, void **cpu, u64 *gpu_va)
 	};
 
 	int rc = ioctl(fd, MALI_IOCTL_MEM_ALLOC, &args);
-
-	if (rc) {
-		printf("allocation failed %d\n", rc);
-		return rc;
-	}
+	assert (rc == 0);
 
 	void *map = mmap(NULL, va_pages * 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, args.out.gpu_va);
+	assert (map != MAP_FAILED);
 
-	if (map == MAP_FAILED) {
-		printf("map failed\n");
-		return -1;
-	}
-
-	*cpu = (void *) (uintptr_t) map;
-	*gpu_va = (uintptr_t) map;
-
-	return 0;
+	return (struct ptr) {
+		.cpu = (void *) (uintptr_t) map,
+		.gpu = (uintptr_t) map
+	};
 }
 
 u8*
@@ -107,18 +112,25 @@ int main(int argc, char **argv) {
 
 	printf("Mapped mtp\n");
 
-	void *main_cpu;
-	u64 main_gpu = 0;
-	pandev_allocate(fd, 4096, 
+	struct ptr main = pandev_allocate(fd, 4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
 		       MALI_MEM_PROT_GPU_RD |
 		       MALI_MEM_PROT_GPU_WR |
-		       MALI_MEM_SAME_VA, &main_cpu, &main_gpu);
+		       MALI_MEM_SAME_VA);
+
+	struct ptr shader = pandev_allocate(fd, 4096, 
+		       MALI_MEM_PROT_CPU_RD |
+		       MALI_MEM_PROT_CPU_WR |
+		       MALI_MEM_PROT_GPU_RD |
+		       MALI_MEM_PROT_GPU_EX |
+		       MALI_MEM_SAME_VA);
+
+	demo(main, shader);
 
 	struct mali_jd_atom_v2 atoms[1] = {
 		{
-			.jc = main_gpu,
+			.jc = main.gpu,
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS,
 		}
