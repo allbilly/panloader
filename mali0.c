@@ -18,9 +18,35 @@ struct ptr {
 
 /* Valhall data structures demo */
 
-static void demo(struct ptr heap, struct ptr shaders)
+struct ptr galloc(struct ptr *pool, size_t sz)
 {
+	sz = (sz + 4096) & ~4095; // ALIGN
 
+	struct ptr tmp = *pool;
+	pool->cpu += sz;
+	pool->gpu += sz;
+	return tmp;
+}
+
+
+#include "build/pack.h"
+
+static u64 demo(struct ptr heap, struct ptr shaders)
+{
+	struct ptr output = galloc(&heap, 1024);
+
+	struct ptr jc = galloc(&heap, 1024);
+	pan_pack(jc.cpu, JOB_HEADER, cfg) {
+		cfg.type = MALI_JOB_TYPE_WRITE_VALUE;
+		cfg.index = 1;
+	}
+	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, WRITE_VALUE_JOB_PAYLOAD, cfg) {
+		cfg.address = output.gpu;
+		cfg.type = MALI_WRITE_VALUE_TYPE_IMMEDIATE_64;
+		cfg.immediate_value = 0xCAFEBABEDEADBEEFull;
+	}
+
+	return jc.gpu;
 }
 
 /* From the kernel module */
@@ -126,11 +152,9 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_EX |
 		       MALI_MEM_SAME_VA);
 
-	demo(main, shader);
-
 	struct mali_jd_atom_v2 atoms[1] = {
 		{
-			.jc = main.gpu,
+			.jc = demo(main, shader),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS,
 		}
@@ -149,7 +173,8 @@ int main(int argc, char **argv) {
 		return rc;
 	}
 
-	printf("submit garbage job\n");
+	printf("submitted\n");
+	printf("result %" PRIx64 "\n", *((u64 *) main.cpu));
 
 	return 0;
 }
