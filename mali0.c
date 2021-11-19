@@ -70,12 +70,11 @@ pandev_create_stream(int fd, const char *name, int *out)
 }
 
 int
-pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, int flags, u64 *out)
+pandev_allocate(int fd, int va_pages, int flags, void **cpu, u64 *gpu_va)
 {
 	union mali_ioctl_mem_alloc args = {
 		.in.va_pages = va_pages,
-		.in.commit_pages = commit_pages,
-		.in.extent = extent,
+		.in.commit_pages = va_pages,
 		.in.flags = flags
 	};
 
@@ -86,17 +85,17 @@ pandev_general_allocate(int fd, int va_pages, int commit_pages, int extent, int 
 		return rc;
 	}
 
-	printf("%" PRIx64", %"PRIx64"\n", args.out.flags, args.out.gpu_va);
-	*out = args.out.gpu_va;
-	printf("*out = %"PRIx64"\n", *out);
+	void *map = mmap(NULL, va_pages * 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, args.out.gpu_va);
+
+	if (map == MAP_FAILED) {
+		printf("map failed\n");
+		return -1;
+	}
+
+	*cpu = (void *) (uintptr_t) map;
+	*gpu_va = (uintptr_t) map;
 
 	return 0;
-}
-
-int
-pandev_standard_allocate(int fd, int va_pages, int flags, u64 *out)
-{
-	return pandev_general_allocate(fd, va_pages, va_pages, 0, flags, out);
 }
 
 /* The Memmap Tracking Handle is necessary to be mapped for the kernel
@@ -142,26 +141,22 @@ int main(int argc, char **argv) {
 
 	printf("Mapped mtp\n");
 
-	/* Same VA allocation */
-	u64 gpu_va = 0;
-	pandev_standard_allocate(fd, 4096, 0xF | MALI_MEM_SAME_VA, &gpu_va);
-	void *cpu = mmap(NULL, 4096*4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, gpu_va);
-	if (cpu == MAP_FAILED) {
-		printf("map failed at %"PRIx64 "\n", gpu_va);
-	}
-	gpu_va = (uintptr_t) cpu;
+	void *main_cpu;
+	u64 main_gpu = 0;
+	pandev_allocate(fd, 4096, 
+		       MALI_MEM_PROT_CPU_RD |
+		       MALI_MEM_PROT_CPU_WR |
+		       MALI_MEM_PROT_GPU_RD |
+		       MALI_MEM_PROT_GPU_WR |
+		       MALI_MEM_SAME_VA, &main_cpu, &main_gpu);
 
 	struct mali_jd_atom_v2 atoms[1] = {
 		{
-			.jc = 0xDEAD0000,
+			.jc = main_gpu,
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS,
-			//u8 jobslot;
-			//mali_jd_core_req core_req;          /**< core requirements */
-			//u8 renderpass_id;
 		}
 	};
-
 
 	struct mali_ioctl_job_submit js = {
 		.addr = atoms,
