@@ -90,11 +90,8 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	return jc.gpu;
 }
 
-static u64 demo_frag(struct ptr heap, struct ptr shaders, struct ptr rt0)
+static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct ptr rt0)
 {
-	struct ptr tiler = galloc(&heap, 1024);
-	memset(tiler.cpu, 0, 1024); // TODO?
-
 	struct ptr samples = galloc(&heap, 1024);
 	uint16_t *sample = samples.cpu;
 	for (int i = 0; i < 64; ++i)
@@ -116,11 +113,12 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, struct ptr rt0)
 		cfg.render_target_count = 1;
 		cfg.color_buffer_allocation = 1024;
 		cfg.z_internal_format = MALI_ZS_FORMAT_D24;
-//		cfg.tiler = tiler.gpu;
+		cfg.tiler = tiler;
 	}
 
 	pan_pack(framebuffer.cpu + MALI_FRAMEBUFFER_LENGTH, RENDER_TARGET, cfg) {
 		cfg.internal_format = MALI_COLOR_BUFFER_INTERNAL_FORMAT_R8G8B8A8;
+		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
 		cfg.write_enable = true;
 		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
 		cfg.writeback_msaa = MALI_MSAA_SINGLE;
@@ -132,9 +130,6 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, struct ptr rt0)
 		cfg.clear.color_1 = 0xcafecafe;
 		cfg.clear.color_2 = 0xcafecafe;
 		cfg.clear.color_3 = 0xcafecafe;
-
-		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
-		cfg.dithering_enable = true;
 	}
 
 	struct ptr jc = galloc(&heap, 1024);
@@ -271,7 +266,7 @@ int main(int argc, char **argv) {
 		}
 #endif
 		{
-			.jc = demo_frag(main, shader, rt0),
+			.jc = demo_frag(main, shader, 0, rt0),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_FS,
 		}
