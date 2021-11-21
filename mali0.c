@@ -90,6 +90,108 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	return jc.gpu;
 }
 
+static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
+{
+	struct ptr output = galloc(&heap, 1024);
+
+	uint8_t prog[] = {
+		0xc0, 0xbe, 0xba, 0xfe, 0xca, 0xc0, 0x10, 0x01,
+		0x80, 0x00, 0x00, 0x18, 0x02, 0x40, 0x61, 0x78
+	};
+
+	memcpy(shaders.cpu, prog, sizeof(prog));
+
+	struct ptr fau = galloc(&heap, 1024);
+	u64 *fau_cpu = fau.cpu;
+	fau_cpu[0] = output.gpu;
+
+	struct ptr resources = galloc(&heap, 1024);
+	pan_pack(resources.cpu, RESOURCE, cfg) {
+		//
+	}
+
+	struct ptr tsd = galloc(&heap, 1024);
+	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
+		cfg.tls_base_pointer = (1ull << 60);
+	}
+
+	struct ptr shader = galloc(&heap, 1024);
+	pan_pack(shader.cpu, SHADER, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_COMPUTE;
+		cfg.is_not_coordinate_shader = 1;
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
+		cfg.binary = shaders.gpu;
+	}
+
+	struct ptr zs = galloc(&heap, 1024);
+	pan_pack(zs.cpu, DEPTH_STENCIL, cfg) {
+		cfg.front_compare_function = MALI_FUNC_ALWAYS;
+		cfg.front_stencil_fail = MALI_STENCIL_OP_KEEP;
+		cfg.front_depth_fail = MALI_STENCIL_OP_KEEP;
+		cfg.front_depth_pass = MALI_STENCIL_OP_KEEP;
+		cfg.back_compare_function = MALI_FUNC_ALWAYS;
+		cfg.back_stencil_fail = MALI_STENCIL_OP_KEEP;
+		cfg.back_depth_fail = MALI_STENCIL_OP_KEEP;
+		cfg.back_depth_pass = MALI_STENCIL_OP_KEEP;
+		cfg.stencil_test_enable = false;
+		cfg.front_write_mask = 0xFF;
+		cfg.front_value_mask = 0xFF;
+		cfg.back_write_mask = 0xFF;
+		cfg.back_value_mask = 0xFF;
+		cfg.unk_1 = true;
+		cfg.unk_2 = true;
+		cfg.depth_function = MALI_FUNC_ALWAYS;
+	}
+
+	struct ptr blend = galloc(&heap, 1024);
+	pan_pack(blend.cpu, BLEND, cfg) {
+		cfg.enable = true;
+
+		cfg.equation.rgb.a = MALI_BLEND_OPERAND_A_SRC;
+		cfg.equation.rgb.b = MALI_BLEND_OPERAND_B_SRC;
+		cfg.equation.rgb.c = MALI_BLEND_OPERAND_C_ZERO;
+		cfg.equation.alpha.a = MALI_BLEND_OPERAND_A_SRC;
+		cfg.equation.alpha.b = MALI_BLEND_OPERAND_B_SRC;
+		cfg.equation.alpha.c = MALI_BLEND_OPERAND_C_ZERO;
+		cfg.equation.color_mask = 0xF;
+
+		cfg.internal.mode = MALI_BLEND_MODE_OPAQUE;
+		cfg.internal.fixed_function.num_comps = 4;
+		cfg.internal.fixed_function.conversion.memory_format = (MALI_RGBA8_UNORM << 12);
+		cfg.internal.fixed_function.conversion.register_format = MALI_REGISTER_FILE_FORMAT_F16;
+	}
+
+	struct ptr jc = galloc(&heap, 1024);
+	pan_pack(jc.cpu, JOB_HEADER, cfg) {
+		cfg.type = MALI_JOB_TYPE_IDVS_HELPER;
+		cfg.index = 1;
+	}
+	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, IDVS_HELPER_PAYLOAD, cfg) {
+		cfg.primitive.draw_mode = MALI_DRAW_MODE_TRIANGLES;
+		cfg.primitive.first_provoking_vertex = false;
+		cfg.primitive.index_count = 3;
+		cfg.instance_count = 1;
+		cfg.vertex_output_bytes = 16;
+		cfg.tiler = tiler;
+		cfg.scissor.scissor_maximum_x = 255;
+		cfg.scissor.scissor_maximum_y = 255;
+		cfg.line_width = 1.0;
+		cfg.pixel_kill_operation = MALI_PIXEL_KILL_FORCE_EARLY;
+		cfg.zs_update_operation = MALI_PIXEL_KILL_FORCE_EARLY;
+		cfg.clear_colour_depth = true;
+		cfg.unk_25 = 0x1FFFF;
+		cfg.unk_31 = 1.0;
+		cfg.depth_stencil = zs.gpu;
+		cfg.blend_unk = 2;
+		cfg.blend = blend.gpu;
+
+		// TODO: Draws
+	}
+
+	return jc.gpu;
+}
+
+
 static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct ptr rt0)
 {
 	struct ptr samples = galloc(&heap, 1024);
@@ -257,18 +359,18 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_EX |
 		       MALI_MEM_SAME_VA);
 
-	struct mali_jd_atom_v2 atoms[1] = {
-#if 0
+	struct mali_jd_atom_v2 atoms[] = {
 		{
-			.jc = demo(main, shader),
+			.jc = demo_idvs(main, shader, 0),
 			.atom_number = 1,
-			.core_req = MALI_JD_REQ_CS,
-		}
-#endif
+			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T,
+		},
 		{
 			.jc = demo_frag(main, shader, 0, rt0),
-			.atom_number = 1,
+			.atom_number = 2,
 			.core_req = MALI_JD_REQ_FS,
+			.pre_dep[0].atom_id = 1,
+			.pre_dep[0].dependency_type = MALI_JD_DEP_TYPE_DATA,
 		}
 
 	};
