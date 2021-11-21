@@ -90,6 +90,31 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	return jc.gpu;
 }
 
+static u64 demo_tiler(struct ptr heap)
+{
+	struct ptr tiler_heap = galloc(&heap, 2097152);
+
+	struct ptr tiler_heap_descriptor = galloc(&heap, 1024);
+
+	pan_pack(tiler_heap_descriptor.cpu, TILER_HEAP, cfg) {
+		cfg.size = 2097152;
+		cfg.base = tiler_heap.gpu;
+		cfg.bottom = tiler_heap.gpu;
+		cfg.top = tiler_heap.gpu + cfg.size;
+	}
+
+	struct ptr tiler_context = galloc(&heap, 1024);
+	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
+		cfg.hierarchy_mask = 202;
+		cfg.fb_width = 256;
+		cfg.fb_height = 256;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.heap = tiler_heap_descriptor.gpu;
+	}
+
+	return tiler_context.gpu;
+}
+
 static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 {
 	struct ptr output = galloc(&heap, 1024);
@@ -178,8 +203,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.primitive.index_count = 3;
 		cfg.instance_count = 1;
 		cfg.vertex_output_bytes = 16;
-		//cfg.tiler = tiler;
-		cfg.tiler = 0xCAFE0000;
+		cfg.tiler = tiler;
 		cfg.scissor.scissor_maximum_x = 255;
 		cfg.scissor.scissor_maximum_y = 255;
 		cfg.line_width = 1.0;
@@ -192,6 +216,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		// DATA_INVALID_FAULT if this isn't set ...
 		// ... and this is set by the GPU, maybe one of the earlier
 		// compute jobs Needs to be investigated!
+		// Gates everything else, then the tiler is looked up.
 		cfg.unk_26 = 1;
 
 		cfg.unk_31 = 1.0;
@@ -371,14 +396,6 @@ int main(int argc, char **argv) {
 
 	printf("Mapped mtp\n");
 
-	struct ptr tiler = pandev_allocate(fd, 4096, 
-		       MALI_MEM_PROT_CPU_RD |
-		       MALI_MEM_PROT_CPU_WR |
-		       MALI_MEM_PROT_GPU_RD |
-		       MALI_MEM_PROT_GPU_WR |
-		       MALI_MEM_SAME_VA);
-	memset(tiler.cpu, 0, 4096);
-
 	struct ptr main = pandev_allocate(fd, 4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
@@ -400,9 +417,11 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_EX |
 		       MALI_MEM_SAME_VA);
 
+	u64 tiler = demo_tiler(main);
+
 	struct mali_jd_atom_v2 atoms[] = {
 		{
-			.jc = demo_idvs(main, shader, tiler.gpu),
+			.jc = demo_idvs(main, shader, tiler),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP,
 		},
