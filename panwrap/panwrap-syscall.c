@@ -467,8 +467,6 @@ static const struct pandecode_flag_info alloc_flag_info[] = {
 };
 #undef FLAG_INFO
 
-#include <rval.h>
-
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -752,8 +750,8 @@ int ioctl(int fd, int _request, ...)
 
                                memcpy(buf, props_g72, ret);
 
-                               buf8[4] = 0x01;//rval("lo", 0x21);
-                               buf8[5] = 0x92;//rval("hi", 0x62);
+                               buf8[4] = 0x91;
+                               buf8[5] = 0x90;
                        }
                }
 
