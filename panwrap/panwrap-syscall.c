@@ -175,7 +175,7 @@ open64(const char *path, int flags, ...)
 // 2: fake everything, don't call kernel
 // 3: use panfrost for BOs, don't submit GPU jobs
 // 4: use panfrost kernel driver
-static int fake = 4;
+static int fake = 2;
 
 struct panfrost_device *pan_dev;
 
@@ -467,6 +467,8 @@ static const struct pandecode_flag_info alloc_flag_info[] = {
 };
 #undef FLAG_INFO
 
+#include <rval.h>
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -735,6 +737,9 @@ int ioctl(int fd, int _request, ...)
                                assert(dump->size >= ret);
 
                                memcpy(buf, props_g72, ret);
+
+                               buf8[4] = 0x01;//rval("lo", 0x21);
+                               buf8[5] = 0x92;//rval("hi", 0x62);
                        }
                }
 
