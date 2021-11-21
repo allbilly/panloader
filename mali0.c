@@ -460,15 +460,13 @@ int main(int argc, char **argv) {
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP,
 		},
-#if 0
 		{
-			.jc = demo_frag(main, shader, tiler.gpu, rt0),
+			.jc = demo_frag(main, shader, tiler, rt0),
 			.atom_number = 2,
 			.core_req = MALI_JD_REQ_FS,
 			.pre_dep[0].atom_id = 1,
 			.pre_dep[0].dependency_type = MALI_JD_DEP_TYPE_DATA,
 		}
-#endif
 
 	};
 
@@ -484,6 +482,8 @@ int main(int argc, char **argv) {
 		printf("submit failed %d\n", rc);
 		return rc;
 	}
+
+usleep(500);
 
 	printf("submitted\n");
 	printf("result %" PRIx64 "\n", *((u64 *) rt0.cpu));
