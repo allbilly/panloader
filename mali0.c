@@ -397,7 +397,7 @@ int main(int argc, char **argv) {
 		{
 			.jc = demo_idvs(main, shader, tiler.gpu),
 			.atom_number = 1,
-			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T,
+			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP,
 		},
 #if 0
 		{
