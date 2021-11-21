@@ -1011,6 +1011,7 @@
   </struct>
 
   <struct name="Tiler Heap" align="64">
+    <field name="Unknown" size="32" start="0:0" type="hex" default="0x329"/>
     <field name="Size" size="32" start="1:0" type="uint" modifier="align(4096)"/>
     <field name="Base" size="64" start="2:0" type="address"/>
     <field name="Bottom" size="64" start="4:0" type="address"/>
