@@ -8,6 +8,8 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
 
 #define BIT(b) (1ull << (b))
 #define MASK(count) ((1ull << (count)) - 1)
@@ -40,13 +42,15 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 {
 	assert((size & 7) == 0);
 
+        unsigned i;
+
 	/* Segment into 8-byte instructions */
-	for (unsigned i = 0; i < (size / 8); ++i) {
+	for (i = 0; i < (size / 8); ++i) {
 		uint64_t instr = code[i];
 
 		/* TODO: is there a stop-bit? or does all-0's mean stop? */
 		if (instr == 0)
-			return;
+			break;
 
 		/* Print byte pattern */
 		for (unsigned j = 0; j < 8; ++j)
@@ -57,6 +61,14 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		va_disasm_instr(fp, instr);
 		fprintf(fp, "\n");
 	}
+
+        static int count = 0;
+        char buf[256];
+        snprintf(buf, 256, "/tmp/vallhall-shader-%i.bin", count++);
+        fprintf(fp, "Dumping shader to '%s'\n", buf);
+        int fd = creat(buf, 0666);
+        write(fd, code, i * 8);
+        close(fd);
 }
 
 #endif
