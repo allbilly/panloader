@@ -55,7 +55,7 @@ static float uif(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t pan_fui(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static unsigned util_logbase2(uint32_t b) { return 31 - __builtin_clz(b | 1); }
 static bool util_is_power_of_two_nonzero(uint32_t b) { return (b != 0) && __builtin_popcount(b) == 1; }
-#define ALIGN_POT(x, pot) (((x) + ((pot) - 1)) & ~(pot))
+#define ALIGN_POT(x, pot) (((x) + ((pot) - 1)) & ~((pot) - 1))
 
 #define __gen_unpack_float(x, y, z) uif(__gen_unpack_uint(x, y, z))
 

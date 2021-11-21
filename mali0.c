@@ -11,6 +11,8 @@
 
 #include <sys/user.h>
 
+unsigned MARK = 0;
+
 struct ptr {
 	void *cpu;
 	u64 gpu;
@@ -22,10 +24,14 @@ struct ptr galloc(struct ptr *pool, size_t sz)
 {
 	sz = (sz + 4096) & ~4095; // ALIGN
 
-	struct ptr tmp = *pool;
-	pool->cpu += sz;
-	pool->gpu += sz;
-	return tmp;
+	struct ptr ret = {
+		.cpu = pool->cpu + MARK,
+		.gpu = pool->gpu + MARK
+	};
+
+	MARK += sz;
+
+	return ret;
 }
 
 
