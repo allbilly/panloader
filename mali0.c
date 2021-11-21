@@ -31,7 +31,7 @@ struct ptr galloc(struct ptr *pool, size_t sz)
 
 #include "build/pack.h"
 
-static u64 demo(struct ptr heap, struct ptr shaders)
+static u64 demo_compute(struct ptr heap, struct ptr shaders)
 {
 	struct ptr output = galloc(&heap, 1024);
 
@@ -59,7 +59,7 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 	struct ptr shader = galloc(&heap, 1024);
 	pan_pack(shader.cpu, SHADER, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_COMPUTE;
-		cfg.unk_2 = 1;
+		cfg.is_not_coordinate_shader = 1;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
 		cfg.binary = shaders.gpu;
 	}
@@ -89,6 +89,68 @@ static u64 demo(struct ptr heap, struct ptr shaders)
 
 	return jc.gpu;
 }
+
+static u64 demo_frag(struct ptr heap, struct ptr shaders, struct ptr rt0)
+{
+	struct ptr tiler = galloc(&heap, 1024);
+	memset(tiler.cpu, 0, 1024); // TODO?
+
+	struct ptr samples = galloc(&heap, 1024);
+	uint16_t *sample = samples.cpu;
+	for (int i = 0; i < 64; ++i)
+		sample[i] = 128;
+
+	struct ptr framebuffer = galloc(&heap, 1024);
+	pan_pack(framebuffer.cpu, FRAMEBUFFER_PARAMETERS, cfg) {
+		cfg.sample_locations = samples.gpu;
+		cfg.frame_shader_dcds = 0; // TODO
+		cfg.width = 256;
+		cfg.height = 256;
+		cfg.bound_max_x = 255;
+		cfg.bound_max_y = 255;
+		cfg.sample_count = 1;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.effective_tile_size = 256;
+		cfg.x_downsampling_scale = 4; // XXX
+		cfg.y_downsampling_scale = 3; // XXX
+		cfg.render_target_count = 1;
+		cfg.color_buffer_allocation = 1024;
+		cfg.z_internal_format = MALI_ZS_FORMAT_D24;
+//		cfg.tiler = tiler.gpu;
+	}
+
+	pan_pack(framebuffer.cpu + MALI_FRAMEBUFFER_LENGTH, RENDER_TARGET, cfg) {
+		cfg.internal_format = MALI_COLOR_BUFFER_INTERNAL_FORMAT_R8G8B8A8;
+		cfg.write_enable = true;
+		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
+		cfg.writeback_msaa = MALI_MSAA_SINGLE;
+		cfg.swizzle = 1672;
+		cfg.clean_pixel_write_enable = true;
+		cfg.rgb.base = rt0.gpu;
+		cfg.rgb.row_stride = 256*4;
+		cfg.clear.color_0 = 0xcafecafe;
+		cfg.clear.color_1 = 0xcafecafe;
+		cfg.clear.color_2 = 0xcafecafe;
+		cfg.clear.color_3 = 0xcafecafe;
+
+		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
+		cfg.dithering_enable = true;
+	}
+
+	struct ptr jc = galloc(&heap, 1024);
+	pan_pack(jc.cpu, JOB_HEADER, cfg) {
+		cfg.type = MALI_JOB_TYPE_FRAGMENT;
+		cfg.index = 1;
+	}
+	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, FRAGMENT_JOB_PAYLOAD, cfg) {
+		cfg.bound_max_x = 15;
+		cfg.bound_max_y = 15;
+		cfg.framebuffer = framebuffer.gpu | 1;
+	}
+
+	return jc.gpu;
+}
+
 
 /* From the kernel module */
 
@@ -186,6 +248,13 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_WR |
 		       MALI_MEM_SAME_VA);
 
+	struct ptr rt0 = pandev_allocate(fd, (256*256*4)/4096, 
+		       MALI_MEM_PROT_CPU_RD |
+		       MALI_MEM_PROT_CPU_WR |
+		       MALI_MEM_PROT_GPU_RD |
+		       MALI_MEM_PROT_GPU_WR |
+		       MALI_MEM_SAME_VA);
+
 	struct ptr shader = pandev_allocate(fd, 4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
@@ -194,11 +263,19 @@ int main(int argc, char **argv) {
 		       MALI_MEM_SAME_VA);
 
 	struct mali_jd_atom_v2 atoms[1] = {
+#if 0
 		{
 			.jc = demo(main, shader),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS,
 		}
+#endif
+		{
+			.jc = demo_frag(main, shader, rt0),
+			.atom_number = 1,
+			.core_req = MALI_JD_REQ_FS,
+		}
+
 	};
 
 	struct mali_ioctl_job_submit js = {
@@ -215,7 +292,7 @@ int main(int argc, char **argv) {
 	}
 
 	printf("submitted\n");
-	printf("result %" PRIx64 "\n", *((u64 *) main.cpu));
+	printf("result %" PRIx64 "\n", *((u64 *) rt0.cpu));
 
 	return 0;
 }
