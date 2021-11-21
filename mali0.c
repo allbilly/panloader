@@ -98,16 +98,18 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 
 static u64 demo_tiler(struct ptr heap)
 {
-	struct ptr tiler_heap = galloc(&heap, 2097152);
+	unsigned heap_size = 0x200000;
+	struct ptr tiler_heap = galloc(&heap, heap_size);
 
 	struct ptr tiler_heap_descriptor = galloc(&heap, 1024);
-
 	pan_pack(tiler_heap_descriptor.cpu, TILER_HEAP, cfg) {
-		cfg.size = 2097152;
+		cfg.size = heap_size;
 		cfg.base = tiler_heap.gpu;
 		cfg.bottom = tiler_heap.gpu;
 		cfg.top = tiler_heap.gpu + cfg.size;
 	}
+
+	pan_unpack(tiler_heap_descriptor.cpu, TILER_HEAP, h);
 
 	struct ptr tiler_context = galloc(&heap, 1024);
 	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
@@ -232,24 +234,23 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.blend = 0xCABE0000;
 //		cfg.blend = blend.gpu;
 
-//		cfg.fragment.thread_storage = tsd.gpu;
-//		cfg.position.thread_storage = tsd.gpu;
-
 		cfg.fragment.thread_storage = 0xAF000000;
 		cfg.position.thread_storage = 0xB000000;
 
-//		cfg.position.shader = shader_vs.gpu;
-//		cfg.fragment.shader = shader_fs.gpu;
+//		cfg.fragment.thread_storage = tsd.gpu;
+//		cfg.position.thread_storage = tsd.gpu;
 
 		cfg.position.shader = 0xAB000000;
 		cfg.fragment.shader = 0xAC000000;
 
-		//cfg.position.resources = resources.gpu;
-		//cfg.fragment.resources = resources.gpu;
+//		cfg.position.shader = shader_vs.gpu;
+//		cfg.fragment.shader = shader_fs.gpu;
 
 		cfg.position.resources = 0xAD000000;
 		cfg.fragment.resources = 0xAE000000;
-		// TODO: Draws
+
+//		cfg.position.resources = resources.gpu;
+//		cfg.fragment.resources = resources.gpu;
 	}
 
 	return jc.gpu;
