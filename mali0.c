@@ -111,16 +111,22 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 	}
 
 	struct ptr tsd = galloc(&heap, 1024);
-	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
-		cfg.tls_base_pointer = (1ull << 60);
+	memset(tsd.cpu, 0, pan_size(LOCAL_STORAGE));
+
+	struct ptr shader_vs = galloc(&heap, 1024);
+	pan_pack(shader_vs.cpu, SHADER, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_VERTEX;
+		cfg.is_not_coordinate_shader = false;
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
+		cfg.binary = shaders.gpu; // TODO
 	}
 
-	struct ptr shader = galloc(&heap, 1024);
-	pan_pack(shader.cpu, SHADER, cfg) {
-		cfg.stage = MALI_SHADER_STAGE_COMPUTE;
-		cfg.is_not_coordinate_shader = 1;
+	struct ptr shader_fs = galloc(&heap, 1024);
+	pan_pack(shader_fs.cpu, SHADER, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_FRAGMENT;
+		cfg.is_not_coordinate_shader = true;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
-		cfg.binary = shaders.gpu;
+		cfg.binary = shaders.gpu; // TODO
 	}
 
 	struct ptr zs = galloc(&heap, 1024);
@@ -172,7 +178,8 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.primitive.index_count = 3;
 		cfg.instance_count = 1;
 		cfg.vertex_output_bytes = 16;
-		cfg.tiler = tiler;
+		//cfg.tiler = tiler;
+		cfg.tiler = 0xCAFE0000;
 		cfg.scissor.scissor_maximum_x = 255;
 		cfg.scissor.scissor_maximum_y = 255;
 		cfg.line_width = 1.0;
@@ -181,10 +188,29 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.clear_colour_depth = true;
 		cfg.unk_25 = 0x1FFFF;
 		cfg.unk_31 = 1.0;
-		cfg.depth_stencil = zs.gpu;
+		cfg.depth_stencil = 0xCADE0000;
+//		cfg.depth_stencil = zs.gpu;
 		cfg.blend_unk = 2;
-		cfg.blend = blend.gpu;
+		cfg.blend = 0xCABE0000;
+//		cfg.blend = blend.gpu;
 
+//		cfg.fragment.thread_storage = tsd.gpu;
+//		cfg.position.thread_storage = tsd.gpu;
+
+		cfg.fragment.thread_storage = 0xAF000000;
+		cfg.position.thread_storage = 0xB000000;
+
+//		cfg.position.shader = shader_vs.gpu;
+//		cfg.fragment.shader = shader_fs.gpu;
+
+		cfg.position.shader = 0xAB000000;
+		cfg.fragment.shader = 0xAC000000;
+
+		//cfg.position.resources = resources.gpu;
+		//cfg.fragment.resources = resources.gpu;
+
+		cfg.position.resources = 0xAD000000;
+		cfg.fragment.resources = 0xAE000000;
 		// TODO: Draws
 	}
 
@@ -338,6 +364,14 @@ int main(int argc, char **argv) {
 
 	printf("Mapped mtp\n");
 
+	struct ptr tiler = pandev_allocate(fd, 4096, 
+		       MALI_MEM_PROT_CPU_RD |
+		       MALI_MEM_PROT_CPU_WR |
+		       MALI_MEM_PROT_GPU_RD |
+		       MALI_MEM_PROT_GPU_WR |
+		       MALI_MEM_SAME_VA);
+	memset(tiler.cpu, 0, 4096);
+
 	struct ptr main = pandev_allocate(fd, 4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
@@ -361,17 +395,19 @@ int main(int argc, char **argv) {
 
 	struct mali_jd_atom_v2 atoms[] = {
 		{
-			.jc = demo_idvs(main, shader, 0),
+			.jc = demo_idvs(main, shader, tiler.gpu),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T,
 		},
+#if 0
 		{
-			.jc = demo_frag(main, shader, 0, rt0),
+			.jc = demo_frag(main, shader, tiler.gpu, rt0),
 			.atom_number = 2,
 			.core_req = MALI_JD_REQ_FS,
 			.pre_dep[0].atom_id = 1,
 			.pre_dep[0].dependency_type = MALI_JD_DEP_TYPE_DATA,
 		}
+#endif
 
 	};
 

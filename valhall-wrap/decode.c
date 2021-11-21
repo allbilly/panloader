@@ -1012,7 +1012,8 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
         pan_unpack(PANDECODE_PTR(mem, gpu_va, void), TILER_CONTEXT, t);
 
-        pandecode_bifrost_tiler_heap(t.heap, job_no);
+        if (t.heap)
+                pandecode_bifrost_tiler_heap(t.heap, job_no);
 
         DUMP_UNPACKED(TILER_CONTEXT, t, "Bifrost Tiler:\n");
         pandecode_indent++;
