@@ -268,7 +268,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 //		cfg.fragment.thread_storage = tsd.gpu;
 		cfg.position.thread_storage = tsd.gpu;
 
-		cfg.position.shader = 0xAB000000;
 		cfg.fragment.shader = 0xAC000000;
 
 		cfg.position.shader = shader_vs.gpu;
@@ -295,7 +294,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 	struct ptr framebuffer = galloc(&heap, 1024);
 	pan_pack(framebuffer.cpu, FRAMEBUFFER_PARAMETERS, cfg) {
 		cfg.sample_locations = samples.gpu;
-		cfg.frame_shader_dcds = 0; // TODO
+		cfg.frame_shader_dcds = 0xABCD0000; // TODO
 		cfg.width = 256;
 		cfg.height = 256;
 		cfg.bound_max_x = 255;
