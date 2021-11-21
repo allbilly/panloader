@@ -187,6 +187,13 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.zs_update_operation = MALI_PIXEL_KILL_FORCE_EARLY;
 		cfg.clear_colour_depth = true;
 		cfg.unk_25 = 0x1FFFF;
+
+		// Story of an interesting bit
+		// DATA_INVALID_FAULT if this isn't set ...
+		// ... and this is set by the GPU, maybe one of the earlier
+		// compute jobs Needs to be investigated!
+		cfg.unk_26 = 1;
+
 		cfg.unk_31 = 1.0;
 		cfg.depth_stencil = 0xCADE0000;
 //		cfg.depth_stencil = zs.gpu;
