@@ -507,10 +507,11 @@ int ioctl(int fd, int _request, ...)
 		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
+		/*
 		args->in.flags |= MALI_MEM_PROT_CPU_RD;
 		args->in.flags |= MALI_MEM_PROT_CPU_WR;
 		args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
-		args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;
+		args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;*/
 
 		alloc_va_pages = args->in.va_pages;
 #else
@@ -682,19 +683,32 @@ int ioctl(int fd, int _request, ...)
 
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
-		struct mali_jd_atom_v2 *atoms = js->addr;
-		if (sizeof(atoms[0]) == js->stride) {
+		if (sizeof(struct mali_jd_atom) == js->stride) {
+			struct mali_jd_atom *atoms = js->addr;
+
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
-					pandecode_jc(atoms[i].jc, bifrost, product_id);
+					pandecode_jc_v9(atoms[i].jc, product_id);
 			}
 
-		if (getenv("VALHALL_DUMP"))
-			 pandecode_dump_mappings();
+			if (getenv("VALHALL_DUMP"))
+				pandecode_dump_mappings();
+		} else if (sizeof(struct mali_jd_atom_v2) == js->stride) {
+			struct mali_jd_atom_v2 *atoms = js->addr;
+
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
+			}
+
+			if (getenv("VALHALL_DUMP"))
+				pandecode_dump_mappings();
 		} else {
-			printf("[WRAP] bad atom stride, got %u, expected %zu\n", js->stride, sizeof(*atoms));
+			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
 
@@ -782,6 +796,11 @@ int ioctl(int fd, int _request, ...)
                 }
        }
 #endif
+
+       if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GET_VERSION)) {
+	       const struct mali_ioctl_get_version *dump = ptr;
+	       fprintf(stderr, "panwrap: Detected kbase version %d.%d\n", dump->major, dump->minor);
+       }
 
 		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
 			 pandecode_dump_mappings();

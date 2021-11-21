@@ -527,7 +527,7 @@ enum mali_external_resource_access {
 /* An aligned address to the resource | mali_external_resource_access */
 typedef u64 mali_external_resource;
 
-struct mali_jd_atom_v2 {
+struct mali_jd_atom {
 	u64 seq_nr;
 	mali_ptr jc;           /**< job-chain GPU address */
 	struct mali_jd_udata udata;	    /**< user data */
@@ -552,6 +552,33 @@ struct mali_jd_atom_v2 {
 	u8 renderpass_id;
 	u8 padding[7];
 } __attribute__((packed));
+
+struct mali_jd_atom_v2 {
+	mali_ptr jc;           /**< job-chain GPU address */
+	struct mali_jd_udata udata;	    /**< user data */
+	PAD_CPU_PTR(mali_external_resource *ext_res_list); /**< list of external resources */
+	u16 nr_ext_res;			    /**< nr of external resources */
+	u8 jit_id[2];
+	struct mali_jd_dependency pre_dep[2];  /**< pre-dependencies, one need to
+					      use SETTER function to assign
+					      this field, this is done in
+					      order to reduce possibility of
+					      improper assigment of a
+					      dependency field */
+	mali_atom_id atom_number;	    /**< unique number to identify the
+					      atom */
+	mali_jd_prio prio;                  /**< Atom priority. Refer to @ref
+					      mali_jd_prio for more details */
+	u8 device_nr;			    /**< coregroup when
+					      BASE_JD_REQ_SPECIFIC_COHERENT_GROUP
+					      specified */
+	u8 jobslot;
+	mali_jd_core_req core_req;          /**< core requirements */
+	u8 renderpass_id;
+	u8 padding[7];
+} __attribute__((packed));
+
+
 
 /**
  * enum mali_error - Mali error codes shared with userspace
@@ -708,7 +735,7 @@ struct mali_ioctl_stream_create {
 struct mali_ioctl_job_submit {
 	union mali_ioctl_header header;
 	/* [in] */
-	PAD_CPU_PTR(struct mali_jd_atom_v2 *addr);
+	PAD_CPU_PTR(void *addr);
 	u32 nr_atoms;
 	u32 stride;
 } __attribute__((packed));

@@ -82,4 +82,73 @@ __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
 	name = __pandecode_fetch_gpu_mem(mem, gpu_va, sizeof(*name), \
 				       __LINE__, __FILE__)
 
+static inline void
+hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
+{
+   for (unsigned i = 0; i < cnt; ++i) {
+      if ((i & 0xF) == 0)
+         fprintf(fp, "%06X  ", i);
+
+      uint8_t v = hex[i];
+
+      if (v == 0 && (i & 0xF) == 0) {
+         /* Check if we're starting an aligned run of zeroes */
+         unsigned zero_count = 0;
+
+         for (unsigned j = i; j < cnt; ++j) {
+            if (hex[j] == 0)
+               zero_count++;
+            else
+               break;
+         }
+
+         if (zero_count >= 32) {
+            fprintf(fp, "*\n");
+            i += (zero_count & ~0xF) - 1;
+            continue;
+         }
+      }
+
+      fprintf(fp, "%02X ", hex[i]);
+      if ((i & 0xF) == 0xF && with_strings) {
+         fprintf(fp, " | ");
+         for (unsigned j = i & ~0xF; j <= i; ++j) {
+            uint8_t c = hex[j];
+            fputc((c < 32 || c > 128) ? '.' : c, fp);
+         }
+      }
+
+      if ((i & 0xF) == 0xF)
+         fprintf(fp, "\n");
+   }
+
+   fprintf(fp, "\n");
+}
+
+struct midgard_disasm_stats {
+        /* Counts gleaned from disassembly, or negative if the field cannot be
+         * inferred, for instance due to indirect access. If negative, the abs
+         * is the upper limit for the count. */
+
+        signed texture_count;
+        signed sampler_count;
+        signed attribute_count;
+        signed varying_count;
+        signed uniform_count;
+        signed uniform_buffer_count;
+        signed work_count;
+
+        /* These are pseudometrics for shader-db */
+        unsigned instruction_count;
+        unsigned bundle_count;
+        unsigned quadword_count;
+
+        /* Should we enable helper invocations? */
+        bool helper_invocations;
+};
+
+#define PAN_ARCH 9
+#define GENX(X) X##_v9
+#define PRINTFLIKE(x,y) 
+
 #endif /* __MMAP_TRACE_H__ */

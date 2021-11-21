@@ -1,0 +1,243 @@
+/*
+ * Copyright (C) 2017-2019 Alyssa Rosenzweig
+ * Copyright (C) 2017-2019 Connor Abbott
+ * Copyright (C) 2019 Collabora, Ltd.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a
+ * copy of this software and associated documentation files (the "Software"),
+ * to deal in the Software without restriction, including without limitation
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ * and/or sell copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice (including the next
+ * paragraph) shall be included in all copies or substantial portions of the
+ * Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include <pack.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <memory.h>
+#include <stdbool.h>
+#include <stdarg.h>
+#include <ctype.h>
+#include <sys/mman.h>
+#include <mali-ioctl.h>
+
+#include "decode.h"
+#include "panfrost-job.h"
+
+FILE *pandecode_dump_stream;
+
+/* Memory handling, this can't pull in proper data structures so hardcode some
+ * things, it should be "good enough" for most use cases */
+
+#define MAX_MAPPINGS 4096
+
+struct pandecode_mapped_memory mmap_array[MAX_MAPPINGS];
+unsigned mmap_count = 0;
+
+struct pandecode_mapped_memory *ro_mappings[MAX_MAPPINGS];
+unsigned ro_mapping_count = 0;
+
+static struct pandecode_mapped_memory *
+pandecode_find_mapped_gpu_mem_containing_rw(uint64_t addr)
+{
+        for (unsigned i = 0; i < mmap_count; ++i) {
+                if (addr >= mmap_array[i].gpu_va && (addr - mmap_array[i].gpu_va) < mmap_array[i].length)
+                        return mmap_array + i;
+        }
+
+        return NULL;
+}
+
+struct pandecode_mapped_memory *
+pandecode_find_mapped_gpu_mem_containing(uint64_t addr)
+{
+        struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing_rw(addr);
+
+        if (mem && mem->addr && !mem->ro) {
+//                mprotect(mem->addr, mem->length, PROT_READ);
+                mem->ro = true;
+                ro_mappings[ro_mapping_count++] = mem;
+                assert(ro_mapping_count < MAX_MAPPINGS);
+        }
+
+        return mem;
+}
+
+void
+pandecode_map_read_write(void)
+{
+        for (unsigned i = 0; i < ro_mapping_count; ++i) {
+                ro_mappings[i]->ro = false;
+//                mprotect(ro_mappings[i]->addr, ro_mappings[i]->length,
+ //                               PROT_READ | PROT_WRITE);
+        }
+
+        ro_mapping_count = 0;
+}
+
+static void
+pandecode_add_name(struct pandecode_mapped_memory *mem, uint64_t gpu_va, const char *name)
+{
+        if (!name) {
+                /* If we don't have a name, assign one */
+
+                snprintf(mem->name, sizeof(mem->name) - 1,
+                         "memory_%" PRIx64, gpu_va);
+        } else {
+                assert((strlen(name) + 1) < sizeof(mem->name));
+                memcpy(mem->name, name, strlen(name) + 1);
+        }
+}
+
+void
+pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name, int flags)
+{
+        /* First, search if we already mapped this and are just updating an address */
+
+        struct pandecode_mapped_memory *existing =
+                pandecode_find_mapped_gpu_mem_containing_rw(gpu_va);
+
+        if (existing && existing->gpu_va == gpu_va) {
+                existing->length = sz;
+                existing->addr = cpu;
+                pandecode_add_name(existing, gpu_va, name);
+                return;
+        }
+
+        assert((mmap_count + 1) < MAX_MAPPINGS);
+        mmap_array[mmap_count++] = (struct pandecode_mapped_memory) {
+                .addr = cpu,
+                .gpu_va = gpu_va,
+                .length = sz,
+		.flags = flags
+        };
+
+	pandecode_add_name(&mmap_array[mmap_count - 1], gpu_va, name);
+}
+
+char *
+pointer_as_memory_reference(uint64_t ptr)
+{
+        struct pandecode_mapped_memory *mapped;
+        char *out = malloc(128);
+
+        /* Try to find the corresponding mapped zone */
+
+        mapped = pandecode_find_mapped_gpu_mem_containing_rw(ptr);
+
+        if (mapped) {
+                snprintf(out, 128, "%s + %d", mapped->name, (int) (ptr - mapped->gpu_va));
+                return out;
+        }
+
+        /* Just use the raw address if other options are exhausted */
+
+        snprintf(out, 128, "0x%" PRIx64, ptr);
+        return out;
+
+}
+
+static int pandecode_dump_frame_count = 0;
+
+static bool force_stderr = false;
+
+void
+pandecode_dump_file_open(void)
+{
+        if (pandecode_dump_stream)
+                return;
+
+        /* This does a getenv every frame, so it is possible to use
+         * setenv to change the base at runtime.
+         */
+        const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "pandecode.dump";
+        if (force_stderr || !strcmp(dump_file_base, "stderr"))
+                pandecode_dump_stream = stderr;
+        else {
+                char buffer[1024];
+                snprintf(buffer, sizeof(buffer), "%s.%04d", dump_file_base, pandecode_dump_frame_count);
+                fprintf(stderr, "pandecode: dump command stream to file %s\n", buffer);
+                pandecode_dump_stream = fopen(buffer, "w");
+                if (!pandecode_dump_stream)
+                        fprintf(stderr,
+                                "pandecode: failed to open command stream log file %s\n",
+                                buffer);
+        }
+}
+
+static void
+pandecode_dump_file_close(void)
+{
+        if (pandecode_dump_stream && pandecode_dump_stream != stderr) {
+                fclose(pandecode_dump_stream);
+                pandecode_dump_stream = NULL;
+        }
+}
+
+void
+pandecode_initialize(bool to_stderr)
+{
+        force_stderr = to_stderr;
+}
+
+void
+pandecode_next_frame(void)
+{
+        pandecode_dump_file_close();
+        pandecode_dump_frame_count++;
+}
+
+void
+pandecode_close(void)
+{
+        pandecode_dump_file_close();
+}
+
+void
+pandecode_dump_mappings(void)
+{
+   pandecode_dump_file_open();
+
+   for (unsigned i = 0; i < mmap_count; ++i) {
+      if (mmap_array[i].flags & MALI_MEM_GPU_VA_SAME_4GB_PAGE)
+	      fprintf(pandecode_dump_stream, "(TLS)\n");
+
+      if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (growable)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
+      } else if (!(mmap_array[i].flags & MALI_MEM_PROT_CPU_RD)) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (invisible)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
+      } else if (mmap_array[i].flags & MALI_MEM_PROT_GPU_EX) {
+	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+	      continue;
+      }
+
+      if (!mmap_array[i].addr || !mmap_array[i].length)
+         continue;
+
+      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
+              mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
+      fprintf(pandecode_dump_stream, "\n");
+   }
+}

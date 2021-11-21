@@ -51,7 +51,7 @@ void pandecode_close(void);
 void
 pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name, int flags);
 
-void pandecode_jc(uint64_t jc_gpu_va, bool bifrost, unsigned gpu_id);
+void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id);
 
 void pandecode_dump_mappings(void);
 
