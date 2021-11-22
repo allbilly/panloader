@@ -172,6 +172,44 @@ int ioctl(int fd, int _request, ...)
 
 	ret = orig_ioctl(fd, request, ptr);
 
+
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
+		usleep(1000);
+		const struct mali_ioctl_job_submit *js = ptr;
+		if (sizeof(struct mali_jd_atom) == js->stride) {
+			struct mali_jd_atom *atoms = js->addr;
+
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
+			}
+
+			if (getenv("VALHALL_DUMP"))
+				pandecode_dump_mappings();
+		} else if (sizeof(struct mali_jd_atom_v2) == js->stride) {
+			struct mali_jd_atom_v2 *atoms = js->addr;
+
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
+			}
+
+			if (getenv("VALHALL_DUMP"))
+				pandecode_dump_mappings();
+		} else {
+			printf("[WRAP] bad atom stride, got %u\n", js->stride);
+		}
+	}
+
+
+
+
+
+
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {
 		const union mali_ioctl_mem_alloc *args = ptr;

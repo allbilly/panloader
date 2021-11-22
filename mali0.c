@@ -313,7 +313,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.y_downsampling_scale = 3; // XXX
 		cfg.render_target_count = 1;
 		cfg.color_buffer_allocation = 1024;
-		cfg.z_internal_format = MALI_ZS_FORMAT_D24;
+		cfg.z_internal_format = MALI_Z_INTERNAL_FORMAT_D24;
 		cfg.tiler = tiler;
 	}
 
