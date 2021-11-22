@@ -155,8 +155,6 @@ static u64 demo_tiler(struct ptr heap)
 
 static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 {
-	struct ptr output = galloc(&heap, 1024);
-
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
 
@@ -178,7 +176,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.binary = shaders.gpu;
 		cfg.preload.vertex.linear_id = true;
 		cfg.preload.vertex.vertex_id = true;
-		cfg.preload.vertex.instance_id = true;
 	}
 
 	struct ptr shader_fs = galloc(&heap, 1024);
@@ -208,7 +205,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.back_value_mask = 0xFF;
 		cfg.unk_1 = true;
 		cfg.unk_2 = true;
-		cfg.depth_function = MALI_FUNC_ALWAYS;
+		cfg.depth_function = MALI_FUNC_LESS;
 	}
 
 	struct ptr fau = galloc(&heap, 1024);
@@ -233,7 +230,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 
 		cfg.internal.mode = MALI_BLEND_MODE_OPAQUE;
 		cfg.internal.fixed_function.num_comps = 4;
-		cfg.internal.fixed_function.conversion.memory_format = (MALI_RGBA8_UNORM << 12);
+		cfg.internal.fixed_function.conversion.memory_format = (MALI_RGBA8_TB << 12);
 		cfg.internal.fixed_function.conversion.register_format = MALI_REGISTER_FILE_FORMAT_F16;
 	}
 
@@ -276,6 +273,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.position.resources = resources.gpu;
 		cfg.fragment.resources = resources.gpu;
 		cfg.fragment.shader = shader_fs.gpu;
+		cfg.varying.thread_storage = tsd.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
 		cfg.blend = blend.gpu;
 		cfg.depth_stencil = zs.gpu;
@@ -297,7 +295,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 {
 	struct ptr samples = galloc(&heap, 1024);
 	uint16_t *sample = samples.cpu;
-	for (int i = 0; i < 64; ++i)
+	for (int i = 0; i < 512; ++i)
 		sample[i] = 128;
 
 	struct ptr framebuffer = galloc(&heap, 1024);
