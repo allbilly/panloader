@@ -177,9 +177,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 	struct ptr shader_vs = galloc(&heap, 1024);
 	pan_pack(shader_vs.cpu, SHADER, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_VERTEX;
-		cfg.is_not_coordinate_shader = false;
+		cfg.is_not_coordinate_shader = true; // XXX: because there is no varying shader?
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
 		cfg.binary = shaders.gpu;
+		cfg.preload.vertex.linear_id = true;
+		cfg.preload.vertex.vertex_id = true;
+		cfg.preload.vertex.instance_id = true;
 	}
 
 	struct ptr shader_fs = galloc(&heap, 1024);
@@ -188,6 +191,8 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.is_not_coordinate_shader = true;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
 		cfg.binary = shaders.gpu + 1024;
+		cfg.preload.fragment.coverage = true;
+		cfg.preload.fragment.sample_mask_id = true;
 	}
 
 	struct ptr zs = galloc(&heap, 1024);
