@@ -160,10 +160,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
 
-	struct ptr fau = galloc(&heap, 1024);
-	u64 *fau_cpu = fau.cpu;
-	fau_cpu[0] = output.gpu;
-
 	struct ptr resources = galloc(&heap, 1024);
 	pan_pack(resources.cpu, RESOURCE, cfg) {
 		//
@@ -215,6 +211,14 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.depth_function = MALI_FUNC_ALWAYS;
 	}
 
+	struct ptr fau = galloc(&heap, 1024);
+	float blob_fau[] = {
+		128.0, 128.0, 0.5, 0.0,
+		128.0, 128.0, 0.5, 0.0,
+		0.0, 0.0
+	};
+	memcpy(fau.cpu, blob_fau, sizeof(blob_fau));
+
 	struct ptr blend = galloc(&heap, 1024);
 	pan_pack(blend.cpu, BLEND, cfg) {
 		cfg.enable = true;
@@ -261,28 +265,28 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.unk_26 = 1;
 
 		cfg.unk_31 = 1.0;
-		cfg.depth_stencil = 0xCADE0000;
-//		cfg.depth_stencil = zs.gpu;
 		cfg.blend_unk = 2;
-		cfg.blend = 0xCABE0000;
-//		cfg.blend = blend.gpu;
 
-		cfg.fragment.thread_storage = 0xAF000000;
-		cfg.position.thread_storage = 0xB000000;
-
-//		cfg.fragment.thread_storage = tsd.gpu;
 		cfg.position.thread_storage = tsd.gpu;
-
-		cfg.fragment.shader = 0xAC000000;
-
 		cfg.position.shader = shader_vs.gpu;
-//		cfg.fragment.shader = shader_fs.gpu;
+		cfg.position.fau = fau.gpu;
+		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 
+#if 1
+		cfg.position.resources = resources.gpu;
+		cfg.fragment.resources = resources.gpu;
+		cfg.fragment.shader = shader_fs.gpu;
+		cfg.fragment.thread_storage = tsd.gpu;
+		cfg.blend = blend.gpu;
+		cfg.depth_stencil = zs.gpu;
+#else
+		cfg.blend = 0xCABE0000;
 		cfg.position.resources = 0xAD000000;
 		cfg.fragment.resources = 0xAE000000;
-
-//		cfg.position.resources = resources.gpu;
-//		cfg.fragment.resources = resources.gpu;
+		cfg.fragment.shader = 0xAC000000;
+		cfg.fragment.thread_storage = 0xAF000000;
+		cfg.depth_stencil = 0xCADE0000;
+#endif
 	}
 
 	return jc.gpu;
