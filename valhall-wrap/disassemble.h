@@ -64,7 +64,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 
         static int count = 0;
         char buf[256];
-        snprintf(buf, 256, "/tmp/vallhall-shader-%i.bin", count++);
+        snprintf(buf, 256, "/tmp/valhall-shader-%i.bin", count++);
         fprintf(fp, "Dumping shader to '%s'\n", buf);
         int fd = creat(buf, 0666);
         write(fd, code, i * 8);
