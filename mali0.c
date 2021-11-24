@@ -137,7 +137,7 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 
 	struct ptr tiler_context = galloc(&heap, 1024);
 	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
-		cfg.hierarchy_mask = 202;
+		cfg.hierarchy_mask = 0xaa;//value on G57 vs value on G78? 202;
 		cfg.fb_width = 256;
 		cfg.fb_height = 256;
 		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
@@ -240,7 +240,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.line_width = 1.0;
 		cfg.pixel_kill_operation = MALI_PIXEL_KILL_FORCE_EARLY;
 		cfg.zs_update_operation = MALI_PIXEL_KILL_FORCE_EARLY;
+		cfg.allow_forward_pixel_to_kill = true;
+		cfg.allow_forward_pixel_to_be_killed = true;
+		cfg.alpha_one_store = true;
 		cfg.clear_colour_depth = true;
+		cfg.front_face_ccw = true;
+		cfg.cull_front_face = true;
 		cfg.unk_25 = 0x1FFFF;
 
 		// Story of an interesting bit
