@@ -1292,6 +1292,14 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
+#if  0
+	/* AR: Simplify the DDK's cmdstream */
+	payload.position.resources = 0;
+	payload.varying.resources = 0;
+#endif
+	payload.fragment.resources = 0;
+	pan_section_pack(p, IDVS_HELPER_JOB, PAYLOAD, cfg) { cfg = payload; }
+
 	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
 
 	if (payload.varying.shader)
