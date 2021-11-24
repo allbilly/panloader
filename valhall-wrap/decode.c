@@ -1295,8 +1295,8 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 #if  0
 	/* AR: Simplify the DDK's cmdstream */
 	payload.position.resources = 0;
-	payload.varying.resources = 0;
 #endif
+	payload.varying.resources = 0;
 	payload.fragment.resources = 0;
 	pan_section_pack(p, IDVS_HELPER_JOB, PAYLOAD, cfg) { cfg = payload; }
 
