@@ -126,14 +126,14 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	return jc.gpu;
 }
 
-static u64 demo_tiler(struct ptr heap)
-{
-	unsigned heap_size = 0x200000;
-	struct ptr tiler_heap = galloc(&heap, heap_size);
+#define HEAP_SIZE (0x200000)
+#define HEAP_PAGES (HEAP_SIZE / 4096)
 
+static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
+{
 	struct ptr tiler_heap_descriptor = galloc(&heap, 1024);
 	pan_pack(tiler_heap_descriptor.cpu, TILER_HEAP, cfg) {
-		cfg.size = heap_size;
+		cfg.size = HEAP_SIZE;
 		cfg.base = tiler_heap.gpu;
 		cfg.bottom = tiler_heap.gpu;
 		cfg.top = tiler_heap.gpu + cfg.size;
@@ -458,7 +458,14 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_EX |
 		       MALI_MEM_SAME_VA);
 
-	u64 tiler = demo_tiler(main);
+	struct ptr tiler_heap = pandev_allocate(fd, HEAP_PAGES, 
+		       MALI_MEM_PROT_CPU_RD |
+		       MALI_MEM_PROT_CPU_WR |
+		       MALI_MEM_PROT_GPU_RD |
+		       MALI_MEM_PROT_GPU_WR |
+		       MALI_MEM_SAME_VA);
+
+	u64 tiler = demo_tiler(main, tiler_heap);
 
 	struct mali_jd_atom_v2 atoms[] = {
 		{
