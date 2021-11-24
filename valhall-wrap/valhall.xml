@@ -1233,9 +1233,10 @@
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
     <field name="Unk 26" start="26:0" size="32" type="hex"/>
     <field name="Unk 27" start="27:0" size="32" type="hex"/>
-    <!-- Equal to unk 5 -->
+    <!-- Equal to unk 5, maybe 0 without varying shader -->
     <field name="Unk 28" start="28:0" size="32" type="hex"/>
-    <field name="Unk 31" start="31:0" size="32" type="float"/>
+    <field name="Minimum Z" start="30:0" size="32" type="float"/>
+    <field name="Maximum Z" start="31:0" size="32" type="float"/>
     <field name="Depth/stencil" start="34:0" size="64" type="address"/>
     <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
     <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
