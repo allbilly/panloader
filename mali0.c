@@ -155,6 +155,22 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
 
+	struct ptr buffer = galloc(&heap, 1024);
+	memset(buffer.cpu, 0, 1024);
+
+	struct ptr buffers = galloc(&heap, 1024);
+	pan_pack(buffers.cpu + 0x40, BUFFER, cfg) {
+		cfg.address = buffer.gpu;
+		cfg.size = 112;
+		cfg.unk_1 = 1;
+	}
+
+	struct ptr resources = galloc(&heap, 1024);
+	pan_pack(resources.cpu, RESOURCE, cfg) {
+		cfg.address = buffers.gpu;
+		cfg.size = 0x60;
+	}
+
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
 		cfg.tls_base_pointer = (1ull << 60);
@@ -241,14 +257,15 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.scissor.scissor_maximum_x = 255;
 		cfg.scissor.scissor_maximum_y = 255;
 		cfg.line_width = 1.0;
-		cfg.pixel_kill_operation = MALI_PIXEL_KILL_FORCE_EARLY;
-		cfg.zs_update_operation = MALI_PIXEL_KILL_FORCE_EARLY;
+		cfg.pixel_kill_operation = MALI_PIXEL_KILL_WEAK_EARLY;
+		cfg.zs_update_operation = MALI_PIXEL_KILL_WEAK_EARLY;
 		cfg.allow_forward_pixel_to_kill = true;
 		cfg.allow_forward_pixel_to_be_killed = true;
 		cfg.alpha_one_store = true;
 		cfg.clear_colour_depth = true;
 		cfg.front_face_ccw = true;
-//		cfg.cull_front_face = true;
+		cfg.minimum_z = 0.0;
+		cfg.maximum_z = 1.0;
 		cfg.unk_25 = 0x1FFFF;
 
 		// Story of an interesting bit
@@ -258,14 +275,13 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		// Gates everything else, then the tiler is looked up.
 		cfg.unk_26 = 1;
 
-/		cfg.unk_30 = -0.5;
-		cfg.unk_31 = 1.0; // possibly depth range
 		cfg.blend_unk = 2;
 
 		cfg.position.thread_storage = tsd.gpu;
 		cfg.position.shader = shader_vs.gpu;
 		cfg.position.fau = fau.gpu;
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
+		cfg.position.resources = 0xAAAA0000;
 
 #if 0
 		cfg.fragment.shader = shader_fs.gpu;
