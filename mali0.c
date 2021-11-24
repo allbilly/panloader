@@ -167,12 +167,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.address = buffers.gpu;
 		cfg.size = 0xa0;
 		cfg.unk = false;
-		cfg.address = 0xDEAD0000;
 	}
 
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
-		cfg.tls_base_pointer = (1ull << 60);
+		cfg.tls_size = 2;
+		cfg.tls_base_pointer = (1ull << 60) | 0xABCD0000;
 	}
 
 	struct ptr shader_vs = galloc(&heap, 1024);
@@ -401,6 +401,8 @@ pandev_allocate(int fd, int va_pages, int flags)
 
 	void *map = mmap(NULL, va_pages * 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, args.out.gpu_va);
 	assert (map != MAP_FAILED);
+
+	memset((void *) (uintptr_t) map, 0, va_pages * 4096);
 
 	return (struct ptr) {
 		.cpu = (void *) (uintptr_t) map,
