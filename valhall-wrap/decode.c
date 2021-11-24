@@ -1227,11 +1227,15 @@ pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
 }
 
 static void
-pandecode_resources(mali_ptr addr, unsigned size)
+pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
         const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
         assert((size % 0x20) == 0);
+
+	if (idvs) {
+		memset(cl + size - 0x20, 0, 0x20);
+	}
 
         for (unsigned i = 0; i < size; i += 0x20) {
                 unsigned type = (cl[i] & 0xF);
@@ -1258,7 +1262,7 @@ pandecode_resources(mali_ptr addr, unsigned size)
 }
 
 static void
-pandecode_resource_tables(mali_ptr addr, const char *label)
+pandecode_resource_tables(mali_ptr addr, const char *label, bool idvs)
 {
         fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
         addr = addr & ~0xF;
@@ -1273,7 +1277,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
                 DUMP_UNPACKED(RESOURCE, entry, "Entry %u:\n", i);
 
                 if (entry.address)
-                        pandecode_resources(entry.address, entry.size);
+                        pandecode_resources(entry.address, entry.size, idvs);
         }
 }
 
@@ -1298,6 +1302,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 #endif
 	payload.varying.resources = 0;
 	payload.fragment.resources = 0;
+	payload.varying.thread_storage = 0;
 	pan_section_pack(p, IDVS_HELPER_JOB, PAYLOAD, cfg) { cfg = payload; }
 
 	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
@@ -1319,21 +1324,21 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	}
 
 	if (payload.fragment.resources)
-		pandecode_resource_tables(payload.fragment.resources, "Fragment resources");
+		pandecode_resource_tables(payload.fragment.resources, "Fragment resources", true);
 	if (payload.fragment.thread_storage)
 		pandecode_local_storage(payload.fragment.thread_storage, 0);
 	if (payload.fragment.fau)
 		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
 
 	if (payload.position.resources)
-		pandecode_resource_tables(payload.position.resources, "Position resources");
+		pandecode_resource_tables(payload.position.resources, "Position resources", true);
 	if (payload.position.thread_storage)
 		pandecode_local_storage(payload.position.thread_storage, 0);
 	if (payload.position.fau)
 		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
 
 	if (payload.varying.resources)
-		pandecode_resource_tables(payload.varying.resources, "Varying resources");
+		pandecode_resource_tables(payload.varying.resources, "Varying resources", true);
 	if (payload.varying.thread_storage)
 		pandecode_local_storage(payload.varying.thread_storage, 0);
 	if (payload.varying.fau)
@@ -1357,7 +1362,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
 	if (payload.compute.fau)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "FAU");
 	if (payload.compute.resources)
-		pandecode_resource_tables(payload.compute.resources, "Resources");
+		pandecode_resource_tables(payload.compute.resources, "Resources", false);
 
 	DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
