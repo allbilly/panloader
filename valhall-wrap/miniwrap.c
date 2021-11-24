@@ -23,18 +23,21 @@
  * SOFTWARE.
  */
 
+#include <fcntl.h>
 #include <pack.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
 #include <stdbool.h>
 #include <stdarg.h>
+#include <unistd.h>
 #include <ctype.h>
 #include <sys/mman.h>
 #include <mali-ioctl.h>
 
 #include "decode.h"
 #include "panfrost-job.h"
+#include "pan_core.h"
 
 FILE *pandecode_dump_stream;
 
@@ -210,7 +213,22 @@ pandecode_dump_mappings(void)
 {
    pandecode_dump_file_open();
 
+   static int core_dump_count = 0;
+   ++core_dump_count;
+
+   const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "pandecode.dump";
+
+   char buffer[1024];
+   snprintf(buffer, sizeof(buffer), "%s.%d.%04d.core", dump_file_base, core_dump_count, pandecode_dump_frame_count);
+   int core_file = creat(buffer, 0666);
+   struct pan_core *core = panfrost_core_create(core_file);
+
    for (unsigned i = 0; i < mmap_count; ++i) {
+       if (mmap_array[i].length && mmap_array[i].gpu_va) {
+           // TODO: Translate flags
+           panfrost_core_add(core, mmap_array[i].gpu_va, mmap_array[i].length, mmap_array[i].addr, mmap_array[i].name, 0);
+       }
+
       if (mmap_array[i].flags & MALI_MEM_GPU_VA_SAME_4GB_PAGE)
 	      fprintf(pandecode_dump_stream, "(TLS)\n");
 
@@ -240,4 +258,7 @@ pandecode_dump_mappings(void)
       hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
       fprintf(pandecode_dump_stream, "\n");
    }
+
+   panfrost_core_finish(core);
+   close(core_file);
 }
