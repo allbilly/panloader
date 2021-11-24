@@ -82,11 +82,6 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	u64 *fau_cpu = fau.cpu;
 	fau_cpu[0] = output.gpu;
 
-	struct ptr resources = galloc(&heap, 1024);
-	pan_pack(resources.cpu, RESOURCE, cfg) {
-		//
-	}
-
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
 		cfg.tls_base_pointer = (1ull << 60);
@@ -117,7 +112,6 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 		cfg.unk_1 = 0x8010;
 
 		cfg.compute.fau_count = 1;
-		cfg.compute.resources = resources.gpu;
 		cfg.compute.shader = shader.gpu;
 		cfg.compute.thread_storage = tsd.gpu;
 		cfg.compute.fau = fau.gpu;
@@ -157,11 +151,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 {
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
-
-	struct ptr resources = galloc(&heap, 1024);
-	pan_pack(resources.cpu, RESOURCE, cfg) {
-		//
-	}
 
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
@@ -270,8 +259,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 
 #if 1
-		cfg.position.resources = resources.gpu;
-		cfg.fragment.resources = resources.gpu;
 		cfg.fragment.shader = shader_fs.gpu;
 		cfg.varying.thread_storage = tsd.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
@@ -279,8 +266,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.depth_stencil = zs.gpu;
 #else
 		cfg.blend = 0xCABE0000;
-		cfg.position.resources = 0xAD000000;
-		cfg.fragment.resources = 0xAE000000;
 		cfg.fragment.shader = 0xAC000000;
 		cfg.fragment.thread_storage = 0xAF000000;
 		cfg.depth_stencil = 0xCADE0000;
