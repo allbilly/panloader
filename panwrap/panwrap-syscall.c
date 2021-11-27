@@ -142,7 +142,10 @@ int ioctl(int fd, int _request, ...)
 			struct mali_jd_atom *atoms = js->addr;
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
-				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+				printf("core req %X\n", atoms[i].core_req);
+				if (atoms[i].core_req == 0x209) 
+					pandecode_jit_alloc(atoms[i].jc);
+				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
 					pandecode_jc_v9(atoms[i].jc, product_id);
@@ -151,7 +154,10 @@ int ioctl(int fd, int _request, ...)
 			struct mali_jd_atom_v2 *atoms = js->addr;
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
-				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+				printf("core req %X\n", atoms[i].core_req == 0x209);
+				if (atoms[i].core_req == 0x209) 
+					pandecode_jit_alloc(atoms[i].jc);
+				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
 					pandecode_jc_v9(atoms[i].jc, product_id);
@@ -176,6 +182,7 @@ int ioctl(int fd, int _request, ...)
 			struct mali_jd_atom *atoms = js->addr;
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("core req %X\n", atoms[i].core_req);
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
@@ -188,6 +195,7 @@ int ioctl(int fd, int _request, ...)
 			struct mali_jd_atom_v2 *atoms = js->addr;
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("core req %X\n", atoms[i].core_req);
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else

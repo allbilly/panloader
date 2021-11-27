@@ -241,3 +241,13 @@ pandecode_dump_mappings(void)
       fprintf(pandecode_dump_stream, "\n");
    }
 }
+
+
+void
+pandecode_jit_alloc(u64 jc)
+{
+	void *cl = (void *) (uintptr_t) jc;
+
+	printf("JIT alloc\n");
+	hexdump(stdout, cl, 64, false);
+}
