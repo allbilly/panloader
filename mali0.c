@@ -133,8 +133,6 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 		cfg.top = tiler_heap.gpu + cfg.size;
 	}
 
-	pan_unpack(tiler_heap_descriptor.cpu, TILER_HEAP, h);
-
 	struct ptr tiler_context = galloc(&heap, 1024);
 	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
 		cfg.hierarchy_mask = 0xaa;//value on G57 vs value on G78? 202;
@@ -144,10 +142,16 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 		cfg.heap = tiler_heap_descriptor.gpu;
 	}
 
+	pan_pack(tiler_context.cpu + pan_size(TILER_CONTEXT), TILER_CONTEXT, cfg) {
+		cfg.fb_width = 1;
+		cfg.fb_height = 1;
+		cfg.heap = 0xCAFE0000;//tiler_heap_descriptor.gpu;
+	}
+
 	return tiler_context.gpu;
 }
 
-static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
+static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap, u64 tiler)
 {
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
@@ -272,7 +276,9 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		// ... and this is set by the GPU, maybe one of the earlier
 		// compute jobs Needs to be investigated!
 		// Gates everything else, then the tiler is looked up.
-		cfg.unk_26 = 1;
+		cfg.tiler_bottom = 1;
+		// equal to vertex output / fragment inputs, but only after everything runs...?
+		cfg.unk_28 = 0;
 
 		cfg.blend_unk = 2;
 
@@ -282,7 +288,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, u64 tiler)
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 		cfg.position.resources = resources.gpu | 0x4;
 
-#if 1
+#if 0
 		cfg.fragment.shader = shader_fs.gpu;
 		cfg.varying.thread_storage = tsd.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
@@ -480,10 +486,11 @@ int main(int argc, char **argv) {
 
 	struct mali_jd_atom_v2 atoms[] = {
 		{
-			.jc = demo_idvs(main, shader, tiler),
+			.jc = demo_idvs(main, shader, tiler_heap, tiler),
 			.atom_number = 1,
 			.core_req = MALI_JD_REQ_CS | MALI_JD_REQ_T | MALI_JD_REQ_CF | MALI_JD_REQ_COHERENT_GROUP,
 		},
+#if 1
 		{
 			.jc = demo_frag(main, shader, tiler, rt0),
 			.atom_number = 2,
@@ -493,6 +500,7 @@ int main(int argc, char **argv) {
 			.pre_dep[1].atom_id = 1,
 			.pre_dep[1].dependency_type = MALI_JD_DEP_TYPE_ORDER,
 		}
+#endif
 
 	};
 

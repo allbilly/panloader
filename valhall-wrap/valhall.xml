@@ -1231,8 +1231,10 @@
     <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
 
     <field name="Unk 25" start="25:0" size="32" type="hex"/>
-    <field name="Unk 26" start="26:0" size="32" type="hex"/>
-    <field name="Unk 27" start="27:0" size="32" type="hex"/>
+
+    <!-- written by the GPU, initialized to 0x1 -->
+    <field name="Tiler bottom" size="64" start="26:0" type="address"/>
+
     <!-- Equal to unk 5, maybe 0 without varying shader -->
     <field name="Unk 28" start="28:0" size="32" type="hex"/>
     <field name="Minimum Z" start="30:0" size="32" type="float"/>
