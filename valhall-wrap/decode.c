@@ -1310,10 +1310,13 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
-#if  0
+	// DDK does this in compute shader #3
+	payload.unk_26 = 1;
+	payload.unk_27 = 0;
+	payload.unk_28 = 0;
+
 	/* AR: Simplify the DDK's cmdstream */
 	payload.position.resources = 0;
-#endif
 	payload.varying.resources = 0;
 	payload.fragment.resources = 0;
 	payload.varying.thread_storage = 0;
@@ -1439,6 +1442,15 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
 #endif
 #else
 		case MALI_JOB_TYPE_COMPUTE:
+			if (jc_gpu_va == 0x5effe36c00ULL) {
+				pan_pack(PANDECODE_PTR(mem, jc_gpu_va, struct mali_job_header_packed),
+                           JOB_HEADER, cfg) {
+					cfg.next = h.next;
+					cfg.type = MALI_JOB_TYPE_NULL;
+				}
+
+				break;
+			}
 			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "Compute payload");
 			pandecode_compute_job(mem, jc_gpu_va, gpu_id);
 			break;
