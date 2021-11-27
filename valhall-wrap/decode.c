@@ -1444,6 +1444,7 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
 			break;
 
 		case MALI_JOB_TYPE_IDVS_HELPER:
+			pandecode_shader_disassemble(0x7f0002de00ULL, 0, 0, gpu_id);
 			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "IDVS payload");
 			pandecode_idvs_helper_job(mem, jc_gpu_va, gpu_id);
 			break;

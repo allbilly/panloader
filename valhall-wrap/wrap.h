@@ -55,6 +55,6 @@ void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id);
 
 void pandecode_dump_mappings(void);
 
-void pandecode_jit_alloc(u64 jc);
+void pandecode_jit_alloc(u64 jc, unsigned count);
 
 #endif /* __MMAP_TRACE_H__ */

@@ -242,12 +242,33 @@ pandecode_dump_mappings(void)
    }
 }
 
+struct mali_jit_alloc {
+	u64 gpu_addr; /* allocated address */
+	u64 va_pages, commit_pages, extension;
+	u8 id, bin_id, max_allocs, flags;
+	u8 padding[2];
+	u16 usage_id;
+	u64 heap_info_gpu_addr;
+} __attribute__((packed));
 
 void
-pandecode_jit_alloc(u64 jc)
+pandecode_jit_alloc(u64 jc, unsigned count)
 {
-	void *cl = (void *) (uintptr_t) jc;
+	struct mali_jit_alloc *cl = (void *) (uintptr_t) jc;
 
-	printf("JIT alloc\n");
-	hexdump(stdout, cl, 64, false);
+	for (unsigned i = 0; i < count; ++i) {
+		printf("\n");
+		printf("JIT alloc\n");
+		printf("GPU address: 0x%" PRIx64"\n", cl[i].gpu_addr);
+		printf("VA pages: 0x%" PRIx64"\n", cl[i].va_pages);
+		printf("Commit pages: 0x%" PRIx64"\n", cl[i].commit_pages);
+		printf("Extension: 0x%" PRIx64"\n", cl[i].extension);
+		printf("ID: 0x%" PRIx8"\n", cl[i].id);
+		printf("BinID: 0x%" PRIx8"\n", cl[i].bin_id);
+		printf("Max allocs: 0x%" PRIx8"\n", cl[i].max_allocs);
+		printf("Flags: 0x%" PRIx8"\n", cl[i].flags);
+		printf("Usage ID: 0x%" PRIx16"\n", cl[i].usage_id);
+		printf("Heap info GPU address: 0x%" PRIx64"\n", cl[i].heap_info_gpu_addr);
+		printf("\n");
+	}
 }

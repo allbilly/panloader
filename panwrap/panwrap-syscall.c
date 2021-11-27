@@ -144,7 +144,7 @@ int ioctl(int fd, int _request, ...)
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
 				printf("core req %X\n", atoms[i].core_req);
 				if (atoms[i].core_req == 0x209) 
-					pandecode_jit_alloc(atoms[i].jc);
+					pandecode_jit_alloc(atoms[i].jc, atoms[i].nr_ext_res);
 				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
@@ -156,7 +156,7 @@ int ioctl(int fd, int _request, ...)
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
 				printf("core req %X\n", atoms[i].core_req == 0x209);
 				if (atoms[i].core_req == 0x209) 
-					pandecode_jit_alloc(atoms[i].jc);
+					pandecode_jit_alloc(atoms[i].jc, atoms[i].nr_ext_res);
 				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
