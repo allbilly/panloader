@@ -258,6 +258,7 @@ int ioctl(int fd, int _request, ...)
 	       fprintf(stderr, "panwrap: Detected kbase version %d.%d\n", dump->major, dump->minor);
        }
 
+#if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
 		if (sizeof(struct mali_jd_atom) == js->stride) {
@@ -290,6 +291,7 @@ int ioctl(int fd, int _request, ...)
 		}
 	}
 
+#endif
 
 
 		if (getenv("VALHALL_POST_DUMP") && IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT))
