@@ -230,7 +230,9 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr jc = galloc(&heap, 1024);
 	pan_pack(jc.cpu, JOB_HEADER, cfg) {
 		cfg.type = MALI_JOB_TYPE_IDVS_HELPER;
-		cfg.index = 1;
+		cfg.index = 2;
+		cfg.dependency_1 = 1;
+		cfg.dependency_2 = 2;
 	}
 	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, IDVS_HELPER_PAYLOAD, cfg) {
 		cfg.primitive.draw_mode = MALI_DRAW_MODE_TRIANGLES;
@@ -288,7 +290,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 {
 	struct ptr samples = galloc(&heap, 1024);
 	uint16_t *sample = samples.cpu;
-	for (int i = 0; i < 512; ++i)
+	for (int i = 0; i < 34*2; ++i)
 		sample[i] = 128;
 
 	struct ptr framebuffer = galloc(&heap, 1024);
@@ -313,28 +315,38 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 
 	pan_pack(framebuffer.cpu + pan_size(FRAMEBUFFER), ZS_CRC_EXTENSION, cfg) {
 		cfg.word_0 = 0x40004;
+		cfg.crc_row_stride = 128;
+		cfg.crc_clear_color = 0x429847f1dc972c91ULL;
+		cfg.crc_base = 0x5effe96040ULL;
 	}
 
 	pan_pack(framebuffer.cpu + pan_size(FRAMEBUFFER) + pan_size(ZS_CRC_EXTENSION), RENDER_TARGET, cfg) {
 		cfg.internal_format = MALI_COLOR_BUFFER_INTERNAL_FORMAT_R8G8B8A8;
-		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
+//		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
+		cfg.writeback_block_format = MALI_BLOCK_FORMAT_TILED_U_INTERLEAVED;
 		cfg.write_enable = true;
-		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
+		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8;
+//		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
 		cfg.writeback_msaa = MALI_MSAA_SINGLE;
-		cfg.swizzle = 1672;
+		//cfg.swizzle = 1672;
+		cfg.swizzle = 2696;
+		cfg.dithering_enable = true;
 		cfg.clean_pixel_write_enable = true;
 		cfg.rgb.base = rt0.gpu;
-		cfg.rgb.row_stride = 256*4;
-		cfg.clear.color_0 = 0xcafecafe;
-		cfg.clear.color_1 = 0xcafecafe;
-		cfg.clear.color_2 = 0xcafecafe;
-		cfg.clear.color_3 = 0xcafecafe;
+		cfg.rgb.row_stride = 12288; //256*4;
+#if 0
+		cfg.clear.color_0 = 0xff00ff;
+		cfg.clear.color_1 = 0xff00ff;
+		cfg.clear.color_2 = 0xff00ff;
+		cfg.clear.color_3 = 0xff00ff;
+#endif
 	}
 
 	struct ptr jc = galloc(&heap, 1024);
 	pan_pack(jc.cpu, JOB_HEADER, cfg) {
 		cfg.type = MALI_JOB_TYPE_FRAGMENT;
-		cfg.index = 1;
+		cfg.index = 2;
+		cfg.dependency_1 = 1;
 	}
 	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, FRAGMENT_JOB_PAYLOAD, cfg) {
 		cfg.bound_max_x = 15;
