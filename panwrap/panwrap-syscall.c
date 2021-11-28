@@ -699,8 +699,8 @@ int ioctl(int fd, int _request, ...)
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
-//				else
-//					pandecode_jc_v9(atoms[i].jc, product_id);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
 			}
 
 			if (getenv("VALHALL_DUMP"))

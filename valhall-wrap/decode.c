@@ -249,7 +249,11 @@ pandecode_render_target(uint64_t gpu_va, unsigned job_no, unsigned gpu_id,
                 struct pandecode_mapped_memory *mem =
                         pandecode_find_mapped_gpu_mem_containing(rt_va);
                 const struct mali_render_target_packed *PANDECODE_PTR_VAR(rtp, mem, (mali_ptr) rt_va);
-                DUMP_CL(RENDER_TARGET, rtp, "Color Render Target %d:\n", i);
+                pan_unpack(rtp, RENDER_TARGET, temp);
+                DUMP_UNPACKED(RENDER_TARGET, temp, "Color Render Target %d:\n", i);
+
+                static int rt_count = 0;
+                pandecode_set_va_label(temp.afbc.body, "Render Target", &rt_count);
         }
 
         pandecode_indent--;
@@ -578,6 +582,8 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(shader_ptr);
         uint8_t *PANDECODE_PTR_VAR(code, mem, shader_ptr);
 
+        SET_LABEL(mem, "Shader");
+
         /* Compute maximum possible size */
         size_t sz = mem->length - (shader_ptr - mem->gpu_va);
 
@@ -735,6 +741,8 @@ pandecode_bifrost_texture(
         pandecode_texture_payload(temp.surfaces, temp.dimension, temp.texel_ordering,
                                   true, temp.levels, nr_samples, temp.array_size, tmem);
         pandecode_indent--;
+
+        SET_LABEL(tmem, "Texture");
 }
 #endif
 
@@ -1012,8 +1020,6 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
         pan_unpack(PANDECODE_PTR(mem, gpu_va, void), TILER_CONTEXT, t);
 
-        pandecode_bifrost_tiler_heap(t.heap, job_no);
-
         DUMP_UNPACKED(TILER_CONTEXT, t, "Bifrost Tiler:\n");
         pandecode_indent++;
         if (t.hierarchy_mask != 0xa &&
@@ -1022,6 +1028,8 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
             t.hierarchy_mask != 0x50 &&
             t.hierarchy_mask != 0xa0)
                 pandecode_msg("XXX: Unexpected hierarchy_mask (not 0xa, 0x14, 0x28, 0x50 or 0xa0)!");
+
+//        pandecode_bifrost_tiler_heap(t.heap, job_no);
 
         pandecode_indent--;
 }
@@ -1290,6 +1298,8 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 {
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
+
+        DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "Payload:\n");
 
 	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
 

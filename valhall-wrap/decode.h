@@ -47,6 +47,26 @@ struct pandecode_mapped_memory *pandecode_find_mapped_gpu_mem_containing(uint64_
 
 void pandecode_map_read_write(void);
 
+static inline void
+pandecode_set_label(struct pandecode_mapped_memory *mem, const char *str, unsigned *count)
+{
+    // TODO: what if a label is already set?
+    ++*count;
+    snprintf(mem->name, sizeof(mem->name), "%s %d", str, *count);
+}
+
+static inline void
+pandecode_set_va_label(uint64_t gpu_va, const char *str, unsigned *count)
+{
+    struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
+    if (!mem)
+        return;
+    pandecode_set_label(mem, str, count);
+}
+
+#define SET_LABEL(mem, str) do { static int count = 0; pandecode_set_label(mem, str, &count); } while (0)
+#define SET_LABEL_VA(va, str) do { static int count = 0; pandecode_set_va_label(va, str, &count); } while (0)
+
 static inline void *
 __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
                           uint64_t gpu_va, size_t size,
