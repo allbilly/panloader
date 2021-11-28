@@ -918,8 +918,18 @@
   </struct>
 
   <struct name="ZS CRC Extension" align="64" size="16">
-    <field name="CRC Base" size="64" start="0:0" type="address"/>
-    <field name="CRC Row Stride" size="32" start="2:0" type="uint"/>
+    <field name="Word 0" size="32" start="0:0" type="hex"/>
+    <field name="CRC Row Stride" size="32" start="1:0" type="uint"/>
+    <field name="CRC Clear Color" size="64" start="2:0" type="hex"/>
+    <field name="CRC Base" size="64" start="4:0" type="address"/>
+    <field name="Word 6" size="64" start="6:0" type="hex"/>
+    <field name="Word 8" size="64" start="8:0" type="hex"/>
+    <field name="Word 10" size="64" start="10:0" type="hex"/>
+    <field name="Word 12" size="64" start="12:0" type="hex"/>
+    <field name="Word 14" size="64" start="14:0" type="hex"/>
+
+    <!-- TODO: everything below this, Arm shuffled this descriptor -->
+    <!--
     <field name="ZS Write Format" size="4" start="3:0" type="ZS Format"/>
     <field name="ZS Block Format" size="4" start="3:4" type="Block Format"/>
     <field name="ZS MSAA" size="2" start="3:8" default="Single" type="MSAA"/>
@@ -937,7 +947,7 @@
     <field name="ZS AFBC Header" size="64" start="4:0" type="address"/>
     <field name="ZS AFBC Row Stride" size="13" start="6:0" type="uint"/>
     <field name="ZS AFBC Body" size="64" start="8:0" type="address"/>
-    <field name="CRC Clear Color" size="64" start="12:0" type="uint"/>
+    -->
   </struct>
 
   <enum name="YUV Conv K6">
