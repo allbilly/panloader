@@ -88,7 +88,7 @@ static u64 demo_compute(struct ptr heap, struct ptr shaders)
 	}
 
 	struct ptr shader = galloc(&heap, 1024);
-	pan_pack(shader.cpu, SHADER, cfg) {
+	pan_pack(shader.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_COMPUTE;
 		cfg.is_not_coordinate_shader = 1;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
@@ -162,7 +162,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	}
 
 	struct ptr shader_vs = galloc(&heap, 1024);
-	pan_pack(shader_vs.cpu, SHADER, cfg) {
+	pan_pack(shader_vs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_VERTEX;
 		cfg.is_not_coordinate_shader = true; // XXX: because there is no varying shader?
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
@@ -172,7 +172,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	}
 
 	struct ptr shader_fs = galloc(&heap, 1024);
-	pan_pack(shader_fs.cpu, SHADER, cfg) {
+	pan_pack(shader_fs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_FRAGMENT;
 		cfg.is_not_coordinate_shader = true;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
@@ -244,41 +244,42 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.scissor.scissor_maximum_x = 255;
 		cfg.scissor.scissor_maximum_y = 255;
 		cfg.line_width = 1.0;
-		cfg.pixel_kill_operation = MALI_PIXEL_KILL_WEAK_EARLY;
-		cfg.zs_update_operation = MALI_PIXEL_KILL_WEAK_EARLY;
-		cfg.allow_forward_pixel_to_kill = true;
-		cfg.allow_forward_pixel_to_be_killed = true;
-		cfg.alpha_one_store = true;
-		cfg.clear_colour_depth = true;
-		cfg.front_face_ccw = true;
-		cfg.minimum_z = 0.0;
-		cfg.maximum_z = 1.0;
-		cfg.unk_25 = 0x1FFFF;
+
+		cfg.draw.pixel_kill_operation = MALI_PIXEL_KILL_WEAK_EARLY;
+		cfg.draw.zs_update_operation = MALI_PIXEL_KILL_WEAK_EARLY;
+		cfg.draw.allow_forward_pixel_to_kill = true;
+		cfg.draw.allow_forward_pixel_to_be_killed = true;
+		cfg.draw.alpha_one_store = true;
+		cfg.draw.clear_colour_depth = true;
+		cfg.draw.front_face_ccw = true;
+		cfg.draw.minimum_z = 0.0;
+		cfg.draw.maximum_z = 1.0;
+		cfg.draw.unk_25 = 0x1FFFF;
 
 		// Story of an interesting bit
 		// DATA_INVALID_FAULT if this isn't set ...
 		// ... and this is set by the GPU, maybe one of the earlier
 		// compute jobs Needs to be investigated!
 		// Gates everything else, then the tiler is looked up.
-		cfg.tiler_bottom = 1;
+		cfg.draw.unk_26 = 1;
 
-		cfg.blend_unk = 2;
+		cfg.draw.blend_unk = 2;
 
-		cfg.position.thread_storage = tsd.gpu;
-		cfg.position.shader = shader_vs.gpu;
-		cfg.position.fau = fau.gpu;
-		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
+		cfg.draw.position.thread_storage = tsd.gpu;
+		cfg.draw.position.shader = shader_vs.gpu;
+		cfg.draw.position.fau = fau.gpu;
+		cfg.draw.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 
 #if 1
-		cfg.fragment.shader = shader_fs.gpu;
-		cfg.fragment.thread_storage = tsd.gpu;
-		cfg.blend = blend.gpu;
-		cfg.depth_stencil = zs.gpu;
+		cfg.draw.fragment.shader = shader_fs.gpu;
+		cfg.draw.fragment.thread_storage = tsd.gpu;
+		cfg.draw.blend = blend.gpu;
+		cfg.draw.depth_stencil = zs.gpu;
 #else
-		cfg.blend = 0xCABE0000;
-		cfg.fragment.shader = 0xAC000000;
-		cfg.fragment.thread_storage = 0xAF000000;
-		cfg.depth_stencil = 0xCADE0000;
+		cfg.draw.blend = 0xCABE0000;
+		cfg.draw.fragment.shader = 0xAC000000;
+		cfg.draw.fragment.thread_storage = 0xAF000000;
+		cfg.draw.depth_stencil = 0xCADE0000;
 #endif
 	}
 

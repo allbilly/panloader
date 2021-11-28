@@ -720,7 +720,7 @@
     <field name="Fragment" size="32" start="0" type="Fragment Preload"/>
   </struct>
 
-  <struct name="Shader" align="32">
+  <struct name="Shader Program" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Shader"/>
     <field name="Stage" size="4" start="0:4" type="Shader stage"/>
     <field name="Is not coordinate shader" size="1" start="0:8" type="bool"/>
@@ -910,7 +910,8 @@
     <field name="Z Preload Enable" size="1" start="12:19" type="bool"/>
     <field name="Z Unload Enable" size="1" start="12:20" type="bool"/>
     <field name="Has ZS CRC Extension" size="1" start="12:21" type="bool"/>
-    <field name="Unk 3" size="1" start="12:29" type="bool"/>
+    <!-- top nibble is only CRC related flags-->
+    <field name="Unk CRC 3" size="1" start="12:29" type="bool"/>
     <field name="CRC Read Enable" size="1" start="12:30" type="bool"/>
     <field name="CRC Write Enable" size="1" start="12:31" type="bool"/>
     <field name="Z Clear" size="32" start="13:0" type="float"/>
@@ -1151,7 +1152,7 @@
     <section name="Payload" offset="32" type="Cache Flush Job Payload"/>
   </aggregate>
 
-  <struct name="Draw" size="16">
+  <struct name="Shader" size="16">
     <field name="FAU count" start="1:0" size="32" type="uint"/>
     <field name="Resources" start="8:0" size="64" type="address"/>
     <field name="Shader" start="10:0" size="64" type="address"/>
@@ -1176,7 +1177,7 @@
       Thread group split
       Job Task Split
     -->
-    <field name="Compute" start="8:0" size="512" type="Draw"/>
+    <field name="Compute" start="8:0" size="512" type="Shader"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->
@@ -1216,6 +1217,38 @@
     <field name="Stencil from shader" size="1" start="30" type="bool"/>
   </struct>
 
+  <struct name="Draw" size="64">
+    <field name="Allow forward pixel to kill" size="1" start="0:0" type="bool"/>
+    <field name="Allow forward pixel to be killed" size="1" start="0:1" type="bool"/>
+    <field name="Pixel kill operation" size="2" start="0:2" type="Pixel Kill"/>
+    <field name="ZS update operation" size="2" start="0:4" type="Pixel Kill"/>
+    <field name="Depth write mask" size="1" start="0:6" type="bool"/> <!-- TODO -->
+    <field name="Alpha Zero NOP" start="0:7" size="1" type="bool"/>
+    <field name="Alpha One Store" size="1" start="0:8" type="bool"/>
+    <field name="Unknown - preframe" size="1" start="0:9" type="bool"/> <!-- maybe clean pixel -->
+    <field name="Clear colour/depth" size="1" start="0:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
+    <field name="Occlusion query" size="2" start="0:14" type="Occlusion Mode" default="Disabled"/>
+    <field name="Front face CCW" size="1" start="0:16" type="bool"/>
+    <field name="Cull front face" size="1" start="0:17" type="bool"/>
+    <field name="Cull back face" size="1" start="0:18" type="bool"/>
+    <field name="Shader modifies coverage" size="1" start="0:20" type="bool"/>
+
+    <field name="Unk 25" start="1:0" size="32" type="hex"/>
+    <field name="Unk 26" start="2:0" size="32" type="hex"/>
+    <field name="Unk 27" start="3:0" size="32" type="hex"/>
+    <field name="Unk 28" start="4:0" size="32" type="hex"/>
+    <field name="Minimum Z" start="6:0" size="32" type="float"/>
+    <field name="Maximum Z" start="7:0" size="32" type="float"/>
+    <field name="Depth/stencil" start="10:0" size="64" type="address"/>
+    <field name="Blend unk" start="12:0" size="4" type="uint" default="2"/>
+    <field name="Blend" start="12:4" size="60" type="address" modifier="shr(4)"/>
+    <field name="Occlusion" size="64" start="14:0" type="address"/>
+
+    <field name="Fragment" start="16:0" size="512" type="Shader"/>
+    <field name="Position" start="32:0" size="512" type="Shader"/>
+    <field name="Varying" start="48:0" size="512" type="Shader"/>
+  </struct>
+
   <struct name="IDVS Helper Payload" size="88">
     <field name="Primitive" start="0" size="128" type="Primitive"/>
     <field name="Instance count" start="4:0" size="32" type="uint"/>
@@ -1225,37 +1258,7 @@
     <field name="Scissor" start="18:0" size="64" type="Scissor"/>
     <field name="Line width" start="20:0" size="32" type="float"/>
     <field name="Indices" size="64" start="22:0" type="address"/>
-
-    <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
-    <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
-    <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
-    <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
-    <field name="Depth write mask" size="1" start="24:6" type="bool"/> <!-- TODO -->
-    <field name="Alpha Zero NOP" start="24:7" size="1" type="bool"/>
-    <field name="Alpha One Store" size="1" start="24:8" type="bool"/>
-    <field name="Clear colour/depth" size="1" start="24:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
-    <field name="Occlusion query" size="2" start="24:14" type="Occlusion Mode" default="Disabled"/>
-    <field name="Front face CCW" size="1" start="24:16" type="bool"/>
-    <field name="Cull front face" size="1" start="24:17" type="bool"/>
-    <field name="Cull back face" size="1" start="24:18" type="bool"/>
-    <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
-
-    <field name="Unk 25" start="25:0" size="32" type="hex"/>
-
-    <!-- written by the GPU, initialized to 0x1 -->
-    <field name="Tiler bottom" size="64" start="26:0" type="address"/>
-
-    <!-- Equal to unk 5, maybe 0 without varying shader -->
-    <field name="Unk 28" start="28:0" size="32" type="hex"/>
-    <field name="Minimum Z" start="30:0" size="32" type="float"/>
-    <field name="Maximum Z" start="31:0" size="32" type="float"/>
-    <field name="Depth/stencil" start="34:0" size="64" type="address"/>
-    <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
-    <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
-    <field name="Occlusion" size="64" start="38:0" type="address"/>
-    <field name="Fragment" start="40:0" size="512" type="Draw"/>
-    <field name="Position" start="56:0" size="512" type="Draw"/>
-    <field name="Varying" start="72:0" size="512" type="Draw"/>
+    <field name="Draw" start="24:0" size="2048" type="Draw"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
