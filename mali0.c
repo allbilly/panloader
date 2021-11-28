@@ -145,7 +145,7 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 	pan_pack(tiler_context.cpu + pan_size(TILER_CONTEXT), TILER_CONTEXT, cfg) {
 		cfg.fb_width = 1;
 		cfg.fb_height = 1;
-		cfg.heap = 0xCAFE0000;//tiler_heap_descriptor.gpu;
+		cfg.heap = tiler_heap_descriptor.gpu;
 	}
 
 	return tiler_context.gpu;
@@ -156,27 +156,9 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	memcpy(shaders.cpu, vs_bin, sizeof(vs_bin));
 	memcpy(shaders.cpu + 1024, fs_bin, sizeof(fs_bin));
 
-	struct ptr buffer = galloc(&heap, 1024);
-	memset(buffer.cpu, 0, 1024);
-
-	struct ptr buffers = galloc(&heap, 1024);
-	pan_pack(buffers.cpu + 0x40, BUFFER, cfg) {
-		cfg.address = buffer.gpu;
-		cfg.size = 112;
-		cfg.unk_1 = 1;
-	}
-
-	struct ptr resources = galloc(&heap, 1024);
-	pan_pack(resources.cpu, RESOURCE, cfg) {
-		cfg.address = buffers.gpu;
-		cfg.size = 0xa0;
-		cfg.unk = false;
-	}
-
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
-		cfg.tls_size = 2;
-		cfg.tls_base_pointer = (1ull << 60) | 0xABCD0000;
+		cfg.tls_base_pointer = (1ull << 60);
 	}
 
 	struct ptr shader_vs = galloc(&heap, 1024);
@@ -277,8 +259,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		// compute jobs Needs to be investigated!
 		// Gates everything else, then the tiler is looked up.
 		cfg.tiler_bottom = 1;
-		// equal to vertex output / fragment inputs, but only after everything runs...?
-		cfg.unk_28 = 0;
 
 		cfg.blend_unk = 2;
 
@@ -286,11 +266,9 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.position.shader = shader_vs.gpu;
 		cfg.position.fau = fau.gpu;
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
-		cfg.position.resources = resources.gpu | 0x4;
 
-#if 0
+#if 1
 		cfg.fragment.shader = shader_fs.gpu;
-		cfg.varying.thread_storage = tsd.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
 		cfg.blend = blend.gpu;
 		cfg.depth_stencil = zs.gpu;
@@ -329,10 +307,15 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.render_target_count = 1;
 		cfg.color_buffer_allocation = 1024;
 		cfg.z_internal_format = MALI_Z_INTERNAL_FORMAT_D24;
+		cfg.has_zs_crc_extension = true;
 		cfg.tiler = tiler;
 	}
 
-	pan_pack(framebuffer.cpu + MALI_FRAMEBUFFER_LENGTH, RENDER_TARGET, cfg) {
+	pan_pack(framebuffer.cpu + pan_size(FRAMEBUFFER), ZS_CRC_EXTENSION, cfg) {
+		cfg.word_0 = 0x40004;
+	}
+
+	pan_pack(framebuffer.cpu + pan_size(FRAMEBUFFER) + pan_size(ZS_CRC_EXTENSION), RENDER_TARGET, cfg) {
 		cfg.internal_format = MALI_COLOR_BUFFER_INTERNAL_FORMAT_R8G8B8A8;
 		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
 		cfg.write_enable = true;
@@ -356,7 +339,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 	pan_pack(jc.cpu + MALI_JOB_HEADER_LENGTH, FRAGMENT_JOB_PAYLOAD, cfg) {
 		cfg.bound_max_x = 15;
 		cfg.bound_max_y = 15;
-		cfg.framebuffer = framebuffer.gpu | 1;
+		cfg.framebuffer = framebuffer.gpu | 3;
 	}
 
 	return jc.gpu;
