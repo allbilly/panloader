@@ -175,7 +175,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	pan_pack(shader_fs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_FRAGMENT;
 		cfg.is_not_coordinate_shader = true;
-		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_64_PER_THREAD;
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.binary = shaders.gpu + 1024;
 		cfg.preload.fragment.coverage = true;
 		cfg.preload.fragment.sample_mask_id = true;
