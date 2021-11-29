@@ -164,7 +164,6 @@ int ioctl(int fd, int _request, ...)
 			}
 		} else {
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
-			printf("%u, %u\n", sizeof(struct mali_jd_atom), sizeof(struct mali_jd_atom_v2));
 		}
 	}
 
