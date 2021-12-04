@@ -209,7 +209,7 @@ pandecode_close(void)
 }
 
 void
-pandecode_dump_mappings(void)
+pandecode_dump_mappings(struct job_shader_info *si)
 {
    pandecode_dump_file_open();
 
@@ -222,6 +222,9 @@ pandecode_dump_mappings(void)
    snprintf(buffer, sizeof(buffer), "%s.%d.%04d.core", dump_file_base, core_dump_count, pandecode_dump_frame_count);
    int core_file = creat(buffer, 0666);
    struct pan_core *core = panfrost_core_create(core_file);
+
+   if (si)
+       panfrost_core_add_si(core, si);
 
    for (unsigned i = 0; i < mmap_count; ++i) {
        if (mmap_array[i].length && mmap_array[i].gpu_va) {

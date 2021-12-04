@@ -27,6 +27,7 @@
 #define __PAN_DECODE_H__
 
 #include "wrap.h"
+#include "pan_core.h"
 
 extern FILE *pandecode_dump_stream;
 
@@ -64,8 +65,8 @@ pandecode_set_va_label(uint64_t gpu_va, const char *str, unsigned *count)
     pandecode_set_label(mem, str, count);
 }
 
-#define SET_LABEL(mem, str) do { static int count = 0; pandecode_set_label(mem, str, &count); } while (0)
-#define SET_LABEL_VA(va, str) do { static int count = 0; pandecode_set_va_label(va, str, &count); } while (0)
+#define SET_LABEL(mem, str) do { static unsigned count = 0; pandecode_set_label(mem, str, &count); } while (0)
+#define SET_LABEL_VA(va, str) do { static unsigned count = 0; pandecode_set_va_label(va, str, &count); } while (0)
 
 static inline void *
 __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
@@ -169,6 +170,79 @@ struct midgard_disasm_stats {
 
 #define PAN_ARCH 9
 #define GENX(X) X##_v9
-#define PRINTFLIKE(x,y) 
+#define PRINTFLIKE(x,y)
+
+static inline struct job_shader_instr *
+si_add(struct job_shader_info *si, struct job_shader_instr i)
+{
+    struct job_shader_instr *ri = calloc(sizeof(*ri), 1);
+    *ri = i;
+
+    if (si->end)
+        si->end->next = ri;
+    else
+        si->next = ri;
+
+    si->end = ri;
+
+    if (ri->type == SI_INSTR)
+        ++si->num_instr;
+    else
+        ++si->num_sym;
+
+    return ri;
+}
+
+/* Only six bits may be used for flags */
+#define SI_WRITE_HIGH 0x1
+#define SI_CLEAR_HIGH 0x2
+
+static inline struct job_shader_instr *
+si_add_instr_32(struct job_shader_info *si, uint8_t op, uint32_t imm, uint8_t flags)
+{
+    /* Little-endian ordering:
+     * op imm1 imm2 imm3 imm4 flags 00000000 00000000
+     */
+    return si_add(si, (struct job_shader_instr) {
+            .type = SI_INSTR,
+            .instr = op | ((uint64_t)imm << 8) | ((uint64_t)flags << 40),
+        });
+}
+
+static inline void
+si_add_instr_64(struct job_shader_info *si, uint8_t op, uint64_t imm, uint8_t flags)
+{
+    if (imm < (1ULL << 32)) {
+        si_add_instr_32(si, op, imm, flags | SI_CLEAR_HIGH);
+    } else {
+        si_add_instr_32(si, op, imm, flags);
+        si_add_instr_32(si, op, imm >> 32, flags | SI_WRITE_HIGH);
+    }
+}
+
+static inline void
+si_set_shader(struct job_shader_info *si, const char *name)
+{
+    si_add(si, (struct job_shader_instr) {
+            .type = SI_SYM,
+            .sym = name,
+        });
+}
+
+#define SI_OP_BRANCH 1
+#define SI_OP_SET_REG 2
+#define SI_OP_SET_FAU 3
+
+static inline void
+si_set_fau(struct job_shader_info *si, mali_ptr va)
+{
+    si_add_instr_64(si, SI_OP_SET_FAU, va, 0x0);
+}
+
+static inline void
+si_set_branch(struct job_shader_info *si, mali_ptr addr)
+{
+    si_add_instr_64(si, SI_OP_BRANCH, addr, 0x0);
+}
 
 #endif /* __MMAP_TRACE_H__ */

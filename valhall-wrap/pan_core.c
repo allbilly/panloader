@@ -27,6 +27,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <assert.h>
 
 #include <libelf.h>
 #include <elfutils/libdwelf.h>
@@ -51,6 +52,9 @@ struct pan_core {
 
         struct pan_section_info *sections;
         struct pan_section_info *last_section;
+
+        uint64_t *trampoline_instrs;
+        struct job_shader_info *si;
 };
 
 struct pan_core *
@@ -111,6 +115,43 @@ panfrost_core_add(struct pan_core *core, uint64_t va, size_t size,
 }
 
 void
+panfrost_core_add_si(struct pan_core *core, struct job_shader_info *si)
+{
+        unsigned size = sizeof(uint64_t) * si->num_instr;
+        uint64_t *instrs = malloc(size);
+
+        struct pan_section_info *info = calloc(sizeof(*info), 1);
+
+        *info = (struct pan_section_info) {
+                .va = 0,
+                .size = size,
+                .ptr = instrs,
+                .label = ".text",
+                .flags = 0,
+        };
+
+        if (core->last_section)
+                core->last_section->next = info;
+        else
+                core->sections = info;
+
+        core->last_section = info;
+
+        ++core->num_phdr;
+
+        uint64_t *ins = instrs;
+        for (struct job_shader_instr *instr = si->next; instr; instr = instr->next) {
+                if (instr->type != SI_INSTR)
+                        continue;
+                *(ins++) = instr->instr;
+        }
+        assert(ins == instrs + si->num_instr);
+
+        core->trampoline_instrs = instrs;
+        core->si = si;
+}
+
+void
 panfrost_core_finish(struct pan_core *core)
 {
         Elf *elf = core->elf;
@@ -127,6 +168,8 @@ panfrost_core_finish(struct pan_core *core)
                 phdr[i].p_type = PT_LOAD;
         elf_flagphdr(elf, ELF_C_SET, ELF_F_DIRTY);
 
+        unsigned trampoline_index = 0;
+
         Dwelf_Strtab *shst = dwelf_strtab_init(true);
 
         for (struct pan_section_info *info = core->sections; info; info = info->next) {
@@ -142,6 +185,9 @@ panfrost_core_finish(struct pan_core *core)
                 }
 
                 Dwelf_Strent *str = dwelf_strtab_add(shst, info->label ?: "Unknown BO");
+
+                if (!info->va)
+                        trampoline_index = elf_ndxscn(section);
 
                 info->shdr = shdr;
                 info->str = str;
@@ -168,6 +214,55 @@ panfrost_core_finish(struct pan_core *core)
                 };
         }
 
+        struct job_shader_info si = {0};
+        if (core->si)
+                si = *(core->si);
+
+        Elf64_Sym *sym_tab = calloc(sizeof(*sym_tab), si.num_sym);
+        if (si.num_sym) {
+                unsigned sym_tab_idx = 0;
+                unsigned num_instr = 0;
+                for (struct job_shader_instr *instr = si.next; instr; instr = instr->next) {
+                        if (instr->type == SI_INSTR)
+                                ++num_instr;
+
+                        if (instr->type != SI_SYM)
+                                continue;
+
+                        uint64_t value = num_instr * 8;
+
+                        if (sym_tab_idx)
+                                sym_tab[sym_tab_idx - 1].st_size = value - sym_tab[sym_tab_idx - 1].st_value;
+
+
+                        sym_tab[sym_tab_idx++] = (Elf64_Sym) {
+                                .st_info = ELF64_ST_INFO(STB_GLOBAL, STT_FUNC),
+                                .st_other = ELF64_ST_VISIBILITY(STV_DEFAULT),
+                                .st_shndx = trampoline_index,
+                                .st_value = value,
+                        };
+
+                        instr->str = dwelf_strtab_add(shst, instr->sym);
+                }
+
+                sym_tab[sym_tab_idx - 1].st_size = num_instr * 8 - sym_tab[sym_tab_idx - 1].st_value;
+        }
+
+        Elf_Scn *sym_scn = elf_newscn(elf);
+        if (!sym_scn) {
+                printf("error creating SYMTAB section: %s\n", elf_errmsg(-1));
+                return;
+        }
+        Elf64_Shdr *sym_shdr = elf64_getshdr(sym_scn);
+        if (!sym_shdr) {
+                printf("error getting SYMTAB section header: %s\n", elf_errmsg(-1));
+                return;
+        }
+        *sym_shdr = (Elf64_Shdr) {
+                .sh_type = SHT_SYMTAB,
+                .sh_entsize = sizeof(Elf64_Sym),
+        };
+
         Elf_Scn *str_scn = elf_newscn(elf);
         if (!str_scn) {
                 printf("error creating STRTAB section: %s\n", elf_errmsg(-1));
@@ -178,6 +273,7 @@ panfrost_core_finish(struct pan_core *core)
                 printf("error getting STRTAB section header: %s\n", elf_errmsg(-1));
                 return;
         }
+        Dwelf_Strent *systrtabse = dwelf_strtab_add(shst, ".symtab");
         Dwelf_Strent *shstrtabse = dwelf_strtab_add(shst, ".shstrtab");
 
         *str_shdr = (Elf64_Shdr) {
@@ -191,7 +287,30 @@ panfrost_core_finish(struct pan_core *core)
         for (struct pan_section_info *info = core->sections; info; info = info->next) {
                 info->shdr->sh_name = dwelf_strent_off(info->str);
         }
+        if (si.num_sym) {
+                unsigned sym_tab_idx = 0;
+                for (struct job_shader_instr *instr = si.next; instr; instr = instr->next) {
+                        if (instr->type != SI_SYM)
+                                continue;
+                        sym_tab[sym_tab_idx++].st_name = dwelf_strent_off(instr->str);
+                }
+        }
         str_shdr->sh_name = dwelf_strent_off(shstrtabse);
+        sym_shdr->sh_name = dwelf_strent_off(systrtabse);
+        sym_shdr->sh_link = elf_ndxscn(str_scn);
+
+        Elf_Data *data = elf_newdata(sym_scn);
+        if (!data) {
+                printf("error creating data for SYMTAB section: %s\n", elf_errmsg(-1));
+                return;
+        }
+        *data = (Elf_Data) {
+                .d_buf = sym_tab,
+                .d_type = ELF_T_SYM,
+                .d_version = EV_CURRENT,
+                .d_size = sizeof(*sym_tab) * si.num_sym,
+                .d_align = 8,
+        };
 
         if (elf_update(elf, ELF_C_NULL) < 0)
         {

@@ -51,8 +51,13 @@ void pandecode_close(void);
 void
 pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name, int flags);
 
-void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id);
+struct job_shader_info;
 
-void pandecode_dump_mappings(void);
+void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id, struct job_shader_info *si);
+
+struct job_shader_info * job_shader_info_create(void);
+void job_shader_info_free(struct job_shader_info *si);
+
+void pandecode_dump_mappings(struct job_shader_info *si);
 
 #endif /* __MMAP_TRACE_H__ */

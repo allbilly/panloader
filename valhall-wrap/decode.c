@@ -252,7 +252,7 @@ pandecode_render_target(uint64_t gpu_va, unsigned job_no, unsigned gpu_id,
                 pan_unpack(rtp, RENDER_TARGET, temp);
                 DUMP_UNPACKED(RENDER_TARGET, temp, "Color Render Target %d:\n", i);
 
-                static int rt_count = 0;
+                static unsigned rt_count = 0;
                 pandecode_set_va_label(temp.afbc.body, "Render Target", &rt_count);
         }
 
@@ -573,7 +573,7 @@ shader_type_for_job(unsigned type)
         }
 }
 
-static unsigned shader_id = 0;
+static unsigned shader_id = ~0;
 
 static struct midgard_disasm_stats
 pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
@@ -993,7 +993,7 @@ pandecode_vertex_compute_geometry_job(const struct MALI_JOB_HEADER *h,
 {
         struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, COMPUTE_JOB, DRAW, draw);
-        pandecode_dcd(&draw, job_no, h->type, "", gpu_id);
+        pandecode_dcd(&draw, job_no, h->type, "", gpu_id, si);
 
         pandecode_log("Vertex Job Payload:\n");
         pandecode_indent++;
@@ -1118,7 +1118,8 @@ pandecode_tiler_job_mdg(const struct MALI_JOB_HEADER *h,
 
 static void
 pandecode_fragment_job(const struct pandecode_mapped_memory *mem,
-                       mali_ptr job, int job_no, unsigned gpu_id)
+                       mali_ptr job, int job_no, unsigned gpu_id,
+                       struct job_shader_info *si)
 {
         struct mali_fragment_job_packed *PANDECODE_PTR_VAR(p, mem, job);
         pan_section_unpack(p, FRAGMENT_JOB, PAYLOAD, s);
@@ -1294,7 +1295,8 @@ pandecode_depth_stencil(mali_ptr addr)
 
 static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
-                          mali_ptr job, unsigned gpu_id)
+                          mali_ptr job, unsigned gpu_id,
+                          struct job_shader_info *si)
 {
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
@@ -1304,7 +1306,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
 
 	if (payload.varying.shader)
-		pandecode_shader(payload.varying.shader, "Varying", gpu_id);
+                pandecode_shader(payload.varying.shader, "Varying", gpu_id);
 
 	pandecode_shader(payload.position.shader, "Position", gpu_id);
 	pandecode_depth_stencil(payload.depth_stencil);
@@ -1347,12 +1349,19 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 }
 
 static void
-pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, unsigned gpu_id)
+pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, unsigned gpu_id, struct job_shader_info *si)
 {
 	struct mali_compute_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, COMPUTE_JOB, PAYLOAD, payload);
 
-	pandecode_shader(payload.compute.shader, "Shader", gpu_id);
+        mali_ptr bin = pandecode_shader(payload.compute.shader, "Shader", gpu_id);
+
+        char buf[256];
+        snprintf(buf, 256, "shader%u", shader_id);
+        si_set_shader(si, strdup(buf));
+        si_set_fau(si, payload.compute.fau);
+        si_set_branch(si, bin);
+
 	if (payload.compute.thread_storage)
 		pandecode_local_storage(payload.compute.thread_storage, 0);
 	if (payload.compute.fau)
@@ -1371,7 +1380,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
  * are model-specific even within a particular architecture. */
 
 void
-GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
+GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id, struct job_shader_info *si)
 {
         pandecode_dump_file_open();
 
@@ -1416,23 +1425,23 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id)
 
 #if PAN_ARCH >= 6
                 case MALI_JOB_TYPE_INDEXED_VERTEX:
-                        pandecode_indexed_vertex_job(&h, mem, jc_gpu_va, job_no, gpu_id);
+                        pandecode_indexed_vertex_job(&h, mem, jc_gpu_va, job_no, gpu_id, si);
                         break;
 #endif
 #else
 		case MALI_JOB_TYPE_COMPUTE:
 			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "Compute payload");
-			pandecode_compute_job(mem, jc_gpu_va, gpu_id);
+			pandecode_compute_job(mem, jc_gpu_va, gpu_id, si);
 			break;
 
 		case MALI_JOB_TYPE_IDVS_HELPER:
 			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "IDVS payload");
-			pandecode_idvs_helper_job(mem, jc_gpu_va, gpu_id);
+			pandecode_idvs_helper_job(mem, jc_gpu_va, gpu_id, si);
 			break;
 #endif
 
                 case MALI_JOB_TYPE_FRAGMENT:
-                        pandecode_fragment_job(mem, jc_gpu_va, job_no, gpu_id);
+                        pandecode_fragment_job(mem, jc_gpu_va, job_no, gpu_id, si);
                         break;
 
                 default:
@@ -1465,4 +1474,14 @@ GENX(pandecode_abort_on_fault)(mali_ptr jc_gpu_va)
         } while ((jc_gpu_va = next_job));
 
         pandecode_map_read_write();
+}
+
+struct job_shader_info *
+job_shader_info_create(void) {
+    return calloc(sizeof(struct job_shader_info), 1);
+}
+
+void
+job_shader_info_free(struct job_shader_info *si) {
+    free(si);
 }

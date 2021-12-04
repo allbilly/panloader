@@ -27,6 +27,32 @@
 
 #include <stdint.h>
 
+/* I hope no-one wants to port this code to AMD GPUs, or it could get
+ * very confusing.. */
+enum si_type { SI_SYM, SI_INSTR };
+
+struct Dwelf_Strent;
+
+struct job_shader_instr {
+    struct job_shader_instr *next;
+    enum si_type type;
+    union {
+        uint64_t instr;
+        struct {
+            const char *sym;
+            struct Dwelf_Strent *str;
+        };
+    };
+};
+
+struct job_shader_info {
+    struct job_shader_instr *next;
+    struct job_shader_instr *end;
+
+    unsigned num_instr;
+    unsigned num_sym;
+};
+
 struct pan_core;
 
 struct pan_core *panfrost_core_create(int fd);
@@ -36,6 +62,8 @@ struct pan_core *panfrost_core_create(int fd);
  */
 void panfrost_core_add(struct pan_core *core, uint64_t va, size_t size,
                        void *ptr, const char *label, uint32_t flags);
+
+void panfrost_core_add_si(struct pan_core *core, struct job_shader_info *si);
 
 void panfrost_core_finish(struct pan_core *core);
 
