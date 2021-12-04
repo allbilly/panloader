@@ -110,7 +110,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr shader_vs = galloc(&heap, 1024);
 	pan_pack(shader_vs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_VERTEX;
-		cfg.is_not_coordinate_shader = true; // XXX: because there is no varying shader?
+		cfg.primary_shader = true;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.preload.vertex.linear_id = true;
 		cfg.preload.vertex.vertex_id = true;
@@ -120,7 +120,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr shader_fs = galloc(&heap, 1024);
 	pan_pack(shader_fs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_FRAGMENT;
-		cfg.is_not_coordinate_shader = true;
+		cfg.primary_shader = true;
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.preload.fragment.coverage = true;
 		cfg.preload.fragment.sample_mask_id = true;
@@ -178,38 +178,51 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.type = MALI_JOB_TYPE_IDVS_HELPER;
 		cfg.index = 1;
 	}
-	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, PAYLOAD, cfg) {
-		cfg.primitive.draw_mode = MALI_DRAW_MODE_TRIANGLES;
-		cfg.primitive.first_provoking_vertex = false;
-		cfg.primitive.index_count = 3;
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, PRIMITIVE, cfg) {
+		cfg.draw_mode = MALI_DRAW_MODE_TRIANGLES;
+		cfg.first_provoking_vertex = false;
+		cfg.index_count = 3;
+	}
 
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, COUNTS, cfg) {
 		cfg.instance_count = 1;
 		cfg.vertex_output_bytes = 16;
-		cfg.tiler = tiler;
-		cfg.scissor.scissor_maximum_x = 255;
-		cfg.scissor.scissor_maximum_y = 255;
-		cfg.line_width = 1.0;
+	}
 
-		cfg.draw.pixel_kill_operation = MALI_PIXEL_KILL_WEAK_EARLY;
-		cfg.draw.zs_update_operation = MALI_PIXEL_KILL_WEAK_EARLY;
-		cfg.draw.allow_forward_pixel_to_kill = true;
-		cfg.draw.allow_forward_pixel_to_be_killed = true;
-		cfg.draw.alpha_one_store = true;
-		cfg.draw.clear_colour_depth = true;
-		cfg.draw.front_face_ccw = true;
-		cfg.draw.minimum_z = 0.0;
-		cfg.draw.maximum_z = 1.0;
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, TILER, cfg) {
+		cfg.address = tiler;
+	}
 
-		cfg.draw.position.thread_storage = tsd.gpu;
-		cfg.draw.position.shader = shader_vs.gpu;
-		cfg.draw.position.fau = fau.gpu;
-		cfg.draw.position.fau_count = sizeof(blob_fau) / sizeof(u64);
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, SCISSOR, cfg) {
+		cfg.scissor_maximum_x = 255;
+		cfg.scissor_maximum_y = 255;
+	}
 
-		cfg.draw.fragment.shader = shader_fs.gpu;
-		cfg.draw.fragment.thread_storage = tsd.gpu;
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, PRIMITIVE_SIZE, cfg) {
+		cfg.constant = 1.0;
+	}
 
-		cfg.draw.blend = blend.gpu;
-		cfg.draw.depth_stencil = zs.gpu;
+	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, DRAW, cfg) {
+		cfg.pixel_kill_operation = MALI_PIXEL_KILL_WEAK_EARLY;
+		cfg.zs_update_operation = MALI_PIXEL_KILL_WEAK_EARLY;
+		cfg.allow_forward_pixel_to_kill = true;
+		cfg.allow_forward_pixel_to_be_killed = true;
+		cfg.alpha_one_store = true;
+		cfg.clear_colour_depth = true;
+		cfg.front_face_ccw = true;
+		cfg.minimum_z = 0.0;
+		cfg.maximum_z = 1.0;
+
+		cfg.position.thread_storage = tsd.gpu;
+		cfg.position.shader = shader_vs.gpu;
+		cfg.position.fau = fau.gpu;
+		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
+
+		cfg.fragment.shader = shader_fs.gpu;
+		cfg.fragment.thread_storage = tsd.gpu;
+
+		cfg.blend = blend.gpu;
+		cfg.depth_stencil = zs.gpu;
 	}
 
 	return jc.gpu;
