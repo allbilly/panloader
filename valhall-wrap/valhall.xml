@@ -472,10 +472,11 @@
     <field name="Instancing" size="6" start="0:4" type="Instancing"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
-    <!-- no instancing, modulo: 0x8
-         instancing, divisor : 0x48
+    <field name="Table" size="4" start="1:0" type="uint"/>
+    <!-- no instancing, modulo: 0x0
+         instancing, divisor : 0x4
     -->
-    <field name="Unk 2" size="24" start="1:0" type="hex"/>
+    <field name="Unk 2" size="20" start="1:4" type="hex"/>
     <field name="Divisor R" size="5" start="1:24" type="uint"/>
     <field name="Divisor E" size="1" start="1:29" type="bool"/>
     <field name="Unk 1" size="32" start="2:0" type="hex"/> <!-- TODO: candidate for offset? -->

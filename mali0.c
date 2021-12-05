@@ -97,7 +97,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	pan_pack(vertex_buffers.cpu, ATTRIBUTE, cfg) {
 		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
 		cfg.format = (MALI_RGBA32F << 12);
-		cfg.unk_2 = 0x8;
+		cfg.table = 1;
 		cfg.buffer_index = 1;
 		cfg.stride = 16;
 	}
