@@ -79,10 +79,10 @@ __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
         if (!mem) {
                 fprintf(stderr, "Access to unknown memory %" PRIx64 " in %s:%d\n",
                         gpu_va, filename, line);
-                assert(0);
+//                assert(0);
         }
 
-        assert(mem);
+//        assert(mem);
         assert(size + (gpu_va - mem->gpu_va) <= mem->length);
 
         return mem->addr + gpu_va - mem->gpu_va;
