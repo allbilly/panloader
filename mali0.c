@@ -58,7 +58,7 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 		cfg.hierarchy_mask = 0xaa;
 		cfg.fb_width = 256;
 		cfg.fb_height = 256;
-		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.heap = tiler_heap_descriptor.gpu;
 	}
 
@@ -255,11 +255,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.allow_forward_pixel_to_kill = true;
 		cfg.allow_forward_pixel_to_be_killed = true;
 		cfg.alpha_one_store = true;
-		cfg.clear_colour_depth_no_msaa = true;
+		cfg.clear_colour_depth_no_msaa = false;
 		cfg.front_face_ccw = true;
 		cfg.minimum_z = 0.0;
 		cfg.maximum_z = 1.0;
 		cfg.sample_mask = 0xFFFF;
+		cfg.multisample_enable = true;
 
 		cfg.position.thread_storage = tsd.gpu;
 		cfg.position.shader = shader_vs.gpu;
@@ -287,8 +288,13 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 {
 	struct ptr samples = galloc(&heap, 1024);
 	uint16_t *sample = samples.cpu;
-	for (int i = 0; i < 34*2; ++i)
-		sample[i] = 128;
+	uint16_t samples_arr[] = {
+		96, 32, 224, 96, 32, 160, 160, 224
+	};
+	memcpy(samples.cpu, samples_arr, sizeof(samples_arr));
+
+	sample[64] = 128;
+	sample[65] = 128;
 
 	struct ptr framebuffer = galloc(&heap, 1024);
 	pan_pack(framebuffer.cpu, FRAMEBUFFER_PARAMETERS, cfg) {
@@ -297,11 +303,11 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.height = 256;
 		cfg.bound_max_x = 255;
 		cfg.bound_max_y = 255;
-		cfg.sample_count = 1;
-		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.sample_count = 4;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.effective_tile_size = 256;
 		cfg.render_target_count = 1;
-		cfg.color_buffer_allocation = 1024;
+		cfg.color_buffer_allocation = 4096;
 		cfg.z_internal_format = MALI_Z_INTERNAL_FORMAT_D24;
 		cfg.tiler = tiler;
 	}
@@ -311,7 +317,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
 		cfg.write_enable = true;
 		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
-		cfg.writeback_msaa = MALI_MSAA_SINGLE;
+		cfg.writeback_msaa = MALI_MSAA_AVERAGE;
 		cfg.swizzle = 0x60A;
 		cfg.dithering_enable = true;
 		cfg.clean_pixel_write_enable = true;
