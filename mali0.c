@@ -84,10 +84,10 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	upload_shader(shaders.cpu + 1024, "fs.bin");
 
 	float position[] = {
-		0.0, 0.0, 0.0, 1.0,
-		256.0, 0.0, 0.0, 1.0,
-		256.0, 256.0, 0.0, 1.0,
-		0.0, 256.0, 0.0, 1.0
+		0.0, 0.0,
+		256.0, 0.0,
+		256.0, 256.0,
+		0.0, 256.0,
 	};
 
 	struct ptr positions = galloc(&heap, 1024);
@@ -96,11 +96,10 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr vertex_buffers = galloc(&heap, 1024);
 	pan_pack(vertex_buffers.cpu, ATTRIBUTE, cfg) {
 		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
-		cfg.format = (MALI_RGBA32F << 12);
+		cfg.format = (MALI_RG32F << 12) | MALI_RGB_COMPONENT_ORDER_RGB1;
 		cfg.table = 1;
 		cfg.buffer_index = 1;
-		cfg.stride = 16;
-		cfg.offset = 16;
+		cfg.stride = 8;
 	}
 
 	pan_pack(vertex_buffers.cpu + 0x20, BUFFER, cfg) {
