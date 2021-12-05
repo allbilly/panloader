@@ -221,7 +221,7 @@ __fxstat (int vers, int fd, struct stat *buf)
                         fake = 1;
         }
 
-        if (fake >= 1) {
+        if (false && fake >= 1) {
                 // Patch these functions to only do "return 1;"
                 const char *fns[] = {
                         "osup_sync_object_wait",
@@ -554,7 +554,7 @@ int ioctl(int fd, int _request, ...)
                                (int)args->in.extent * 4096);
                         int flags = args->in.flags;
                         pandecode_log_decoded_flags(alloc_flag_info, flags);
-                        printf("\n");
+                        if (fake != 2) printf("\n");
 
                         unsigned size = args->in.va_pages * 4096;
 
@@ -565,6 +565,7 @@ int ioctl(int fd, int _request, ...)
                                 // GPU needs_mmap or smthing
                                 args->out.flags = 0;
                                 skip = true;
+                                printf(", out=%p\n", out);
                         } else if (fake >= 3) {
                                 unsigned pan_flags = 0;
                                 if (flags & BASE_MEM_PROT_GPU_EX)
@@ -699,7 +700,7 @@ int ioctl(int fd, int _request, ...)
                         struct job_shader_info *si = job_shader_info_create();
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
-				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB || !atoms[i].jc)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
                                     pandecode_jc_v9(atoms[i].jc, product_id, si);
