@@ -93,24 +93,46 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr positions = galloc(&heap, 1024);
 	memcpy(positions.cpu, position, sizeof(position));
 
+	float colour[] = {
+		1.0, 0.0, 0.0,
+		0.0, 1.0, 0.0,
+		0.0, 0.0, 1.0,
+	};
+
+	struct ptr colours = galloc(&heap, 1024);
+	memcpy(colours.cpu, colour, sizeof(colour));
+
 	struct ptr vertex_buffers = galloc(&heap, 1024);
 	pan_pack(vertex_buffers.cpu, ATTRIBUTE, cfg) {
 		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
 		cfg.format = (MALI_RG32F << 12) | MALI_RGB_COMPONENT_ORDER_RGB1;
 		cfg.table = 1;
-		cfg.buffer_index = 1;
+		cfg.buffer_index = 2;
 		cfg.stride = 8;
 	}
 
-	pan_pack(vertex_buffers.cpu + 0x20, BUFFER, cfg) {
+	pan_pack(vertex_buffers.cpu + 0x20, ATTRIBUTE, cfg) {
+		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
+		cfg.format = (MALI_RGB32F << 12) | MALI_RGB_COMPONENT_ORDER_RGB1;
+		cfg.table = 1;
+		cfg.buffer_index = 3;
+		cfg.stride = 12;
+	}
+
+	pan_pack(vertex_buffers.cpu + 0x40, BUFFER, cfg) {
 		cfg.address = positions.gpu;
 		cfg.size = sizeof(position);
+	}
+
+	pan_pack(vertex_buffers.cpu + 0x60, BUFFER, cfg) {
+		cfg.address = colours.gpu;
+		cfg.size = sizeof(colours);
 	}
 
 	struct ptr resources = galloc(&heap, 1024);
 	pan_pack(resources.cpu + pan_size(RESOURCE), RESOURCE, cfg) {
 		cfg.address = vertex_buffers.gpu;
-		cfg.size = 0x20 * 2;
+		cfg.size = 0x20 * 4;
 	}
 
 	struct ptr tsd = galloc(&heap, 1024);
