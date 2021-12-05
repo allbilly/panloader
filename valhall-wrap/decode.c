@@ -1360,6 +1360,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
         snprintf(buf, 256, "shader%u", shader_id);
         si_set_shader(si, strdup(buf));
         si_set_fau(si, payload.compute.fau);
+        si_set_resource(si, payload.compute.resources & ~0xF);
         si_set_branch(si, bin);
 
 	if (payload.compute.thread_storage)

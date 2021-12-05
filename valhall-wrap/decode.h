@@ -232,11 +232,18 @@ si_set_shader(struct job_shader_info *si, const char *name)
 #define SI_OP_BRANCH 1
 #define SI_OP_SET_REG 2
 #define SI_OP_SET_FAU 3
+#define SI_OP_SET_RESOURCE 4
 
 static inline void
 si_set_fau(struct job_shader_info *si, mali_ptr va)
 {
     si_add_instr_64(si, SI_OP_SET_FAU, va, 0x0);
+}
+
+static inline void
+si_set_resource(struct job_shader_info *si, mali_ptr addr)
+{
+    si_add_instr_64(si, SI_OP_SET_RESOURCE, addr, 0x0);
 }
 
 static inline void
