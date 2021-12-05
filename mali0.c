@@ -83,6 +83,36 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	upload_shader(shaders.cpu + 0, "vs.bin");
 	upload_shader(shaders.cpu + 1024, "fs.bin");
 
+	float position[] = {
+		0.0, 0.0, 0.0, 1.0,
+		256.0, 0.0, 0.0, 1.0,
+		256.0, 256.0, 0.0, 1.0,
+		0.0, 256.0, 0.0, 1.0
+	};
+
+	struct ptr positions = galloc(&heap, 1024);
+	memcpy(positions.cpu, position, sizeof(position));
+
+	struct ptr vertex_buffers = galloc(&heap, 1024);
+	pan_pack(vertex_buffers.cpu, ATTRIBUTE, cfg) {
+		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
+		cfg.format = (MALI_RGBA32F << 12);
+		cfg.unk_2 = 0x8;
+		cfg.buffer_index = 1;
+		cfg.stride = 16;
+	}
+
+	pan_pack(vertex_buffers.cpu + 0x20, BUFFER, cfg) {
+		cfg.address = positions.gpu;
+		cfg.size = sizeof(position);
+	}
+
+	struct ptr resources = galloc(&heap, 1024);
+	pan_pack(resources.cpu + pan_size(RESOURCE), RESOURCE, cfg) {
+		cfg.address = vertex_buffers.gpu;
+		cfg.size = 0x20 * 2;
+	}
+
 	struct ptr tsd = galloc(&heap, 1024);
 	pan_pack(tsd.cpu, LOCAL_STORAGE, cfg) {
 		cfg.tls_base_pointer = (1ull << 60);
@@ -95,6 +125,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.preload.vertex.linear_id = true;
 		cfg.preload.vertex.vertex_id = true;
+		cfg.preload.vertex.instance_id = true;
 		cfg.binary = shaders.gpu;
 	}
 
@@ -198,6 +229,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.position.shader = shader_vs.gpu;
 		cfg.position.fau = fau.gpu;
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
+		cfg.position.resources = resources.gpu | 0xC;
 
 		cfg.fragment.shader = shader_fs.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
