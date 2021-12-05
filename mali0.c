@@ -82,12 +82,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 {
 	upload_shader(shaders.cpu + 0, "vs.bin");
 	upload_shader(shaders.cpu + 1024, "fs.bin");
+	upload_shader(shaders.cpu + 2048, "vary.bin");
 
 	float position[] = {
 		0.0, 0.0,
 		256.0, 0.0,
-		256.0, 256.0,
-		0.0, 256.0,
+		128.0, 256.0,
 	};
 
 	struct ptr positions = galloc(&heap, 1024);
@@ -126,7 +126,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 
 	pan_pack(vertex_buffers.cpu + 0x60, BUFFER, cfg) {
 		cfg.address = colours.gpu;
-		cfg.size = sizeof(colours);
+		cfg.size = sizeof(colour);
 	}
 
 	struct ptr resources = galloc(&heap, 1024);
@@ -143,12 +143,23 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr shader_vs = galloc(&heap, 1024);
 	pan_pack(shader_vs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_VERTEX;
-		cfg.primary_shader = true;
+		cfg.primary_shader = false; //XXX
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.preload.vertex.linear_id = true;
 		cfg.preload.vertex.vertex_id = true;
 		cfg.preload.vertex.instance_id = true;
 		cfg.binary = shaders.gpu;
+	}
+
+	struct ptr shader_cs = galloc(&heap, 1024);
+	pan_pack(shader_cs.cpu, SHADER_PROGRAM, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_VERTEX;
+		cfg.primary_shader = true; //XXX
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
+		cfg.preload.vertex.linear_id = true;
+		cfg.preload.vertex.vertex_id = true;
+		cfg.preload.vertex.instance_id = true;
+		cfg.binary = shaders.gpu + 2048;
 	}
 
 	struct ptr shader_fs = galloc(&heap, 1024);
@@ -216,11 +227,13 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.draw_mode = MALI_DRAW_MODE_TRIANGLES;
 		cfg.first_provoking_vertex = false;
 		cfg.index_count = 3;
+		cfg.secondary_shader = true;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, COUNTS, cfg) {
 		cfg.instance_count = 1;
-		cfg.vertex_output_bytes = 16;
+		cfg.vertex_output_bytes = 32;
+		cfg.fragment_input_bytes = 16;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, TILER, cfg) {
@@ -252,6 +265,12 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.position.fau = fau.gpu;
 		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 		cfg.position.resources = resources.gpu | 0xC;
+
+		cfg.varying.thread_storage = tsd.gpu;
+		cfg.varying.shader = shader_cs.gpu;
+		cfg.varying.fau = fau.gpu;
+		cfg.varying.fau_count = sizeof(blob_fau) / sizeof(u64);
+		cfg.varying.resources = resources.gpu | 0xC;
 
 		cfg.fragment.shader = shader_fs.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
@@ -297,6 +316,12 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.clean_pixel_write_enable = true;
 		cfg.rgb.base = rt0.gpu;
 		cfg.rgb.row_stride = 256*4;
+
+		// Black background
+		cfg.clear.color_0 = 0xFF000000;
+		cfg.clear.color_1 = 0xFF000000;
+		cfg.clear.color_2 = 0xFF000000;
+		cfg.clear.color_3 = 0xFF000000;
 	}
 
 	struct ptr jc = galloc(&heap, 1024);
