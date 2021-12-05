@@ -255,10 +255,11 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.allow_forward_pixel_to_kill = true;
 		cfg.allow_forward_pixel_to_be_killed = true;
 		cfg.alpha_one_store = true;
-		cfg.clear_colour_depth = true;
+		cfg.clear_colour_depth_no_msaa = true;
 		cfg.front_face_ccw = true;
 		cfg.minimum_z = 0.0;
 		cfg.maximum_z = 1.0;
+		cfg.sample_mask = 0xFFFF;
 
 		cfg.position.thread_storage = tsd.gpu;
 		cfg.position.shader = shader_vs.gpu;
