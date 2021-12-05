@@ -479,13 +479,11 @@
     <field name="Unk 2" size="20" start="1:4" type="hex"/>
     <field name="Divisor R" size="5" start="1:24" type="uint"/>
     <field name="Divisor E" size="1" start="1:29" type="bool"/>
-    <field name="Unk 1" size="32" start="2:0" type="hex"/> <!-- TODO: candidate for offset? -->
-    <!-- <field name="Offset" size="32" start="32" type="int"/> -->
+    <field name="Offset" size="32" start="2:0" type="int"/>
     <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <field name="Stride" size="32" start="4:0" type="uint"/>
     <field name="Divisor D" size="32" start="5:0" type="uint"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
-    <!-- TODO: offset could be here, too -->
   </struct>
 
   <struct name="Buffer" size="8" align="32">

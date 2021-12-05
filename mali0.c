@@ -100,6 +100,7 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.table = 1;
 		cfg.buffer_index = 1;
 		cfg.stride = 16;
+		cfg.offset = 16;
 	}
 
 	pan_pack(vertex_buffers.cpu + 0x20, BUFFER, cfg) {
