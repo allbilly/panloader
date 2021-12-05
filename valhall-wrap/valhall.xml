@@ -1192,7 +1192,7 @@
     <field name="Size" start="2:0" size="64" type="uint"/> <!-- bytes -->
   </struct>
 
-  <struct name="Depth/stencil" size="5">
+  <struct name="Depth/stencil" size="8">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Depth/stencil"/>
     <field name="Front compare function" size="3" start="0:4" type="Func"/>
     <field name="Front stencil fail" size="3" start="0:7" type="Stencil Op"/>
@@ -1213,8 +1213,12 @@
     <field name="Unk 2" size="1" start="4:23" type="bool" default="true"/>
     <field name="Depth source" size="2" start="4:25" type="Depth Source" default="Fixed function"/>
     <field name="Depth write enable" size="1" start="4:27" type="bool"/>
+    <field name="Depth bias enable" size="1" start="4:28" type="bool"/>
     <field name="Depth function" size="3" start="4:29" type="Func"/>
-    <field name="Stencil from shader" size="1" start="30" type="bool"/>
+    <field name="Stencil from shader" size="1" start="4:30" type="bool"/>
+    <field name="Depth units" size="32" start="5:0" type="float"/>
+    <field name="Depth factor" size="32" start="6:0" type="float"/>
+    <field name="Depth bias clamp" size="32" start="7:0" type="float"/>
   </struct>
 
   <struct name="Draw" size="64">
@@ -1226,14 +1230,17 @@
     <field name="Alpha Zero NOP" start="0:7" size="1" type="bool"/>
     <field name="Alpha One Store" size="1" start="0:8" type="bool"/>
     <field name="Unknown - preframe" size="1" start="0:9" type="bool"/> <!-- maybe clean pixel -->
+    <field name="Evaluate per-sample" size="1" start="0:11" type="bool"/> <!-- maybe clean pixel -->
     <field name="Clear colour/depth" size="1" start="0:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
     <field name="Occlusion query" size="2" start="0:14" type="Occlusion Mode" default="Disabled"/>
     <field name="Front face CCW" size="1" start="0:16" type="bool"/>
     <field name="Cull front face" size="1" start="0:17" type="bool"/>
     <field name="Cull back face" size="1" start="0:18" type="bool"/>
+    <field name="Multisample enable" size="1" start="0:19" type="bool"/>
     <field name="Shader modifies coverage" size="1" start="0:20" type="bool"/>
 
-    <field name="Unk 25" start="1:0" size="32" type="hex"/>
+    <field name="Sample mask" size="16" start="1:0" type="uint"/>
+    <field name="Unk 25" start="1:16" size="16" type="hex"/>
     <field name="Unk 26" start="2:0" size="32" type="hex"/>
     <field name="Unk 27" start="3:0" size="32" type="hex"/>
     <field name="Unk 28" start="4:0" size="32" type="hex"/>
