@@ -12,6 +12,8 @@
 
 #include <sys/user.h>
 
+#define DIMENSION 2048
+
 void
 wrap_bmp_dump(char *buffer, int width, int height, int pitch, const char *filename);
 
@@ -56,8 +58,8 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 	struct ptr tiler_context = galloc(&heap, 1024);
 	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
 		cfg.hierarchy_mask = 0xaa;
-		cfg.fb_width = 256;
-		cfg.fb_height = 256;
+		cfg.fb_width = DIMENSION;
+		cfg.fb_height = DIMENSION;
 		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.heap = tiler_heap_descriptor.gpu;
 	}
@@ -86,8 +88,8 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 
 	float position[] = {
 		0.0, 0.0,
-		256.0, 0.0,
-		128.0, 256.0,
+		DIMENSION, 0.0,
+		DIMENSION / 2.0, DIMENSION,
 	};
 
 	struct ptr positions = galloc(&heap, 1024);
@@ -192,14 +194,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.depth_function = MALI_FUNC_ALWAYS;
 	}
 
-	struct ptr fau = galloc(&heap, 1024);
-	float blob_fau[] = {
-		128.0, 128.0, 0.5, 0.0,
-		128.0, 128.0, 0.5, 0.0,
-		0.0, 0.0
-	};
-	memcpy(fau.cpu, blob_fau, sizeof(blob_fau));
-
 	struct ptr blend = galloc(&heap, 1024);
 	pan_pack(blend.cpu, BLEND, cfg) {
 		cfg.enable = true;
@@ -241,8 +235,8 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, SCISSOR, cfg) {
-		cfg.scissor_maximum_x = 255;
-		cfg.scissor_maximum_y = 255;
+		cfg.scissor_maximum_x = DIMENSION - 1;
+		cfg.scissor_maximum_y = DIMENSION - 1;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, PRIMITIVE_SIZE, cfg) {
@@ -264,14 +258,10 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 
 		cfg.position.thread_storage = tsd.gpu;
 		cfg.position.shader = shader_vs.gpu;
-		cfg.position.fau = fau.gpu;
-		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 		cfg.position.resources = resources.gpu | 0xC;
 
 		cfg.varying.thread_storage = tsd.gpu;
 		cfg.varying.shader = shader_cs.gpu;
-		cfg.varying.fau = fau.gpu;
-		cfg.varying.fau_count = sizeof(blob_fau) / sizeof(u64);
 		cfg.varying.resources = resources.gpu | 0xC;
 
 		cfg.fragment.shader = shader_fs.gpu;
@@ -299,10 +289,10 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 	struct ptr framebuffer = galloc(&heap, 1024);
 	pan_pack(framebuffer.cpu, FRAMEBUFFER_PARAMETERS, cfg) {
 		cfg.sample_locations = samples.gpu;
-		cfg.width = 256;
-		cfg.height = 256;
-		cfg.bound_max_x = 255;
-		cfg.bound_max_y = 255;
+		cfg.width = DIMENSION;
+		cfg.height = DIMENSION;
+		cfg.bound_max_x = DIMENSION - 1;
+		cfg.bound_max_y = DIMENSION - 1;
 		cfg.sample_count = 4;
 		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.effective_tile_size = 256;
@@ -322,7 +312,7 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.dithering_enable = true;
 		cfg.clean_pixel_write_enable = true;
 		cfg.rgb.base = rt0.gpu;
-		cfg.rgb.row_stride = 256*4;
+		cfg.rgb.row_stride = DIMENSION*4;
 
 		// Black background
 		cfg.clear.color_0 = 0xFF000000;
@@ -338,8 +328,8 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 	}
 
 	pan_section_pack(jc.cpu, FRAGMENT_JOB, PAYLOAD, cfg) {
-		cfg.bound_max_x = 15;
-		cfg.bound_max_y = 15;
+		cfg.bound_max_x = (DIMENSION / 16) - 1;
+		cfg.bound_max_y = (DIMENSION / 16) - 1;
 		cfg.framebuffer = framebuffer.gpu | 1;
 	}
 
@@ -444,7 +434,7 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_WR |
 		       MALI_MEM_SAME_VA);
 
-	struct ptr rt0 = pandev_allocate(fd, (256*256*4)/4096, 
+	struct ptr rt0 = pandev_allocate(fd, (DIMENSION*DIMENSION*4)/4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
 		       MALI_MEM_PROT_GPU_RD |
@@ -500,7 +490,7 @@ int main(int argc, char **argv) {
 	printf("submitted\n");
 	printf("result %" PRIx64 "\n", *((u64 *) rt0.cpu));
 
-	wrap_bmp_dump(rt0.cpu, 256, 256, 256*4, argv[1]);
+	wrap_bmp_dump(rt0.cpu, DIMENSION, DIMENSION, DIMENSION*4, argv[1]);
 
 	return 0;
 }
