@@ -619,7 +619,6 @@ struct mali_ioctl_get_version {
 	union mali_ioctl_header header;
 	u16 major; /* [out] */
 	u16 minor; /* [out] */
-	u32 :32;
 } __attribute__((packed));
 
 struct mali_mem_import_user_buffer {
@@ -718,9 +717,7 @@ struct mali_ioctl_sync {
 } __attribute__((packed));
 
 struct mali_ioctl_set_flags {
-	union mali_ioctl_header header;
 	u32 create_flags; /* [in] */
-	u32 :32;
 } __attribute__((packed));
 
 struct mali_ioctl_stream_create {

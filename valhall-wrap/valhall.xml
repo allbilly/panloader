@@ -1,9 +1,9 @@
 <panxml arch="9">
   <enum name="Instancing">
-    <value name="Per-vertex" value="17"/>
     <value name="Per-instance" value="1"/>
     <value name="POT Divisor" value="2"/>
     <value name="NPOT Divisor" value="3"/>
+    <value name="Per-vertex" value="17"/>
   </enum>
 
   <enum name="Channel">
@@ -472,22 +472,21 @@
     <field name="Instancing" size="6" start="0:4" type="Instancing"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
-    <!-- no instancing, modulo: 0x8
-         instancing, divisor : 0x48
+    <field name="Table" size="4" start="1:0" type="uint"/>
+    <!-- no instancing, modulo: 0x0
+         instancing, divisor : 0x4
     -->
-    <field name="Unk 2" size="24" start="1:0" type="hex"/>
+    <field name="Unk 2" size="20" start="1:4" type="hex"/>
     <field name="Divisor R" size="5" start="1:24" type="uint"/>
     <field name="Divisor E" size="1" start="1:29" type="bool"/>
-    <field name="Unk 1" size="32" start="2:0" type="hex"/> <!-- TODO: candidate for offset? -->
-    <!-- <field name="Offset" size="32" start="32" type="int"/> -->
+    <field name="Offset" size="32" start="2:0" type="int"/>
     <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <field name="Stride" size="32" start="4:0" type="uint"/>
     <field name="Divisor D" size="32" start="5:0" type="uint"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
-    <!-- TODO: offset could be here, too -->
   </struct>
 
-  <struct name="Buffer" size="8">
+  <struct name="Buffer" size="8" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Buffer"/>
     <field name="Unk 1" size="28" start="0:4" type="hex"/>
     <field name="Size" size="32" start="1:0" type="uint"/>
@@ -644,14 +643,12 @@
   </struct>
 
   <!-- Size unknown. Need to check what happens with mipmapping, cubemapping, 3D... -->
-  <struct name="Surface" size="32" align="32">
+  <struct name="Surface with Stride" size="32" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Surface"/>
     <field name="Unk 1" size="28" start="0:4" type="hex" default="0x0200021"/> <!-- XXX: maybe counts -->
-    <!-- In bytes. Might also be surface stride? For basic use, computed as
-         (line_stride * height) - (line_stride - width*bpp) -->
-    <field name="Size" size="32" start="1:0" type="uint"/>
-    <field name="Address" size="64" start="2:0" type="address"/>
-    <field name="Line stride" size="32" start="4:0" type="uint"/>
+    <field name="Surface stride" size="32" start="1:0" type="int"/>
+    <field name="Pointer" size="64" start="2:0" type="address"/>
+    <field name="Row stride" size="32" start="4:0" type="int"/>
   </struct>
 
   <struct name="Texture" size="8" align="32">
@@ -712,7 +709,7 @@
     <field name="Primitive ID" size="1" start="9" type="bool"/> <!-- TODO: test -->
     <field name="Primitive flags" size="1" start="10" type="bool"/>
     <field name="Fragment position" size="1" start="11" type="bool"/>
-    <field name="Coverage mask" size="1" start="12" type="bool"/>
+    <field name="Coverage" size="1" start="12" type="bool"/>
     <field name="Sample mask/ID" size="1" start="13" type="bool"/>
   </struct>
 
@@ -722,14 +719,10 @@
     <field name="Fragment" size="32" start="0" type="Fragment Preload"/>
   </struct>
 
-  <!-- TODO: where are the counts? attribute/textures/samplers and
-  register counts.. admittedly there are a bunch of other descriptors for
-  shaders -->
-  <struct name="Shader" align="32">
+  <struct name="Shader Program" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Shader"/>
     <field name="Stage" size="4" start="0:4" type="Shader stage"/>
-    <!-- Seen 0 for coordinate shader, 1 for everything else? -->
-    <field name="Unk 2" size="8" start="0:8" type="uint"/>
+    <field name="Primary shader" size="8" start="0:8" type="uint"/>
     <!-- XXX DDK sets/clears these together, so I might have them backward -->
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
@@ -747,7 +740,7 @@
   </struct>
 
   <struct name="Local Storage" size="8" align="64">
-    <field name="TLS Shift" size="5" start="0:0" type="uint"/>
+    <field name="TLS Size" size="5" start="0:0" type="uint"/>
     <field name="TLS Initial Stack Pointer Offset" size="27" start="0:5" type="uint"/>
     <field name="WLS Instances" size="5" start="1:0" type="uint" modifier="log2" prefix="MALI_LOCAL_STORAGE" default="MALI_LOCAL_STORAGE_NO_WORKGROUP_MEM">
       <value name="No Workgroup Mem" value="0x80000000"/>
@@ -890,6 +883,7 @@
     <field name="Pre Frame 0" size="3" start="0:0" type="Pre Post Frame Shader Mode"/>
     <field name="Pre Frame 1" size="3" start="0:3" type="Pre Post Frame Shader Mode"/>
     <field name="Post Frame" size="3" start="0:6" type="Pre Post Frame Shader Mode"/>
+    <field name="Unk 2" size="1" start="2:16" type="bool" default="true"/>
     <field name="Sample Locations" size="64" start="4:0" type="address"/>
     <field name="Frame Shader DCDs" size="64" start="6:0" type="address"/>
     <field name="Width" size="16" start="8:0" type="uint" modifier="minus(1)"/>
@@ -902,8 +896,8 @@
     <field name="Sample Pattern" size="3" start="11:3" type="Sample Pattern"/>
     <field name="Tie-Break Rule" size="3" start="11:6" type="Tie-Break Rule"/>
     <field name="Effective Tile Size" size="4" start="11:9" type="uint" modifier="log2"/>
-    <field name="X Downsampling Scale" size="3" start="11:13" type="uint"/>
-    <field name="Y Downsampling Scale" size="3" start="11:16" type="uint"/>
+    <field name="Unknown 11:13" size="3" start="11:13" type="uint" default="4"/>
+    <field name="Unknown 11:16" size="3" start="11:16" type="uint" default="3"/>
     <field name="Render Target Count" size="4" start="11:19" type="uint" modifier="minus(1)"/>
     <field name="Color Buffer Allocation" size="8" start="11:24" type="uint" modifier="shr(10)"/>
     <field name="S Clear" size="8" start="12:0" type="uint"/>
@@ -915,6 +909,8 @@
     <field name="Z Preload Enable" size="1" start="12:19" type="bool"/>
     <field name="Z Unload Enable" size="1" start="12:20" type="bool"/>
     <field name="Has ZS CRC Extension" size="1" start="12:21" type="bool"/>
+    <field name="Empty Tile Read Enable" size="1" start="12:28" type="bool"/>
+    <field name="Empty Tile Write Enable" size="1" start="12:29" type="bool"/>
     <field name="CRC Read Enable" size="1" start="12:30" type="bool"/>
     <field name="CRC Write Enable" size="1" start="12:31" type="bool"/>
     <field name="Z Clear" size="32" start="13:0" type="float"/>
@@ -922,8 +918,18 @@
   </struct>
 
   <struct name="ZS CRC Extension" align="64" size="16">
-    <field name="CRC Base" size="64" start="0:0" type="address"/>
-    <field name="CRC Row Stride" size="32" start="2:0" type="uint"/>
+    <field name="Word 0" size="32" start="0:0" type="hex"/>
+    <field name="CRC Row Stride" size="32" start="1:0" type="uint"/>
+    <field name="CRC Clear Color" size="64" start="2:0" type="hex"/>
+    <field name="CRC Base" size="64" start="4:0" type="address"/>
+    <field name="Word 6" size="64" start="6:0" type="hex"/>
+    <field name="Word 8" size="64" start="8:0" type="hex"/>
+    <field name="Word 10" size="64" start="10:0" type="hex"/>
+    <field name="Word 12" size="64" start="12:0" type="hex"/>
+    <field name="Word 14" size="64" start="14:0" type="hex"/>
+
+    <!-- TODO: everything below this, Arm shuffled this descriptor -->
+    <!--
     <field name="ZS Write Format" size="4" start="3:0" type="ZS Format"/>
     <field name="ZS Block Format" size="4" start="3:4" type="Block Format"/>
     <field name="ZS MSAA" size="2" start="3:8" default="Single" type="MSAA"/>
@@ -941,7 +947,7 @@
     <field name="ZS AFBC Header" size="64" start="4:0" type="address"/>
     <field name="ZS AFBC Row Stride" size="13" start="6:0" type="uint"/>
     <field name="ZS AFBC Body" size="64" start="8:0" type="address"/>
-    <field name="CRC Clear Color" size="64" start="12:0" type="uint"/>
+    -->
   </struct>
 
   <enum name="YUV Conv K6">
@@ -1017,6 +1023,7 @@
   </struct>
 
   <struct name="Tiler Heap" align="64">
+    <field name="Unknown" size="32" start="0:0" type="hex" default="0x329"/>
     <field name="Size" size="32" start="1:0" type="uint" modifier="align(4096)"/>
     <field name="Base" size="64" start="2:0" type="address"/>
     <field name="Bottom" size="64" start="4:0" type="address"/>
@@ -1144,7 +1151,7 @@
     <section name="Payload" offset="32" type="Cache Flush Job Payload"/>
   </aggregate>
 
-  <struct name="Draw" size="16">
+  <struct name="Shader" size="16">
     <field name="FAU count" start="1:0" size="32" type="uint"/>
     <field name="Resources" start="8:0" size="64" type="address"/>
     <field name="Shader" start="10:0" size="64" type="address"/>
@@ -1169,22 +1176,22 @@
       Thread group split
       Job Task Split
     -->
-    <field name="Compute" start="8:0" size="512" type="Draw"/>
+    <field name="Compute" start="8:0" size="512" type="Shader"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->
-  <aggregate name="Compute Job">
+  <aggregate name="Compute Job" align="64">
     <section name="Header" offset="0" type="Job Header"/>
     <section name="Payload" offset="32" type="Compute Payload"/>
   </aggregate>
 
-  <struct name="Resource" size="4">
+  <struct name="Resource" size="4" align="16">
     <field name="Address" start="0:0" size="56" type="address"/>
-    <field name="Unk" start="1:24" size="1" type="bool"/>
+    <field name="Unk" start="1:24" size="1" type="bool" default="true"/>
     <field name="Size" start="2:0" size="64" type="uint"/> <!-- bytes -->
   </struct>
 
-  <struct name="Depth/stencil" size="5">
+  <struct name="Depth/stencil" size="5" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Depth/stencil"/>
     <field name="Front compare function" size="3" start="0:4" type="Func"/>
     <field name="Front stencil fail" size="3" start="0:7" type="Stencil Op"/>
@@ -1209,47 +1216,64 @@
     <field name="Stencil from shader" size="1" start="30" type="bool"/>
   </struct>
 
-  <struct name="IDVS Helper Payload" size="88">
-    <field name="Primitive" start="0" size="128" type="Primitive"/>
-    <field name="Instance count" start="4:0" size="32" type="uint"/>
-    <field name="Vertex output (bytes)" start="5:0" size="16" type="uint"/>
-    <field name="Fragment input (bytes)" start="5:16" size="16" type="uint"/>
-    <field name="Tiler" size="64" start="6:0" type="address"/>
-    <field name="Scissor" start="18:0" size="64" type="Scissor"/>
-    <field name="Line width" start="20:0" size="32" type="float"/>
-    <field name="Indices" size="64" start="22:0" type="address"/>
+  <struct name="Draw" size="64">
+    <field name="Allow forward pixel to kill" size="1" start="0:0" type="bool"/>
+    <field name="Allow forward pixel to be killed" size="1" start="0:1" type="bool"/>
+    <field name="Pixel kill operation" size="2" start="0:2" type="Pixel Kill"/>
+    <field name="ZS update operation" size="2" start="0:4" type="Pixel Kill"/>
+    <field name="Depth write mask" size="1" start="0:6" type="bool"/> <!-- TODO -->
+    <field name="Alpha Zero NOP" start="0:7" size="1" type="bool"/>
+    <field name="Alpha One Store" size="1" start="0:8" type="bool"/>
+    <field name="Unknown - preframe" size="1" start="0:9" type="bool"/> <!-- maybe clean pixel -->
+    <field name="Clear colour/depth" size="1" start="0:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
+    <field name="Occlusion query" size="2" start="0:14" type="Occlusion Mode" default="Disabled"/>
+    <field name="Front face CCW" size="1" start="0:16" type="bool"/>
+    <field name="Cull front face" size="1" start="0:17" type="bool"/>
+    <field name="Cull back face" size="1" start="0:18" type="bool"/>
+    <field name="Shader modifies coverage" size="1" start="0:20" type="bool"/>
+    <field name="Unk 25" start="1:0" size="32" type="hex" default="0x1FFFF"/>
+    <field name="Internal tiler pointer" start="2:0" size="64" type="address" default="0x1"/>
+    <field name="Unk 28" start="4:0" size="32" type="hex"/>
+    <field name="Minimum Z" start="6:0" size="32" type="float"/>
+    <field name="Maximum Z" start="7:0" size="32" type="float"/>
+    <field name="Depth/stencil" start="10:0" size="64" type="address"/>
+    <field name="Blend unk" start="12:0" size="4" type="uint" default="2"/>
+    <field name="Blend" start="12:4" size="60" type="address" modifier="shr(4)"/>
+    <field name="Occlusion" size="64" start="14:0" type="address"/>
 
-    <field name="Allow forward pixel to kill" size="1" start="24:0" type="bool"/>
-    <field name="Allow forward pixel to be killed" size="1" start="24:1" type="bool"/>
-    <field name="Pixel kill operation" size="2" start="24:2" type="Pixel Kill"/>
-    <field name="ZS update operation" size="2" start="24:4" type="Pixel Kill"/>
-    <field name="Depth write mask" size="1" start="24:6" type="bool"/> <!-- TODO -->
-    <field name="Alpha Zero NOP" start="24:7" size="1" type="bool"/>
-    <field name="Alpha One Store" size="1" start="24:8" type="bool"/>
-    <field name="Clear colour/depth" size="1" start="24:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
-    <field name="Occlusion query" size="2" start="24:14" type="Occlusion Mode" default="Disabled"/>
-    <field name="Front face CCW" size="1" start="24:16" type="bool"/>
-    <field name="Cull front face" size="1" start="24:17" type="bool"/>
-    <field name="Cull back face" size="1" start="24:18" type="bool"/>
-    <field name="Shader modifies coverage" size="1" start="24:20" type="bool"/>
+    <field name="Fragment" start="16:0" size="512" type="Shader"/>
+    <field name="Position" start="32:0" size="512" type="Shader"/>
+    <field name="Varying" start="48:0" size="512" type="Shader"/>
+  </struct>
 
-    <field name="Unk 25" start="25:0" size="32" type="hex"/>
-    <field name="Unk 26" start="26:0" size="32" type="hex"/>
-    <field name="Unk 27" start="27:0" size="32" type="hex"/>
-    <!-- Equal to unk 5 -->
-    <field name="Unk 28" start="28:0" size="32" type="hex"/>
-    <field name="Unk 31" start="31:0" size="32" type="float"/>
-    <field name="Depth/stencil" start="34:0" size="64" type="address"/>
-    <field name="Blend unk" start="36:0" size="4" type="uint" default="2"/>
-    <field name="Blend" start="36:4" size="60" type="address" modifier="shr(4)"/>
-    <field name="Occlusion" size="64" start="38:0" type="address"/>
-    <field name="Fragment" start="40:0" size="512" type="Draw"/>
-    <field name="Position" start="56:0" size="512" type="Draw"/>
-    <field name="Varying" start="72:0" size="512" type="Draw"/>
+  <struct name="IDVS Counts" size="4">
+    <field name="Instance count" start="0:0" size="32" type="uint"/>
+    <field name="Vertex output (bytes)" start="1:0" size="16" type="uint"/>
+    <field name="Fragment input (bytes)" start="1:16" size="16" type="uint"/>
+    <field name="Tiler" size="64" start="2:0" type="address"/>
+  </struct>
+
+  <struct name="Tiler Pointer" size="2">
+    <field name="Address" size="64" start="0:0" type="address"/>
+  </struct>
+
+  <struct name="Primitive Size" size="2">
+    <field name="Constant" size="32" start="0:0" type="float"/>
+    <field name="Size Array" size="64" start="0:0" type="uint"/>
+  </struct>
+
+  <struct name="Indices" size="2">
+    <field name="Address" size="64" start="0:0" type="address"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
     <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="IDVS Helper Payload"/>
+    <section name="Primitive" offset="32" type="Primitive"/>
+    <section name="Counts" offset="48" type="IDVS Counts"/>
+    <section name="Tiler" offset="56" type="Tiler Pointer"/>
+    <section name="Scissor" offset="104" type="Scissor"/>
+    <section name="Primitive Size" offset="112" type="Primitive Size"/>
+    <section name="Indices" offset="120" type="Indices"/>
+    <section name="Draw" offset="128" type="Draw"/>
   </aggregate>
 </panxml>

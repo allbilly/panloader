@@ -281,12 +281,10 @@ pandecode_sample_locations(const void *fb, int job_no)
 }
 #endif
 
-#if PAN_ARCH <= 7
 static void
 pandecode_dcd(const struct MALI_DRAW *p,
               int job_no, enum mali_job_type job_type,
               char *suffix, unsigned gpu_id);
-#endif
 
 #if PAN_ARCH >= 5
 static struct pandecode_fbd
@@ -310,27 +308,21 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (0 * dcd_size));
                 pan_unpack(dcd, DRAW, draw);
                 pandecode_log("Pre frame 0:\n");
-#if PAN_ARCH <= 7
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
-#endif
         }
 
         if (bparams.pre_frame_1 != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (1 * dcd_size));
                 pan_unpack(dcd, DRAW, draw);
                 pandecode_log("Pre frame 1:\n");
-#if PAN_ARCH <= 7
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
-#endif
         }
 
         if (bparams.post_frame != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (2 * dcd_size));
                 pan_unpack(dcd, DRAW, draw);
                 pandecode_log("Post frame:\n");
-#if PAN_ARCH <= 7
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
-#endif
         }
 #endif
  
@@ -1020,6 +1012,9 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(gpu_va);
         pan_unpack(PANDECODE_PTR(mem, gpu_va, void), TILER_CONTEXT, t);
 
+        if (t.heap)
+                pandecode_bifrost_tiler_heap(t.heap, job_no);
+
         DUMP_UNPACKED(TILER_CONTEXT, t, "Bifrost Tiler:\n");
         pandecode_indent++;
         if (t.hierarchy_mask != 0xa &&
@@ -1028,8 +1023,6 @@ pandecode_bifrost_tiler(mali_ptr gpu_va, int job_no)
             t.hierarchy_mask != 0x50 &&
             t.hierarchy_mask != 0xa0)
                 pandecode_msg("XXX: Unexpected hierarchy_mask (not 0xa, 0x14, 0x28, 0x50 or 0xa0)!");
-
-//        pandecode_bifrost_tiler_heap(t.heap, job_no);
 
         pandecode_indent--;
 }
@@ -1224,12 +1217,12 @@ dump_fau(mali_ptr addr, unsigned count, const char *name)
 static mali_ptr
 pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
 {
-        MAP_ADDR(SHADER, addr, cl);
-        pan_unpack(cl, SHADER, desc);
+        MAP_ADDR(SHADER_PROGRAM, addr, cl);
+        pan_unpack(cl, SHADER_PROGRAM, desc);
 
         assert(desc.type == 8);
 
-        DUMP_UNPACKED(SHADER, desc, "%s Shader:\n", label);
+        DUMP_UNPACKED(SHADER_PROGRAM, desc, "%s Shader:\n", label);
         pandecode_shader_disassemble(desc.binary, 0, 0, gpu_id);
         return desc.binary;
 }
@@ -1294,6 +1287,57 @@ pandecode_depth_stencil(mali_ptr addr)
 }
 
 static void
+pandecode_dcd(const struct MALI_DRAW *p,
+              int job_no, enum mali_job_type job_type,
+              char *suffix, unsigned gpu_id)
+{
+	mali_ptr frag_shader = pandecode_shader(p->fragment.shader, "Fragment", gpu_id);
+
+	if (p->varying.shader)
+		pandecode_shader(p->varying.shader, "Varying", gpu_id);
+
+	if (p->position.shader)
+		pandecode_shader(p->position.shader, "Position", gpu_id);
+
+	pandecode_depth_stencil(p->depth_stencil);
+
+	if (p->blend) {
+		struct pandecode_mapped_memory *blend_mem =
+			pandecode_find_mapped_gpu_mem_containing(p->blend);
+
+		struct mali_blend_packed *PANDECODE_PTR_VAR(blend_descs, blend_mem, p->blend);
+
+		mali_ptr blend_shader = pandecode_bifrost_blend(blend_descs, 0, 0, frag_shader);
+		if (blend_shader) {
+			fprintf(pandecode_dump_stream, "Blend shader");
+			pandecode_shader_disassemble(blend_shader, 0, 0, gpu_id);
+		}
+	}
+
+	if (p->fragment.resources)
+		pandecode_resource_tables(p->fragment.resources, "Fragment resources");
+	if (p->fragment.thread_storage)
+		pandecode_local_storage(p->fragment.thread_storage, 0);
+	if (p->fragment.fau)
+		dump_fau(p->fragment.fau, p->fragment.fau_count, "Fragment FAU");
+
+	if (p->position.resources)
+		pandecode_resource_tables(p->position.resources, "Position resources");
+	if (p->position.thread_storage)
+		pandecode_local_storage(p->position.thread_storage, 0);
+	if (p->position.fau)
+		dump_fau(p->position.fau, p->position.fau_count, "Position FAU");
+
+	if (p->varying.resources)
+		pandecode_resource_tables(p->varying.resources, "Varying resources");
+	if (p->varying.thread_storage)
+		pandecode_local_storage(p->varying.thread_storage, 0);
+	if (p->varying.fau)
+		dump_fau(p->varying.fau, p->varying.fau_count, "Varying FAU");
+
+}
+
+static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
                           mali_ptr job, unsigned gpu_id,
                           struct job_shader_info *si)
@@ -1301,50 +1345,10 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
 	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
 
-        DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "Payload:\n");
-
-	mali_ptr frag_shader = pandecode_shader(payload.fragment.shader, "Fragment", gpu_id);
-
-	if (payload.varying.shader)
-                pandecode_shader(payload.varying.shader, "Varying", gpu_id);
-
-	pandecode_shader(payload.position.shader, "Position", gpu_id);
-	pandecode_depth_stencil(payload.depth_stencil);
-
-        struct pandecode_mapped_memory *blend_mem =
-                pandecode_find_mapped_gpu_mem_containing(payload.blend);
-        struct mali_blend_packed *PANDECODE_PTR_VAR(blend_descs, blend_mem, payload.blend);
-
-	mali_ptr blend_shader = pandecode_bifrost_blend(blend_descs, 0, 0, frag_shader);
-	if (blend_shader) {
-		fprintf(pandecode_dump_stream, "Blend shader");
-		pandecode_shader_disassemble(blend_shader, 0, 0, gpu_id);
-	}
-
-	if (payload.fragment.resources)
-		pandecode_resource_tables(payload.fragment.resources, "Fragment resources");
-	if (payload.fragment.thread_storage)
-		pandecode_local_storage(payload.fragment.thread_storage, 0);
-	if (payload.fragment.fau)
-		dump_fau(payload.position.fau, payload.fragment.fau_count, "Fragment FAU");
-
-	if (payload.position.resources)
-		pandecode_resource_tables(payload.position.resources, "Position resources");
-	if (payload.position.thread_storage)
-		pandecode_local_storage(payload.position.thread_storage, 0);
-	if (payload.position.fau)
-		dump_fau(payload.position.fau, payload.position.fau_count, "Position FAU");
-
-	if (payload.varying.resources)
-		pandecode_resource_tables(payload.varying.resources, "Varying resources");
-	if (payload.varying.thread_storage)
-		pandecode_local_storage(payload.varying.thread_storage, 0);
-	if (payload.varying.fau)
-		dump_fau(payload.varying.fau, payload.varying.fau_count, "Varying FAU");
-
 	if (payload.tiler)
 		pandecode_bifrost_tiler(payload.tiler, 0);
 
+	pandecode_dcd(&payload.draw, 0, 0, NULL, gpu_id);
 	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
 
