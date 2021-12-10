@@ -12,6 +12,8 @@
 
 #include <sys/user.h>
 
+#define DIMENSION 2048
+
 void
 wrap_bmp_dump(char *buffer, int width, int height, int pitch, const char *filename);
 
@@ -56,9 +58,9 @@ static u64 demo_tiler(struct ptr heap, struct ptr tiler_heap)
 	struct ptr tiler_context = galloc(&heap, 1024);
 	pan_pack(tiler_context.cpu, TILER_CONTEXT, cfg) {
 		cfg.hierarchy_mask = 0xaa;
-		cfg.fb_width = 256;
-		cfg.fb_height = 256;
-		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.fb_width = DIMENSION;
+		cfg.fb_height = DIMENSION;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.heap = tiler_heap_descriptor.gpu;
 	}
 
@@ -82,36 +84,57 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 {
 	upload_shader(shaders.cpu + 0, "vs.bin");
 	upload_shader(shaders.cpu + 1024, "fs.bin");
+	upload_shader(shaders.cpu + 2048, "vary.bin");
 
 	float position[] = {
-		0.0, 0.0, 0.0, 1.0,
-		256.0, 0.0, 0.0, 1.0,
-		256.0, 256.0, 0.0, 1.0,
-		0.0, 256.0, 0.0, 1.0
+		0.0, 0.0,
+		DIMENSION, 0.0,
+		DIMENSION / 2.0, DIMENSION,
 	};
 
 	struct ptr positions = galloc(&heap, 1024);
 	memcpy(positions.cpu, position, sizeof(position));
 
+	float colour[] = {
+		1.0, 0.0, 0.0,
+		0.0, 1.0, 0.0,
+		0.0, 0.0, 1.0,
+	};
+
+	struct ptr colours = galloc(&heap, 1024);
+	memcpy(colours.cpu, colour, sizeof(colour));
+
 	struct ptr vertex_buffers = galloc(&heap, 1024);
 	pan_pack(vertex_buffers.cpu, ATTRIBUTE, cfg) {
 		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
-		cfg.format = (MALI_RGBA32F << 12);
+		cfg.format = (MALI_RG32F << 12) | MALI_RGB_COMPONENT_ORDER_RGB1;
 		cfg.table = 1;
-		cfg.buffer_index = 1;
-		cfg.stride = 16;
-		cfg.offset = 16;
+		cfg.buffer_index = 2;
+		cfg.stride = 8;
 	}
 
-	pan_pack(vertex_buffers.cpu + 0x20, BUFFER, cfg) {
+	pan_pack(vertex_buffers.cpu + 0x20, ATTRIBUTE, cfg) {
+		cfg.instancing = MALI_INSTANCING_PER_VERTEX;
+		cfg.format = (MALI_RGB32F << 12) | MALI_RGB_COMPONENT_ORDER_RGB1;
+		cfg.table = 1;
+		cfg.buffer_index = 3;
+		cfg.stride = 12;
+	}
+
+	pan_pack(vertex_buffers.cpu + 0x40, BUFFER, cfg) {
 		cfg.address = positions.gpu;
 		cfg.size = sizeof(position);
+	}
+
+	pan_pack(vertex_buffers.cpu + 0x60, BUFFER, cfg) {
+		cfg.address = colours.gpu;
+		cfg.size = sizeof(colour);
 	}
 
 	struct ptr resources = galloc(&heap, 1024);
 	pan_pack(resources.cpu + pan_size(RESOURCE), RESOURCE, cfg) {
 		cfg.address = vertex_buffers.gpu;
-		cfg.size = 0x20 * 2;
+		cfg.size = 0x20 * 4;
 	}
 
 	struct ptr tsd = galloc(&heap, 1024);
@@ -122,12 +145,23 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	struct ptr shader_vs = galloc(&heap, 1024);
 	pan_pack(shader_vs.cpu, SHADER_PROGRAM, cfg) {
 		cfg.stage = MALI_SHADER_STAGE_VERTEX;
-		cfg.primary_shader = true;
+		cfg.primary_shader = false; //XXX
 		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
 		cfg.preload.vertex.linear_id = true;
 		cfg.preload.vertex.vertex_id = true;
 		cfg.preload.vertex.instance_id = true;
 		cfg.binary = shaders.gpu;
+	}
+
+	struct ptr shader_cs = galloc(&heap, 1024);
+	pan_pack(shader_cs.cpu, SHADER_PROGRAM, cfg) {
+		cfg.stage = MALI_SHADER_STAGE_VERTEX;
+		cfg.primary_shader = true; //XXX
+		cfg.register_allocation = MALI_SHADER_REGISTER_ALLOCATION_32_PER_THREAD;
+		cfg.preload.vertex.linear_id = true;
+		cfg.preload.vertex.vertex_id = true;
+		cfg.preload.vertex.instance_id = true;
+		cfg.binary = shaders.gpu + 2048;
 	}
 
 	struct ptr shader_fs = galloc(&heap, 1024);
@@ -160,14 +194,6 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.depth_function = MALI_FUNC_ALWAYS;
 	}
 
-	struct ptr fau = galloc(&heap, 1024);
-	float blob_fau[] = {
-		128.0, 128.0, 0.5, 0.0,
-		128.0, 128.0, 0.5, 0.0,
-		0.0, 0.0
-	};
-	memcpy(fau.cpu, blob_fau, sizeof(blob_fau));
-
 	struct ptr blend = galloc(&heap, 1024);
 	pan_pack(blend.cpu, BLEND, cfg) {
 		cfg.enable = true;
@@ -195,11 +221,13 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.draw_mode = MALI_DRAW_MODE_TRIANGLES;
 		cfg.first_provoking_vertex = false;
 		cfg.index_count = 3;
+		cfg.secondary_shader = true;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, COUNTS, cfg) {
 		cfg.instance_count = 1;
-		cfg.vertex_output_bytes = 16;
+		cfg.vertex_output_bytes = 32;
+		cfg.fragment_input_bytes = 16;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, TILER, cfg) {
@@ -207,8 +235,8 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, SCISSOR, cfg) {
-		cfg.scissor_maximum_x = 255;
-		cfg.scissor_maximum_y = 255;
+		cfg.scissor_maximum_x = DIMENSION - 1;
+		cfg.scissor_maximum_y = DIMENSION - 1;
 	}
 
 	pan_section_pack(jc.cpu, IDVS_HELPER_JOB, PRIMITIVE_SIZE, cfg) {
@@ -221,16 +249,20 @@ static u64 demo_idvs(struct ptr heap, struct ptr shaders, struct ptr tiler_heap,
 		cfg.allow_forward_pixel_to_kill = true;
 		cfg.allow_forward_pixel_to_be_killed = true;
 		cfg.alpha_one_store = true;
-		cfg.clear_colour_depth = true;
+		cfg.clear_colour_depth_no_msaa = false;
 		cfg.front_face_ccw = true;
 		cfg.minimum_z = 0.0;
 		cfg.maximum_z = 1.0;
+		cfg.sample_mask = 0xFFFF;
+		cfg.multisample_enable = true;
 
 		cfg.position.thread_storage = tsd.gpu;
 		cfg.position.shader = shader_vs.gpu;
-		cfg.position.fau = fau.gpu;
-		cfg.position.fau_count = sizeof(blob_fau) / sizeof(u64);
 		cfg.position.resources = resources.gpu | 0xC;
+
+		cfg.varying.thread_storage = tsd.gpu;
+		cfg.varying.shader = shader_cs.gpu;
+		cfg.varying.resources = resources.gpu | 0xC;
 
 		cfg.fragment.shader = shader_fs.gpu;
 		cfg.fragment.thread_storage = tsd.gpu;
@@ -246,21 +278,26 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 {
 	struct ptr samples = galloc(&heap, 1024);
 	uint16_t *sample = samples.cpu;
-	for (int i = 0; i < 34*2; ++i)
-		sample[i] = 128;
+	uint16_t samples_arr[] = {
+		96, 32, 224, 96, 32, 160, 160, 224
+	};
+	memcpy(samples.cpu, samples_arr, sizeof(samples_arr));
+
+	sample[64] = 128;
+	sample[65] = 128;
 
 	struct ptr framebuffer = galloc(&heap, 1024);
 	pan_pack(framebuffer.cpu, FRAMEBUFFER_PARAMETERS, cfg) {
 		cfg.sample_locations = samples.gpu;
-		cfg.width = 256;
-		cfg.height = 256;
-		cfg.bound_max_x = 255;
-		cfg.bound_max_y = 255;
-		cfg.sample_count = 1;
-		cfg.sample_pattern = MALI_SAMPLE_PATTERN_SINGLE_SAMPLED;
+		cfg.width = DIMENSION;
+		cfg.height = DIMENSION;
+		cfg.bound_max_x = DIMENSION - 1;
+		cfg.bound_max_y = DIMENSION - 1;
+		cfg.sample_count = 4;
+		cfg.sample_pattern = MALI_SAMPLE_PATTERN_ROTATED_4X_GRID;
 		cfg.effective_tile_size = 256;
 		cfg.render_target_count = 1;
-		cfg.color_buffer_allocation = 1024;
+		cfg.color_buffer_allocation = 4096;
 		cfg.z_internal_format = MALI_Z_INTERNAL_FORMAT_D24;
 		cfg.tiler = tiler;
 	}
@@ -270,12 +307,18 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 		cfg.writeback_block_format = MALI_BLOCK_FORMAT_LINEAR;
 		cfg.write_enable = true;
 		cfg.writeback_format = MALI_COLOR_FORMAT_R8G8B8A8;
-		cfg.writeback_msaa = MALI_MSAA_SINGLE;
+		cfg.writeback_msaa = MALI_MSAA_AVERAGE;
 		cfg.swizzle = 0x60A;
 		cfg.dithering_enable = true;
 		cfg.clean_pixel_write_enable = true;
 		cfg.rgb.base = rt0.gpu;
-		cfg.rgb.row_stride = 256*4;
+		cfg.rgb.row_stride = DIMENSION*4;
+
+		// Black background
+		cfg.clear.color_0 = 0xFF000000;
+		cfg.clear.color_1 = 0xFF000000;
+		cfg.clear.color_2 = 0xFF000000;
+		cfg.clear.color_3 = 0xFF000000;
 	}
 
 	struct ptr jc = galloc(&heap, 1024);
@@ -285,8 +328,8 @@ static u64 demo_frag(struct ptr heap, struct ptr shaders, uint64_t tiler, struct
 	}
 
 	pan_section_pack(jc.cpu, FRAGMENT_JOB, PAYLOAD, cfg) {
-		cfg.bound_max_x = 15;
-		cfg.bound_max_y = 15;
+		cfg.bound_max_x = (DIMENSION / 16) - 1;
+		cfg.bound_max_y = (DIMENSION / 16) - 1;
 		cfg.framebuffer = framebuffer.gpu | 1;
 	}
 
@@ -391,7 +434,7 @@ int main(int argc, char **argv) {
 		       MALI_MEM_PROT_GPU_WR |
 		       MALI_MEM_SAME_VA);
 
-	struct ptr rt0 = pandev_allocate(fd, (256*256*4)/4096, 
+	struct ptr rt0 = pandev_allocate(fd, (DIMENSION*DIMENSION*4)/4096, 
 		       MALI_MEM_PROT_CPU_RD |
 		       MALI_MEM_PROT_CPU_WR |
 		       MALI_MEM_PROT_GPU_RD |
@@ -447,7 +490,7 @@ int main(int argc, char **argv) {
 	printf("submitted\n");
 	printf("result %" PRIx64 "\n", *((u64 *) rt0.cpu));
 
-	wrap_bmp_dump(rt0.cpu, 256, 256, 256*4, argv[1]);
+	wrap_bmp_dump(rt0.cpu, DIMENSION, DIMENSION, DIMENSION*4, argv[1]);
 
 	return 0;
 }
