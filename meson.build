@@ -53,7 +53,8 @@ common_dep = [
     libpanfrost_bifrost_dep,
     libpanfrost_lib_dep,
     libpanfrost_util_dep,
-    util_dep
+    util_dep,
+    cc.find_library('stdc++', required: true),
 ]
 
 if not cc.has_argument('-Werror=attributes')
