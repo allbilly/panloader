@@ -303,6 +303,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
         struct pandecode_mapped_memory *dcdmem =
                 pandecode_find_mapped_gpu_mem_containing(bparams.frame_shader_dcds);
 
+#if 0
         if (bparams.pre_frame_0 != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (0 * dcd_size));
                 pan_unpack(bparams.frame_shader_dcds, DRAW, draw);
@@ -315,7 +316,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (1 * dcd_size));
                 pan_unpack(dcd, DRAW, draw);
                 pandecode_log("Pre frame 1:\n");
-                pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
+               pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
         }
 
         if (bparams.post_frame != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
@@ -324,6 +325,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
                 pandecode_log("Post frame:\n");
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
         }
+#endif 0
 #endif
  
         pandecode_log("Multi-Target Framebuffer:\n");
@@ -582,6 +584,7 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
 
         pandecode_log_cont("\n\n");
 
+#if 0
 	/* Shader replacement */
         const char *replace = getenv("PANWRAP_SHADER_REPLACE");
 
@@ -594,10 +597,14 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
 		fclose(fp);
 		memset(code + (size/sizeof(code[0])), 0, 64);
 	}
+#endif
 
         struct midgard_disasm_stats stats;
 
 #if PAN_ARCH >= 9
+                fprintf(pandecode_dump_stream, "va  %p %u\n", code, sz);
+		const uint64_t *c = (void *) code;
+                fprintf(pandecode_dump_stream, "%X\n", c[0]);
 	disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz);
 #elif PAN_ARCH >= 6 && PAN_ARCH <= 7
         disassemble_bifrost(pandecode_dump_stream, code, sz, true);
@@ -1218,7 +1225,9 @@ pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
         assert(desc.type == 8);
 
         DUMP_UNPACKED(SHADER_PROGRAM, desc, "%s Shader:\n", label);
+        fprintf(pandecode_dump_stream, "disassembld\n");
         pandecode_shader_disassemble(desc.binary, 0, 0, gpu_id);
+        fprintf(pandecode_dump_stream, "disassembled\n");
         return desc.binary;
 }
 
@@ -1261,7 +1270,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label, bool idvs)
         dump_named_buffer(addr, 128, label);
 
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        unsigned count = 8; // TODO: what is the actual count? at least 5.
+        unsigned count = 16; // TODO: what is the actual count? at least 9.
         const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
         for (unsigned i = 0; i < count; ++i) {

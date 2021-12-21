@@ -124,11 +124,10 @@ int ioctl(int fd, int _request, ...)
 		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
-		/*
 		args->in.flags |= MALI_MEM_PROT_CPU_RD;
 		args->in.flags |= MALI_MEM_PROT_CPU_WR;
-		args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
-		args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;*/
+		//args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
+		//args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;
 
 		alloc_va_pages = args->in.va_pages;
 #else
@@ -386,5 +385,10 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 #else
 	return mmap64(addr, length, prot, flags, fd, (loff_t) offset);
 #endif
+}
+
+int munmap(void *addr, size_t len)
+{
+	/* Stub */
 }
 //#endif
