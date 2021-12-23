@@ -1220,6 +1220,10 @@ pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
         MAP_ADDR(SHADER_PROGRAM, addr, cl);
         pan_unpack(cl, SHADER_PROGRAM, desc);
 
+        if (desc.type == 0) {
+            fprintf(pandecode_dump_stream, "(no shader)\n");
+            return;
+        }
         assert(desc.type == 8);
 
         DUMP_UNPACKED(SHADER_PROGRAM, desc, "%s Shader:\n", label);
@@ -1273,8 +1277,12 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
                 pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
                 DUMP_UNPACKED(RESOURCE, entry, "Entry %u:\n", i);
 
-                if (entry.address)
-                        pandecode_resources(entry.address, entry.size);
+                if (!entry.address)
+                    fprintf(pandecode_dump_stream, "address is NULL\n");
+                else if (entry.address <= (1ULL << 32))
+                    pandecode_resources(entry.address, entry.size);
+                else
+                    fprintf(pandecode_dump_stream, "address too large\n");
         }
 }
 
@@ -1299,7 +1307,8 @@ pandecode_dcd(const struct MALI_DRAW *p,
 	if (p->position.shader)
 		pandecode_shader(p->position.shader, "Position", gpu_id);
 
-	pandecode_depth_stencil(p->depth_stencil);
+        if (p->depth_stencil)
+            pandecode_depth_stencil(p->depth_stencil);
 
 	if (p->blend) {
 		struct pandecode_mapped_memory *blend_mem =
@@ -1343,13 +1352,24 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
                           struct job_shader_info *si)
 {
 	struct mali_idvs_helper_job_packed *PANDECODE_PTR_VAR(p, mem, job);
-	pan_section_unpack(p, IDVS_HELPER_JOB, PAYLOAD, payload);
+	pan_section_unpack(p, IDVS_HELPER_JOB, PRIMITIVE, primitive);
+	pan_section_unpack(p, IDVS_HELPER_JOB, COUNTS, counts);
+	pan_section_unpack(p, IDVS_HELPER_JOB, TILER, tiler);
+	pan_section_unpack(p, IDVS_HELPER_JOB, SCISSOR, scissor);
+	pan_section_unpack(p, IDVS_HELPER_JOB, PRIMITIVE_SIZE, prim_size);
+	pan_section_unpack(p, IDVS_HELPER_JOB, INDICES, indices);
+	pan_section_unpack(p, IDVS_HELPER_JOB, DRAW, draw);
 
-	if (payload.tiler)
-		pandecode_bifrost_tiler(payload.tiler, 0);
+	if (tiler.address)
+		pandecode_bifrost_tiler(tiler.address, 0);
 
-	pandecode_dcd(&payload.draw, 0, 0, NULL, gpu_id);
-	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
+	DUMP_UNPACKED(PRIMITIVE, primitive, "IDVS Helper primitive:\n");
+	DUMP_UNPACKED(IDVS_COUNTS, counts, "IDVS Helper counts:\n");
+	DUMP_UNPACKED(SCISSOR, scissor, "IDVS Helper scissor:\n");
+	DUMP_UNPACKED(PRIMITIVE_SIZE, prim_size, "IDVS Helper prim_size:\n");
+	DUMP_UNPACKED(INDICES, indices, "IDVS Helper indices:\n");
+
+	pandecode_dcd(&draw, 0, 0, NULL, gpu_id);
 }
 
 static void
