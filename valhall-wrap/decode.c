@@ -674,13 +674,18 @@ pandecode_texture_payload(mali_ptr payload,
         /* Array of textures */
         bitmap_count *= array_size;
 
+#if 0
         /* Stride for each element */
         if (manual_stride)
                 bitmap_count *= 2;
 
         mali_ptr *pointers_and_strides = pandecode_fetch_gpu_mem(tmem,
                 payload, sizeof(mali_ptr) * bitmap_count);
+#endif
+
         for (int i = 0; i < bitmap_count; ++i) {
+		DUMP_ADDR(SURFACE_WITH_STRIDE, payload + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
+#if 0
                 /* How we dump depends if this is a stride or a pointer */
 
                 if (manual_stride && (i & 1)) {
@@ -695,6 +700,7 @@ pandecode_texture_payload(mali_ptr payload,
                         pandecode_log("%s, \n", a);
                         free(a);
                 }
+#endif
         }
 
         pandecode_indent--;
@@ -726,8 +732,16 @@ pandecode_bifrost_texture(
         pan_unpack(cl, TEXTURE, temp);
         DUMP_UNPACKED(TEXTURE, temp, "Texture:\n")
 
-        for (int i = 0; i < 4; ++i)
-                DUMP_ADDR(SURFACE_WITH_STRIDE, temp.surfaces + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
+	struct pandecode_mapped_memory *tmem = pandecode_find_mapped_gpu_mem_containing(temp.surfaces);
+        unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
+                              1 : temp.sample_count;
+        pandecode_indent++;
+        pandecode_texture_payload(temp.surfaces, temp.dimension, temp.texel_ordering,
+                                  true, temp.levels, nr_samples, temp.array_size, tmem);
+        pandecode_indent--;
+
+
+
 }
 #endif
 
