@@ -1907,6 +1907,15 @@
     <slot/>
   </ins>
 
+  <ins name="TEX_DUAL" title="Dual texture load" opcode="0x12F" unit="T">
+    <sr read="true"/>
+    <sr write="true" count="4"/>
+    <src>Images to read from</src>
+    <mod name="skip" start="39" size="1"/>
+    <sr_count/>
+    <slot/>
+  </ins>
+
   <ins name="TODO.VAR_TEX" title="Fused varying-texturing" opcode="0x130" unit="VT">
     <desc>
       Only works for FP32 varyings. Performance characteristics are similar

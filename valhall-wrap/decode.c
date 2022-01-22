@@ -1235,7 +1235,7 @@ static void
 pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
+       const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
         assert((size % 0x20) == 0);
 
         for (unsigned i = 0; i < size; i += 0x20) {
@@ -1270,7 +1270,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label, bool idvs)
         dump_named_buffer(addr, 128, label);
 
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        unsigned count = 16; // TODO: what is the actual count? at least 9.
+        unsigned count = 8; // TODO: what is the actual count? at least 9.
         const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
         for (unsigned i = 0; i < count; ++i) {
