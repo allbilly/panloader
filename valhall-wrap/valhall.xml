@@ -644,7 +644,7 @@
   </struct>
 
   <!-- Size unknown. Need to check what happens with mipmapping, cubemapping, 3D... -->
-  <struct name="Surface with Stride" size="32" align="32">
+  <struct name="Surface with Stride" size="8" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Surface"/>
     <!-- Further tiling information, I guess.
       Tiled u-interleaved: 0200011
@@ -665,14 +665,13 @@
     <field name="Unk 1" size="12" start="0:4" type="hex" default="0x0200021"/> <!-- XXX: maybe counts -->
 
     <!-- AFBC surface flags -->
-    <field name="YTR" size="1" start="0:16"/>
-    <field name="Split Block" size="1" start="0:17"/> <!-- Postulated -->
-    <field name="Wide Block" size="1" start="0:18"/> <!-- Postulated -->
-    <field name="Tiled Header" size="1" start="0:19"/>
-    <field name="Prefetch" size="1" start="0:20"/>
-    <field name="Check Payload Range" size="1" start="0:21"/>
-
-    <field name="Unk 2" size="11" start="0:22"/>
+    <field name="YTR" size="1" start="0:16" type="bool"/>
+    <field name="Split Block" size="1" start="0:17" type="bool"/> <!-- Postulated -->
+    <field name="Wide Block" size="1" start="0:18" type="bool"/> <!-- Postulated -->
+    <field name="Tiled Header" size="1" start="0:19" type="bool"/>
+    <field name="Prefetch" size="1" start="0:20" type="bool"/>
+    <field name="Check Payload Range" size="1" start="0:21" type="bool"/>
+    <field name="Unk 2" size="11" start="0:22" type="hex"/>
 
     <!-- AFBC tiled: equal to total size of the AFBC buffer = align(header size, page) + body size. -->
     <field name="Surface stride" size="32" start="1:0" type="int"/>
@@ -680,7 +679,7 @@
     <!-- AFBC tiled: equal to "row stride" field. -->
     <field name="Row stride" size="32" start="4:0" type="int"/>
     <!-- AFBC tiled: equal to surface stride -->
-    <field name="Unk 2" size="32" start="5:0" type="hex"/>
+    <field name="Unk 3" size="32" start="5:0" type="int"/>
   </struct>
 
   <struct name="Texture" size="8" align="32">
@@ -962,10 +961,7 @@
     <field name="CRC Base" size="64" start="4:0" type="address"/>
     <field name="Word 6" size="64" start="6:0" type="hex"/>
     <field name="ZS Writeback Base" size="64" start="8:0" type="address"/>
-    <!-- For AFBC Tiled, equal to align(width, 128) * 8. The equivalent AFBC line stride on Bifrost was align(width, 128) / 16. so.. possible off. For regular AFBC, maybe just align(width, 16) -- equivalent to Bifrost align(width, 16) / 16. So equal to bifrost_row_stride * width_per_superblock.
-
-      On Bifrost, was number of header blocks in a row, with 8x8 tiling if
-      necessary. So now interpret as the number of pixels per header row. -->
+    <!-- For AFBC Tiled, equal to align(width, 128) * 8. The equivalent AFBC line stride on Bifrost was align(width, 128) / 16. so.. possible off. For regular AFBC, maybe just align(width, 16) - equivalent to Bifrost align(width, 16) / 16. So equal to bifrost_row_stride * width_per_superblock. On Bifrost, was number of header blocks in a row, with 8x8 tiling if necessary. So now interpret as the number of pixels per header row. -->
     <field name="ZS Writeback Row Stride" size="32" start="10:0" type="uint"/>
     <!-- For AFBC and AFBC Tiled, offset of body buffer == size of header buffer rounded to nearest page (4096 bytes). That size is the same as Bifrost (16 bytes per effective tile, effective tiles are 16x16 for normal and 8*16x*16 for larger. -->
     <field name="ZS Writeback Surface Stride" size="32" start="11:0" type="uint"/>
