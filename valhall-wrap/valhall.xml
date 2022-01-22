@@ -643,26 +643,12 @@
     <field name="Border Color A" size="32" start="7:0" type="uint/float" default="0.0"/>
   </struct>
 
-  <!-- Size unknown. Need to check what happens with mipmapping, cubemapping, 3D... -->
   <struct name="Surface with Stride" size="8" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Surface"/>
     <!-- Further tiling information, I guess.
-      Tiled u-interleaved: 0200011
-      AFBC Tiled           2419006 .. rgb8 texture 
-                              ....... 0x1 - YTR
-      AFBC tiled:          2818006 .. z24s8
-      AFBC:                2810006
-
-      With AFBC flags stripped
-
-      Tiled u-interleaved: 0200011
-      AFBC Tiled           2400006 .. rgb8 texture 
-      AFBC tiled:          2800006 .. z24s8
-      AFBC:                2800006
- 
-                              ....... 0x8 - tiled header
+      Seems to be 0x6 for AFBC, 0x11 for tiled u-interleaved
      -->
-    <field name="Unk 1" size="12" start="0:4" type="hex" default="0x0200021"/> <!-- XXX: maybe counts -->
+    <field name="Unk 1" size="12" start="0:4" type="hex"/>
 
     <!-- AFBC surface flags -->
     <field name="YTR" size="1" start="0:16" type="bool"/>
@@ -671,15 +657,16 @@
     <field name="Tiled Header" size="1" start="0:19" type="bool"/>
     <field name="Prefetch" size="1" start="0:20" type="bool"/>
     <field name="Check Payload Range" size="1" start="0:21" type="bool"/>
+    <!-- 0x2 or 0x10 for tiled u-interleaved, 0x90 for rgba afbc, 0xa0 for z/s afbc? -->
     <field name="Unk 2" size="11" start="0:22" type="hex"/>
 
-    <!-- AFBC tiled: equal to total size of the AFBC buffer = align(header size, page) + body size. -->
+    <!-- AFBC tiled: equal to total size of the AFBC buffer = align(header size, page) + body size. Tiled: equal to size of surface align(width, 16) * align(height, 16) * bpp -->
     <field name="Surface stride" size="32" start="1:0" type="int"/>
     <field name="Pointer" size="64" start="2:0" type="address"/>
-    <!-- AFBC tiled: equal to "row stride" field. -->
     <field name="Row stride" size="32" start="4:0" type="int"/>
-    <!-- AFBC tiled: equal to surface stride -->
-    <field name="Unk 3" size="32" start="5:0" type="int"/>
+
+    <!-- AFBC: equal to surface stride. Tiled: 0 -->
+    <field name="AFBC Surface stride" size="32" start="5:0" type="int"/>
   </struct>
 
   <struct name="Texture" size="8" align="32">
@@ -691,6 +678,7 @@
     <field name="Width" size="16" start="1:0" type="uint" modifier="minus(1)"/>
     <field name="Height" size="16" start="1:16" type="uint" modifier="minus(1)"/>
     <field name="Swizzle" size="12" start="2:0" type="uint"/>
+    <!-- "Tiled" here means AFBC, too. Differentiate in the surface descriptor -->
     <field name="Texel ordering" size="4" start="2:12" type="Texture Layout"/>
     <field name="Levels" size="5" start="2:16" type="uint" default="1" modifier="minus(1)"/>
     <field name="Minimum level" size="5" start="2:24" type="uint"/>
