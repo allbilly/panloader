@@ -325,7 +325,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
                 pandecode_log("Post frame:\n");
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
         }
-#endif 0
+#endif
 #endif
  
         pandecode_log("Multi-Target Framebuffer:\n");
@@ -713,13 +713,8 @@ pandecode_texture(mali_ptr u,
         pan_unpack(cl, TEXTURE, temp);
         DUMP_UNPACKED(TEXTURE, temp, "Texture:\n")
 
-        pandecode_indent++;
-        unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
-                              1 : temp.sample_count;
-        pandecode_texture_payload(u + pan_size(TEXTURE),
-                        temp.dimension, temp.texel_ordering, temp.manual_stride,
-                        temp.levels, nr_samples, temp.array_size, mapped_mem);
-        pandecode_indent--;
+        for (int i = 0; i < 4; ++i)
+                DUMP_ADDR(SURFACE_WITH_STRIDE, u + pan_size(TEXTURE) + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
 }
 #else
 static void
@@ -731,13 +726,8 @@ pandecode_bifrost_texture(
         pan_unpack(cl, TEXTURE, temp);
         DUMP_UNPACKED(TEXTURE, temp, "Texture:\n")
 
-        struct pandecode_mapped_memory *tmem = pandecode_find_mapped_gpu_mem_containing(temp.surfaces);
-        unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
-                              1 : temp.sample_count;
-        pandecode_indent++;
-        pandecode_texture_payload(temp.surfaces, temp.dimension, temp.texel_ordering,
-                                  true, temp.levels, nr_samples, temp.array_size, tmem);
-        pandecode_indent--;
+        for (int i = 0; i < 4; ++i)
+                DUMP_ADDR(SURFACE_WITH_STRIDE, temp.surfaces + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
 }
 #endif
 

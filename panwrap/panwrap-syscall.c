@@ -211,6 +211,7 @@ int ioctl(int fd, int _request, ...)
 	ret = orig_ioctl(fd, request, ptr);
 
 
+#if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		usleep(1000);
 		const struct mali_ioctl_job_submit *js = ptr;
@@ -244,6 +245,7 @@ int ioctl(int fd, int _request, ...)
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
+#endif
 
 
 
