@@ -39,6 +39,8 @@
 #include "panfrost-job.h"
 #include "pan_core.h"
 
+#include "disassemble.h"
+
 FILE *pandecode_dump_stream;
 
 /* Memory handling, this can't pull in proper data structures so hardcode some
@@ -254,16 +256,18 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
-	      continue;
+              disassemble_valhall(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length);
+
+//	      continue;
       }
 
       if (!mmap_array[i].addr || !mmap_array[i].length)
          continue;
 
       fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
-              mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+              mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].length);
 
-      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
+//      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
       fprintf(pandecode_dump_stream, "\n");
    }
 
