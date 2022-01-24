@@ -97,6 +97,15 @@ static struct device_info mali_info = {
 			IOCTL_INFO(GET_VERSION_NEW),
 #endif
 			IOCTL_INFO(JOB_SUBMIT),
+
+			IOCTL_INFO(MEM_JIT_INIT),
+			IOCTL_INFO(MEM_EXEC_INIT),
+
+			IOCTL_INFO(CS_QUEUE_REGISTER),
+			IOCTL_INFO(CS_QUEUE_BIND),
+			IOCTL_INFO(CS_QUEUE_GROUP_CREATE_1_6),
+			IOCTL_INFO(CS_TILER_HEAP_INIT),
+			IOCTL_INFO(CS_GET_GLB_IFACE),
 		},
 	},
 };
@@ -135,8 +144,11 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 	}
 
 	LOCK();
-	if (ret != -1 && strcmp(path, "/dev/mali0") == 0)
+	if (strcmp(path, "/dev/mali0") == 0) {
+            printf("open dev/mali0\n");
+                ret = func("/dev/null", O_RDWR);
 		mali_fd = ret;
+        }
 	UNLOCK();
 
 	return ret;
@@ -144,28 +156,31 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 
 //#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
-__open_2(const char *path, int flags)
+__open64_2(const char *path, int flags)
 {
-	PROLOG(__open_2);
+	PROLOG(__open64_2);
+
+        printf("open64\n");
 
         if (strcmp(path, "/dev/mali0") == 0) {
                 /* TODO: Set up the pipe here? */
-                int ret = orig___open_2("/dev/null", O_RDWR);
+                int ret = orig___open64_2("/dev/null", O_RDWR);
                 mali_fd = ret;
                 return ret;
         }
 
-	return orig___open_2(path, flags);
+	return orig___open64_2(path, flags);
 }
 //#endif
 
 int
-open64(const char *path, int flags, ...)
+open(const char *path, int flags, ...)
 {
-	PROLOG(open64);
+            printf("open\n");
+	PROLOG(open);
 	va_list args;
 	va_start(args, flags);
-	int o = panwrap_open_wrap(orig_open64, path, flags, args);
+	int o = panwrap_open_wrap(orig_open, path, flags, args);
 	va_end(args);
 	return o;
 }
@@ -393,11 +408,11 @@ close(int fd)
         if (fd <= 0 || !mali_fd || fd != mali_fd)
                 return orig_close(fd);
 
-	LOCK();
+//	LOCK();
 	if (!fd || fd != mali_fd) {
 		mali_fd = 0;
 	}
-	UNLOCK();
+//	UNLOCK();
 
 	return orig_close(fd);
 }
@@ -754,8 +769,8 @@ int ioctl(int fd, int _request, ...)
 
                                memcpy(buf, props_g72, ret);
 
-                               buf8[4] = 0x91;
-                               buf8[5] = 0x90;
+                               buf8[4] = 0x02;
+                               buf8[5] = 0xa0;
                        }
                }
 
@@ -823,7 +838,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 
         static int mmap_count = 0;
         if (mali_fd)
-                printf("mmap %i: %x | %i %i\n", ++mmap_count, length, fd, mali_fd);
+                printf("mmap %i: %"PRIxPTR" | %i %i\n", ++mmap_count, length, fd, mali_fd);
 
 	if (!mali_fd || fd != mali_fd)
 		return func(addr, length, prot, flags, fd, offset);

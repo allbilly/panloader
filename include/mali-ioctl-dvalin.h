@@ -79,6 +79,101 @@ struct mali_ioctl_mem_exec_init {
 // Find gpu start and offset
 #define MALI_IOCTL_HWCNT_SET               ( _IOW(0x80, 32, __ioctl_placeholder))
 
+struct mali_ioctl_mem_jit_init {
+	u64 va_pages;
+	u8 max_allocations;
+	u8 trim_level;
+	u8 group_id;
+	u8 padding[5];
+	u64 phys_pages;
+};
+#define MALI_IOCTL_MEM_JIT_INIT            ( _IOW(0x80, 14, struct mali_ioctl_mem_jit_init))
+
+struct mali_ioctl_cs_queue_register {
+	u64 buffer_gpu_addr;
+	u32 buffer_size;
+	u8 priority;
+	u8 padding[3];
+};
+
+#define MALI_IOCTL_CS_QUEUE_REGISTER       ( _IOW(0x80, 36, struct mali_ioctl_cs_queue_register))
+
+union kbase_ioctl_cs_queue_bind {
+	struct {
+		u64 buffer_gpu_addr;
+		u8 group_handle;
+		u8 csi_index;
+		u8 padding[6];
+	} in;
+	struct {
+		u64 mmap_handle;
+	} out;
+};
+
+#define MALI_IOCTL_CS_QUEUE_BIND \
+	_IOWR(0x80, 39, union kbase_ioctl_cs_queue_bind)
+
+union kbase_ioctl_cs_queue_group_create_1_6 {
+	struct {
+		u64 tiler_mask;
+		u64 fragment_mask;
+		u64 compute_mask;
+		u8 cs_min;
+		u8 priority;
+		u8 tiler_max;
+		u8 fragment_max;
+		u8 compute_max;
+		u8 padding[3];
+
+	} in;
+	struct {
+		u8 group_handle;
+		u8 padding[3];
+		u32 group_uid;
+	} out;
+};
+
+#define MALI_IOCTL_CS_QUEUE_GROUP_CREATE_1_6                                  \
+	_IOWR(0x80, 42, union kbase_ioctl_cs_queue_group_create_1_6)
+
+union kbase_ioctl_cs_tiler_heap_init {
+	struct {
+		u32 chunk_size;
+		u32 initial_chunks;
+		u32 max_chunks;
+		u16 target_in_flight;
+		u8 group_id;
+		u8 padding;
+	} in;
+	struct {
+		u64 gpu_heap_va;
+		u64 first_chunk_va;
+	} out;
+};
+
+#define MALI_IOCTL_CS_TILER_HEAP_INIT \
+	_IOWR(0x80, 48, union kbase_ioctl_cs_tiler_heap_init)
+
+union kbase_ioctl_cs_get_glb_iface {
+	struct {
+		u32 max_group_num;
+		u32 max_total_stream_num;
+		u64 groups_ptr;
+		u64 streams_ptr;
+	} in;
+	struct {
+		u32 glb_version;
+		u32 features;
+		u32 group_num;
+		u32 prfcnt_size;
+		u32 total_stream_num;
+		u32 instr_features;
+	} out;
+};
+
+#define MALI_IOCTL_CS_GET_GLB_IFACE \
+	_IOWR(0x80, 51, union kbase_ioctl_cs_get_glb_iface)
+
 // https://github.com/ianmacd/d2s/blob/master/drivers/gpu/arm/b_r16p0/mali_kbase_core_linux.c
 #define MALI_IOCTL_MEM_EXEC_INIT           ( _IOW(0x80, 38, struct mali_ioctl_mem_exec_init))
 // gwt start
