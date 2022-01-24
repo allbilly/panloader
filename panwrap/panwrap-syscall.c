@@ -127,6 +127,25 @@ static LIST_HEAD(mmaps);
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
 
+static void
+panwrap_after_open(void)
+{
+//        if (false)
+        {
+                const char *fns[] = {
+                        "osup_sync_object_wait",
+                        "osup_sync_object_timedwait",
+                };
+                for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
+                        uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]));
+                        printf("fn: %s %p\n", fns[i], function);
+                        if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
+                                perror("mprotect");
+                        function[0] = 0xd65f03c0; // ret
+                }
+        }
+}
+
 /**
  * Overriden libc functions start here
  */
@@ -146,8 +165,10 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 	LOCK();
 	if (strcmp(path, "/dev/mali0") == 0) {
             printf("open dev/mali0\n");
-                ret = func("/dev/null", O_RDWR);
+            // todo; base this on 'fake'..
+//                ret = func("/dev/null", O_RDWR);
 		mali_fd = ret;
+                panwrap_after_open();
         }
 	UNLOCK();
 
@@ -190,7 +211,7 @@ open(const char *path, int flags, ...)
 // 2: fake everything, don't call kernel
 // 3: use panfrost for BOs, don't submit GPU jobs
 // 4: use panfrost kernel driver
-static int fake = 2;
+static int fake = 0;
 
 struct panfrost_device *pan_dev;
 
@@ -294,8 +315,17 @@ static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 
+#if 1
+int ppoll(struct pollfd *fds, nfds_t nfds,
+          const struct timespec *tmo_p, const sigset_t *sigmask)
+{
+        pandecode_dump_mappings(NULL);
+        exit(1);
+}
+#endif
+
 int
-__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
+axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
 {
         printf("X(%i) poll", mali_fd);
         for (int i = 0; i < __nfds; ++i)
@@ -306,7 +336,8 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
 
         if (fake >= 1)
         for (int i = 0; i < __nfds; ++i) {
-                if (__fds[i].fd != mali_fd)
+                //haack!
+                if (__fds[i].fd != 8)
                         continue;
 
                 // maybe we could use.. poll.. for this? ;)
@@ -317,9 +348,11 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
 
                 pthread_mutex_lock(&events_lock);
 
+                //ugh, this doesn't work with csf, does it?
                 if (pending_events_head != pending_events_tail) {
                         __fds[i].events = 0;
-                        __timeout = 1;
+                        // ?
+//                        __timeout = 1;
 
                         int atom = pending_events[pending_events_tail].atom_number;
 
@@ -330,6 +363,7 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                         ret = i;
                         printf("poll returning early with atom %i (%i:%i)\n", atom, pending_events_head, pending_events_tail);
 
+#ifndef __aarch64__
                         if (done_post_term) {
                                 /* Open /dev/null writeonly so that trying to
                                  * read it will give EBADF and cause the
@@ -337,6 +371,7 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
                                 int fd = open("/dev/null", O_WRONLY);
                                 dup2(fd, mali_fd);
                         }
+#endif
                 } else {
                         printf("still no event\n");
                         // ISTR this not working as expected..
@@ -348,8 +383,14 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
         }
 
         printf("poll returning normally\n");
+#ifdef __aarch64__
+//        PROLOG(ppoll);
+//        int poll_ret = orig_ppoll(__fds, __nfds, tmo_p, sigmask);
+        int poll_ret = -1;
+#else
         PROLOG(__poll_chk);
         int poll_ret = orig___poll_chk(__fds, __nfds, __timeout, __fdslen);
+#endif
 
         if (ret != -1) {
                 __fds[ret].events = POLLIN;
@@ -375,7 +416,7 @@ __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __f
 }
 
 int
-sem_wait(void *sem)
+axaxsem_wait(void *sem)
 {
         int (*orig_sem_wait)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
 //        if (mali_fd)
@@ -390,7 +431,7 @@ sem_wait(void *sem)
 }
 
 int
-sem_post(void *sem)
+axaxsem_post(void *sem)
 {
         int (*orig_sem_post)(void *sem) = dlsym(RTLD_NEXT, "sem_post");
 //        if (mali_fd)
@@ -536,6 +577,14 @@ int ioctl(int fd, int _request, ...)
 
         if (fake) {
                 switch (IOCTL_CASE(request)) {
+                case IOCTL_CASE(MALI_IOCTL_CS_QUEUE_BIND): {
+                    // what do the fake values even mean any more?
+                    union kbase_ioctl_cs_queue_bind *args = ptr;
+                    printf("bind %"PRIx64" handle %i csi %i\n", args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
+                    memset(args->in.buffer_gpu_addr, 0xfa, 65536);
+//                    args->out.mmap_handle = 0x123456;
+                    break;
+                }
                 case IOCTL_CASE(MALI_IOCTL_GET_VERSION): {
                         struct mali_ioctl_get_version *args = ptr;
                         fprintf(stderr, "maj %i min %i\n", args->major, args->minor);
@@ -679,8 +728,8 @@ int ioctl(int fd, int _request, ...)
 
                         /* This does not seem to be essential */
                 case IOCTL_CASE(MALI_IOCTL_STREAM_CREATE):
-                        ret = -1;
-                        skip = true;
+//                        ret = -1;
+                        if (fake > 1) skip = true;
                         break;
                 default:
                         printf("ioctl %x %s\n", _request, ioctl_get_info(_request)->name ?: "UNK");
@@ -741,7 +790,8 @@ int ioctl(int fd, int _request, ...)
 		u64 flags = args->inout.flags;
 #endif
 
-		panwrap_track_allocation(va, flags, allocation_number++, alloc_va_pages * 4096);
+                if (va != 0x41000)
+                        panwrap_track_allocation(va, flags, allocation_number++, alloc_va_pages * 4096);
 	}
 
 #ifndef dvalin

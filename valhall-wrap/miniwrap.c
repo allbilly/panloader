@@ -113,11 +113,16 @@ pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name,
                 pandecode_find_mapped_gpu_mem_containing_rw(gpu_va);
 
         if (existing && existing->gpu_va == gpu_va) {
+        printf("Inject_mmap %"PRIx64" %p %i %s 0x%x\n",
+               gpu_va, cpu, sz, name, flags);
+
                 existing->length = sz;
                 existing->addr = cpu;
                 pandecode_add_name(existing, gpu_va, name);
                 return;
         }
+        printf("inject_mmap %"PRIx64" %p %i %s 0x%x\n",
+               gpu_va, cpu, sz, name, flags);
 
         assert((mmap_count + 1) < MAX_MAPPINGS);
         mmap_array[mmap_count++] = (struct pandecode_mapped_memory) {

@@ -49,9 +49,9 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 	list_add(&mem->node, &allocations);
 
 	/* XXX: Hacky workaround for cz's board */
-	if (mem->gpu_va >> 28 == 0xb)
-		panwrap_track_mmap(addr, (void *) (uintptr_t) addr, length, PROT_READ | PROT_WRITE, MAP_SHARED);
-        else
+//	if (mem->gpu_va >> 28 == 0xb)
+//		panwrap_track_mmap(addr, (void *) (uintptr_t) addr, length, PROT_READ | PROT_WRITE, MAP_SHARED);
+//        else
             pandecode_inject_mmap(addr, (void*) (uintptr_t) addr, length, NULL, mem->flags);
 }
 
