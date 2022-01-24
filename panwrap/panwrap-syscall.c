@@ -106,6 +106,8 @@ static struct device_info mali_info = {
 			IOCTL_INFO(CS_QUEUE_GROUP_CREATE_1_6),
 			IOCTL_INFO(CS_TILER_HEAP_INIT),
 			IOCTL_INFO(CS_GET_GLB_IFACE),
+			IOCTL_INFO(KCPU_QUEUE_CREATE),
+			IOCTL_INFO(CS_QUEUE_KICK),
 		},
 	},
 };

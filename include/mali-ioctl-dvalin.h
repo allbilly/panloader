@@ -1,5 +1,6 @@
 /*
  * © Copyright 2017-2018 The Panfrost Community
+ * (C) COPYRIGHT 2020-2021 ARM Limited. All rights reserved.
  *
  * This program is free software and is provided to you under the terms of the
  * GNU General Public License version 2 as published by the Free Software
@@ -173,6 +174,21 @@ union kbase_ioctl_cs_get_glb_iface {
 
 #define MALI_IOCTL_CS_GET_GLB_IFACE \
 	_IOWR(0x80, 51, union kbase_ioctl_cs_get_glb_iface)
+
+struct kbase_ioctl_cs_queue_kick {
+        u64 buffer_gpu_addr;
+};
+
+#define MALI_IOCTL_CS_QUEUE_KICK \
+	_IOW(0x80, 37, struct kbase_ioctl_cs_queue_kick)
+
+struct kbase_ioctl_kcpu_queue_new {
+	u8 id;
+	u8 padding[7];
+};
+
+#define MALI_IOCTL_KCPU_QUEUE_CREATE \
+	_IOR(0x80, 45, struct kbase_ioctl_kcpu_queue_new)
 
 // https://github.com/ianmacd/d2s/blob/master/drivers/gpu/arm/b_r16p0/mali_kbase_core_linux.c
 #define MALI_IOCTL_MEM_EXEC_INIT           ( _IOW(0x80, 38, struct mali_ioctl_mem_exec_init))
