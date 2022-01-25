@@ -60,4 +60,6 @@ void job_shader_info_free(struct job_shader_info *si);
 
 void pandecode_dump_mappings(struct job_shader_info *si);
 
+void pandecode_jit_alloc(u64 jc, unsigned count);
+
 #endif /* __MMAP_TRACE_H__ */

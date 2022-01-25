@@ -646,11 +646,10 @@ int ioctl(int fd, int _request, ...)
 		union mali_ioctl_mem_alloc *args = ptr;
 
 #ifdef dvalin
-		/*
 		args->in.flags |= MALI_MEM_PROT_CPU_RD;
 		args->in.flags |= MALI_MEM_PROT_CPU_WR;
-		args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
-		args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;*/
+		//args->in.flags &= ~(MALI_MEM_DONT_NEED | MALI_MEM_COHERENT_LOCAL | MALI_MEM_CACHED_CPU);
+		//args->in.flags |= MALI_MEM_COHERENT_SYSTEM | MALI_MEM_COHERENT_SYSTEM_REQUIRED;
 
 		alloc_va_pages = args->in.va_pages;
 #else
@@ -835,6 +834,85 @@ int ioctl(int fd, int _request, ...)
 			struct mali_jd_atom *atoms = js->addr;
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("Atom %u\n", i);
+				printf("seq_nr = %" PRIx64 "\n", atoms[i].seq_nr);
+				printf("jc = %" PRIx64 "\n", atoms[i].jc);
+				printf("udata[0] = %" PRIx64 "\n", atoms[i].udata.blob[0]);
+				printf("udata[1] = %" PRIx64 "\n", atoms[i].udata.blob[1]);
+				printf("nr_ext_res = %" PRIx16 "\n", atoms[i].nr_ext_res);
+				printf("jit_id[0] = %" PRIx16 "\n", atoms[i].jit_id[0]);
+				printf("jit_id[1] = %" PRIx16 "\n", atoms[i].jit_id[1]);
+				for (unsigned j = 0; j < 2; ++j) {
+					printf("pre_dep[%u].atom = %" PRIx8 "\n", j, atoms[i].pre_dep[j].atom_id);
+					printf("pre_dep[%u].type = %" PRIx8 "\n", j, atoms[i].pre_dep[j].dependency_type);
+				}
+				printf("atom = %" PRIx8 "\n", atoms[i].atom_number);
+				printf("prio = %" PRIx8 "\n", atoms[i].prio);
+				printf("device_nr = %" PRIx8 "\n", atoms[i].device_nr);
+				printf("jobslot = %" PRIx8 "\n", atoms[i].jobslot);
+				printf("core_req = %" PRIx32 "\n", atoms[i].core_req);
+				printf("renderpass_id = %" PRIx8 "\n", atoms[i].renderpass_id);
+				printf("\n");
+
+				printf("core req %X\n", atoms[i].core_req);
+				if (atoms[i].core_req == 0x209) 
+					pandecode_jit_alloc(atoms[i].jc, atoms[i].nr_ext_res);
+				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
+			}
+		} else if (sizeof(struct mali_jd_atom_v2) == js->stride) {
+			struct mali_jd_atom_v2 *atoms = js->addr;
+
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("Atom %u\n", i);
+				printf("jc = %" PRIx64 "\n", atoms[i].jc);
+				printf("udata[0] = %" PRIx64 "\n", atoms[i].udata.blob[0]);
+				printf("udata[1] = %" PRIx64 "\n", atoms[i].udata.blob[1]);
+				printf("nr_ext_res = %" PRIx16 "\n", atoms[i].nr_ext_res);
+				printf("jit_id[0] = %" PRIx16 "\n", atoms[i].jit_id[0]);
+				printf("jit_id[1] = %" PRIx16 "\n", atoms[i].jit_id[1]);
+				for (unsigned j = 0; j < 2; ++j) {
+					printf("pre_dep[%u].atom = %" PRIx8 "\n", j, atoms[i].pre_dep[j].atom_id);
+					printf("pre_dep[%u].type = %" PRIx8 "\n", j, atoms[i].pre_dep[j].dependency_type);
+				}
+				printf("atom = %" PRIx8 "\n", atoms[i].atom_number);
+				printf("prio = %" PRIx8 "\n", atoms[i].prio);
+				printf("device_nr = %" PRIx8 "\n", atoms[i].device_nr);
+				printf("jobslot = %" PRIx8 "\n", atoms[i].jobslot);
+				printf("core_req = %" PRIx32 "\n", atoms[i].core_req);
+				printf("renderpass_id = %" PRIx8 "\n", atoms[i].renderpass_id);
+				printf("\n");
+
+				if (atoms[i].core_req == 0x209) 
+					pandecode_jit_alloc(atoms[i].jc, atoms[i].nr_ext_res);
+				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
+					printf("soft job %X\n", atoms[i].core_req);
+				else
+					pandecode_jc_v9(atoms[i].jc, product_id);
+			}
+		} else {
+			printf("[WRAP] bad atom stride, got %u\n", js->stride);
+		}
+	}
+
+
+
+
+
+	ret = orig_ioctl(fd, request, ptr);
+
+
+#if 0
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
+		usleep(1000);
+		const struct mali_ioctl_job_submit *js = ptr;
+		if (sizeof(struct mali_jd_atom) == js->stride) {
+			struct mali_jd_atom *atoms = js->addr;
+
+			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("core req %X\n", atoms[i].core_req);
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
@@ -849,6 +927,7 @@ int ioctl(int fd, int _request, ...)
                         struct job_shader_info *si = job_shader_info_create();
 
 			for (unsigned i = 0; i < js->nr_atoms; ++i) {
+				printf("core req %X\n", atoms[i].core_req);
 				if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB || !atoms[i].jc)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
@@ -862,6 +941,8 @@ int ioctl(int fd, int _request, ...)
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
+#endif
+
 
 	/* Track memory allocation if needed  */
 	if ((IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) && track_alloc) {
@@ -954,11 +1035,11 @@ int ioctl(int fd, int _request, ...)
 	       fprintf(stderr, "panwrap: Detected kbase version %d.%d\n", dump->major, dump->minor);
        }
 
+
        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
            if (getenv("VALHALL_POST_DUMP"))
                pandecode_dump_mappings(NULL);
        }
-
 	
 
 	UNLOCK();
@@ -1028,11 +1109,9 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 #endif
 }
 
-int munmap(void *addr, size_t length)
+int munmap(void *addr, size_t len)
 {
-        // nop to stop the blob unmapping CPU pages then trying to use them
-        // for the "GPU"
+	/* Stub */
         return 0;
 }
-
 //#endif

@@ -286,6 +286,9 @@ pandecode_dcd(const struct MALI_DRAW *p,
               int job_no, enum mali_job_type job_type,
               char *suffix, unsigned gpu_id);
 
+static void
+dump_buffer(mali_ptr addr, size_t sz);
+
 #if PAN_ARCH >= 5
 static struct pandecode_fbd
 pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_id)
@@ -304,9 +307,11 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
         struct pandecode_mapped_memory *dcdmem =
                 pandecode_find_mapped_gpu_mem_containing(bparams.frame_shader_dcds);
 
+#if 0
         if (bparams.pre_frame_0 != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (0 * dcd_size));
-                pan_unpack(dcd, DRAW, draw);
+                pan_unpack(bparams.frame_shader_dcds, DRAW, draw);
+		dump_buffer(bparams.frame_shader_dcds, 512);
                 pandecode_log("Pre frame 0:\n");
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
         }
@@ -324,6 +329,7 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
                 pandecode_log("Post frame:\n");
                 pandecode_dcd(&draw, job_no, MALI_JOB_TYPE_FRAGMENT, "", gpu_id);
         }
+#endif
 #endif
  
         pandecode_log("Multi-Target Framebuffer:\n");
@@ -584,6 +590,7 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
 
         pandecode_log_cont("\n\n");
 
+#if 0
 	/* Shader replacement */
         const char *replace = getenv("PANWRAP_SHADER_REPLACE");
 
@@ -596,10 +603,14 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
 		fclose(fp);
 		memset(code + (size/sizeof(code[0])), 0, 64);
 	}
+#endif
 
         struct midgard_disasm_stats stats;
 
 #if PAN_ARCH >= 9
+                fprintf(pandecode_dump_stream, "va  %p %u\n", code, sz);
+		const uint64_t *c = (void *) code;
+                fprintf(pandecode_dump_stream, "%X\n", c[0]);
 	disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz);
 #elif PAN_ARCH >= 6 && PAN_ARCH <= 7
         disassemble_bifrost(pandecode_dump_stream, code, sz, true);
@@ -669,13 +680,18 @@ pandecode_texture_payload(mali_ptr payload,
         /* Array of textures */
         bitmap_count *= array_size;
 
+#if 0
         /* Stride for each element */
         if (manual_stride)
                 bitmap_count *= 2;
 
         mali_ptr *pointers_and_strides = pandecode_fetch_gpu_mem(tmem,
                 payload, sizeof(mali_ptr) * bitmap_count);
+#endif
+
         for (int i = 0; i < bitmap_count; ++i) {
+		DUMP_ADDR(SURFACE_WITH_STRIDE, payload + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
+#if 0
                 /* How we dump depends if this is a stride or a pointer */
 
                 if (manual_stride && (i & 1)) {
@@ -690,6 +706,7 @@ pandecode_texture_payload(mali_ptr payload,
                         pandecode_log("%s, \n", a);
                         free(a);
                 }
+#endif
         }
 
         pandecode_indent--;
@@ -708,13 +725,8 @@ pandecode_texture(mali_ptr u,
         pan_unpack(cl, TEXTURE, temp);
         DUMP_UNPACKED(TEXTURE, temp, "Texture:\n")
 
-        pandecode_indent++;
-        unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
-                              1 : temp.sample_count;
-        pandecode_texture_payload(u + pan_size(TEXTURE),
-                        temp.dimension, temp.texel_ordering, temp.manual_stride,
-                        temp.levels, nr_samples, temp.array_size, mapped_mem);
-        pandecode_indent--;
+        for (int i = 0; i < 4; ++i)
+                DUMP_ADDR(SURFACE_WITH_STRIDE, u + pan_size(TEXTURE) + pan_size(SURFACE_WITH_STRIDE) * i, "Payload %d:\n", i);
 }
 #else
 static void
@@ -726,7 +738,7 @@ pandecode_bifrost_texture(
         pan_unpack(cl, TEXTURE, temp);
         DUMP_UNPACKED(TEXTURE, temp, "Texture:\n")
 
-        struct pandecode_mapped_memory *tmem = pandecode_find_mapped_gpu_mem_containing(temp.surfaces);
+	struct pandecode_mapped_memory *tmem = pandecode_find_mapped_gpu_mem_containing(temp.surfaces);
         unsigned nr_samples = temp.dimension == MALI_TEXTURE_DIMENSION_3D ?
                               1 : temp.sample_count;
         pandecode_indent++;
@@ -1228,14 +1240,15 @@ pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
 
         DUMP_UNPACKED(SHADER_PROGRAM, desc, "%s Shader:\n", label);
         pandecode_shader_disassemble(desc.binary, 0, 0, gpu_id);
+        fprintf(pandecode_dump_stream, "disassembled\n");
         return desc.binary;
 }
 
 static void
-pandecode_resources(mali_ptr addr, unsigned size)
+pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
+       const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
         assert((size % 0x20) == 0);
 
         for (unsigned i = 0; i < size; i += 0x20) {
@@ -1263,14 +1276,14 @@ pandecode_resources(mali_ptr addr, unsigned size)
 }
 
 static void
-pandecode_resource_tables(mali_ptr addr, const char *label)
+pandecode_resource_tables(mali_ptr addr, const char *label, bool idvs)
 {
         fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
         addr = addr & ~0xF;
         dump_named_buffer(addr, 128, label);
 
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        unsigned count = 8; // TODO: what is the actual count? at least 5.
+        unsigned count = 8; // TODO: what is the actual count? at least 9.
         const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
         for (unsigned i = 0; i < count; ++i) {
@@ -1280,7 +1293,7 @@ pandecode_resource_tables(mali_ptr addr, const char *label)
                 if (!entry.address)
                     fprintf(pandecode_dump_stream, "address is NULL\n");
                 else if (entry.address <= (1ULL << 32))
-                    pandecode_resources(entry.address, entry.size);
+                    pandecode_resources(entry.address, entry.size, idvs);
                 else
                     fprintf(pandecode_dump_stream, "address too large\n");
         }
@@ -1307,8 +1320,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
 	if (p->position.shader)
 		pandecode_shader(p->position.shader, "Position", gpu_id);
 
-        if (p->depth_stencil)
-            pandecode_depth_stencil(p->depth_stencil);
+	pandecode_depth_stencil(p->depth_stencil);
 
 	if (p->blend) {
 		struct pandecode_mapped_memory *blend_mem =
@@ -1324,26 +1336,40 @@ pandecode_dcd(const struct MALI_DRAW *p,
 	}
 
 	if (p->fragment.resources)
-		pandecode_resource_tables(p->fragment.resources, "Fragment resources");
+		pandecode_resource_tables(p->fragment.resources, "Fragment resources", true);
 	if (p->fragment.thread_storage)
 		pandecode_local_storage(p->fragment.thread_storage, 0);
 	if (p->fragment.fau)
 		dump_fau(p->fragment.fau, p->fragment.fau_count, "Fragment FAU");
 
 	if (p->position.resources)
-		pandecode_resource_tables(p->position.resources, "Position resources");
+		pandecode_resource_tables(p->position.resources, "Position resources", true);
 	if (p->position.thread_storage)
 		pandecode_local_storage(p->position.thread_storage, 0);
 	if (p->position.fau)
 		dump_fau(p->position.fau, p->position.fau_count, "Position FAU");
 
 	if (p->varying.resources)
-		pandecode_resource_tables(p->varying.resources, "Varying resources");
+		pandecode_resource_tables(p->varying.resources, "Varying resources", true);
 	if (p->varying.thread_storage)
 		pandecode_local_storage(p->varying.thread_storage, 0);
 	if (p->varying.fau)
 		dump_fau(p->varying.fau, p->varying.fau_count, "Varying FAU");
 
+}
+
+static void
+pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
+                          mali_ptr job, unsigned gpu_id)
+{
+	mali_ptr frag_shader = pandecode_shader(p->fragment.shader, "Fragment", gpu_id);
+
+	if (payload.tiler)
+		pandecode_bifrost_tiler(payload.tiler, 0);
+
+
+	pandecode_dcd(&payload.draw, 0, 0, NULL, gpu_id);
+	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
 
 static void
@@ -1392,7 +1418,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
 	if (payload.compute.fau)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "FAU");
 	if (payload.compute.resources)
-		pandecode_resource_tables(payload.compute.resources, "Resources");
+		pandecode_resource_tables(payload.compute.resources, "Resources", false);
 
 	DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
@@ -1455,6 +1481,15 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id, struct job_shader_info *
 #endif
 #else
 		case MALI_JOB_TYPE_COMPUTE:
+			if (/*jc_gpu_va == 0x5effe36c00ULL*/0) {
+				pan_pack(PANDECODE_PTR(mem, jc_gpu_va, struct mali_job_header_packed),
+                           JOB_HEADER, cfg) {
+					cfg.next = h.next;
+					cfg.type = MALI_JOB_TYPE_NULL;
+				}
+
+				break;
+			}
 			dump_named_buffer(jc_gpu_va + sizeof(struct mali_job_header_packed), 384, "Compute payload");
 			pandecode_compute_job(mem, jc_gpu_va, gpu_id, si);
 			break;
@@ -1466,6 +1501,16 @@ GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id, struct job_shader_info *
 #endif
 
                 case MALI_JOB_TYPE_FRAGMENT:
+			if (h.index == 1) {
+				pan_pack(PANDECODE_PTR(mem, jc_gpu_va, struct mali_job_header_packed),
+                           JOB_HEADER, cfg) {
+					cfg.next = h.next;
+					cfg.type = MALI_JOB_TYPE_NULL;
+				}
+
+				break;
+			}
+
                         pandecode_fragment_job(mem, jc_gpu_va, job_no, gpu_id, si);
                         break;
 
