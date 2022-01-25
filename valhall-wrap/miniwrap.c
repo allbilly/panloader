@@ -199,7 +199,7 @@ pandecode_dump_file_close(void)
 void
 pandecode_initialize(bool to_stderr)
 {
-        force_stderr = to_stderr;
+    force_stderr = false;//to_stderr;
 }
 
 void
@@ -234,7 +234,12 @@ pandecode_dump_mappings(struct job_shader_info *si)
        panfrost_core_add_si(core, si);
 
    for (unsigned i = 0; i < mmap_count; ++i) {
-       if (mmap_array[i].length && mmap_array[i].gpu_va) {
+       // todo: is gpu_va too restrictive for real hw?
+       if (mmap_array[i].gpu_va < 0x50000)
+           continue;
+
+       if (mmap_array[i].length && !(mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)) {
+
            // TODO: Translate flags
            panfrost_core_add(core, mmap_array[i].gpu_va, mmap_array[i].length, mmap_array[i].addr, mmap_array[i].name, 0);
        }
@@ -256,9 +261,10 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
-//              disassemble_valhall(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length);
+              // todo: env var to control this
+//              disassemble_valhall(stderr, mmap_array[i].addr, mmap_array[i].length);
 
-//	      continue;
+	      continue;
       }
 
       if (!mmap_array[i].addr || !mmap_array[i].length)
@@ -267,9 +273,11 @@ pandecode_dump_mappings(struct job_shader_info *si)
       fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
               mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].length);
 
-//      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
+      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
       fprintf(pandecode_dump_stream, "\n");
    }
+
+   fflush(pandecode_dump_stream);
 
    panfrost_core_finish(core);
    close(core_file);

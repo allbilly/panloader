@@ -41,6 +41,16 @@
 
 #include "props-6221.h"
 
+// 0: don't fake anything
+// 1: fake things, still call kernel
+// 2: fake everything, don't call kernel
+// 3: use panfrost for BOs, don't submit GPU jobs
+// 4: use panfrost kernel driver
+static int fake = 0;
+
+struct panfrost_device *pan_dev;
+
+
 static pthread_mutex_t l;
 static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_t mattr;
@@ -132,6 +142,7 @@ static LIST_HEAD(mmaps);
 static void
 panwrap_after_open(void)
 {
+        // TODO: Don't do this if running with real hw
         if (true)
         {
                 const char *fns[] = {
@@ -139,12 +150,31 @@ panwrap_after_open(void)
                         "osup_sync_object_timedwait",
                 };
                 for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
-                        uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]));
+                        uint32_t *function = (uint32_t*)((uintptr_t)dlsym(RTLD_DEFAULT, fns[i]) & ~1);
                         printf("fn: %s %p\n", fns[i], function);
-                        if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
+                        if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC)) {
                                 perror("mprotect");
+                                break;
+                        }
+#ifdef __aarch64__
                         function[0] = 0xd65f03c0; // ret
+#else
+                        function[0] = 0xf8df | (0xc004 << 16);
+                        function[1] = 0x4760;
+                        function[2] = (uintptr_t)my_sync_object_wait;
+#endif
                 }
+        }
+
+        const char *fake_env = getenv("FAKE");
+        if (fake_env)
+                fake = strtol(fake_env, NULL, 10);
+
+        if (fake >= 3) {
+//                pan_dev = panblob_create_device();
+
+//                if (!pan_dev)
+//                        fake = 1;
         }
 }
 
@@ -177,7 +207,7 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
 	return ret;
 }
 
-//#ifdef IS_OPEN64_SEPERATE_SYMBOL
+#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
 __open64_2(const char *path, int flags)
 {
@@ -194,12 +224,11 @@ __open64_2(const char *path, int flags)
 
 	return orig___open64_2(path, flags);
 }
-//#endif
+#endif
 
 int
 open(const char *path, int flags, ...)
 {
-            printf("open\n");
 	PROLOG(open);
 	va_list args;
 	va_start(args, flags);
@@ -207,15 +236,6 @@ open(const char *path, int flags, ...)
 	va_end(args);
 	return o;
 }
-
-// 0: don't fake anything
-// 1: fake things, still call kernel
-// 2: fake everything, don't call kernel
-// 3: use panfrost for BOs, don't submit GPU jobs
-// 4: use panfrost kernel driver
-static int fake = 0;
-
-struct panfrost_device *pan_dev;
 
 #define PAN_BO_EXECUTE            (1 << 0)
 #define PAN_BO_GROWABLE           (1 << 1)
@@ -234,7 +254,7 @@ my_sync_object_wait(int a, int b, int c, int d)
         return 1;
 }
 
-/* For some reason breaking on open doesn't work, use __fxstat instead */
+#if 0
 int
 __fxstat (int vers, int fd, struct stat *buf)
 {
@@ -248,33 +268,7 @@ __fxstat (int vers, int fd, struct stat *buf)
 
         main_thread = pthread_self();
 
-        const char *fake_env = getenv("FAKE");
-        if (fake_env)
-                fake = strtol(fake_env, NULL, 10);
-
-        if (fake >= 3) {
-//                pan_dev = panblob_create_device();
-
-                if (!pan_dev)
-                        fake = 1;
-        }
-
-        if (false && fake >= 1) {
-                // Patch these functions to only do "return 1;"
-                const char *fns[] = {
-                        "osup_sync_object_wait",
-                        "osup_sync_object_timedwait",
-                };
-                for (int i = 0; i < (sizeof(fns) / sizeof(*fns)); ++i) {
-                        uint32_t *function = (uint32_t*)(dlsym(RTLD_DEFAULT, fns[i]) - 1);
-                        printf("fn: %s %p\n", fns[i], function);
-                        if (mprotect((void*)((uintptr_t)function & ~4095), 4096, PROT_READ | PROT_WRITE | PROT_EXEC))
-                                perror("mprotect");
-                        function[0] = 0xf8df | (0xc004 << 16);
-                        function[1] = 0x4760;
-                        function[2] = (uintptr_t)my_sync_object_wait;
-                }
-        }
+        panwrap_after_open();
 
         if (fake > 1) {
                 int pipefd[2];
@@ -301,6 +295,7 @@ __fxstat (int vers, int fd, struct stat *buf)
                 printf(": 0x%x\n", ret[i]);
         return o;
 }
+#endif
 
 struct mali_jd_event_v2 {
         u32 event_code;
@@ -317,21 +312,25 @@ static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 
-#if 1
 int ppoll(struct pollfd *fds, nfds_t nfds,
           const struct timespec *tmo_p, const sigset_t *sigmask)
 {
+        PROLOG(ppoll);
+        if (!mali_fd)
+                return orig_ppoll(fds, nfds, tmo_p, sigmask);
+
         printf("X(%i) poll", mali_fd);
         for (int i = 0; i < nfds; ++i)
                 printf(" %i", fds[i].fd);
         printf("\n");
 
-
         pandecode_dump_mappings(NULL);
-        exit(1);
+        printf("done core dump\n");
+        fflush(stdout);
+        abort();
 }
-#endif
 
+#if 0
 int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
 {
         PROLOG(poll);
@@ -408,6 +407,7 @@ int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
 
         return poll_ret;
 }
+#endif
 
 int
 axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
@@ -503,16 +503,20 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
 int
 axaxsem_wait(void *sem)
 {
-        int (*orig_sem_wait)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
-//        if (mali_fd)
-//                printf("sem_wait %i %p!\n", gettid(), sem);
+        // We can't use PROLOG because these functions are in libpthread
+        int (*orig_sem_wait)(void *sem) = dlsym(RTLD_NEXT, "sem_wait");
+        int (*orig_sem_wait_t)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
         struct timespec ts;
-        clock_gettime(CLOCK_REALTIME, &ts);
-        ts.tv_sec += 2;
-        int ret = orig_sem_wait(sem, &ts);
-//        if (mali_fd)
-//                printf("wait ret %i %i\n", gettid(), ret);
-        return 0;
+        if (mali_fd) {
+                printf("sem_wait %i %p!\n", gettid(), sem);
+                clock_gettime(CLOCK_REALTIME, &ts);
+                ts.tv_sec += 2;
+                int ret = orig_sem_wait_t(sem, &ts);
+                printf("wait ret %i %i\n", gettid(), ret);
+                return 0;
+        }
+
+        return orig_sem_wait(sem);
 }
 
 int
@@ -534,11 +538,11 @@ close(int fd)
         if (fd <= 0 || !mali_fd || fd != mali_fd)
                 return orig_close(fd);
 
-//	LOCK();
+	LOCK();
 	if (!fd || fd != mali_fd) {
 		mali_fd = 0;
 	}
-//	UNLOCK();
+	UNLOCK();
 
 	return orig_close(fd);
 }
@@ -661,14 +665,22 @@ int ioctl(int fd, int _request, ...)
 
         if (fake) {
                 switch (IOCTL_CASE(request)) {
+
                 case IOCTL_CASE(MALI_IOCTL_CS_QUEUE_BIND): {
-                    // what do the fake values even mean any more?
                     union kbase_ioctl_cs_queue_bind *args = ptr;
                     printf("bind %"PRIx64" handle %i csi %i\n", args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
                     memset(args->in.buffer_gpu_addr, 0xfa, 65536);
 //                    args->out.mmap_handle = 0x123456;
                     break;
                 }
+
+                case IOCTL_CASE(MALI_IOCTL_CS_QUEUE_REGISTER): {
+                        const struct mali_ioctl_cs_queue_register *reg = ptr;
+                        printf("register %"PRIx64" size %i\n",
+                               reg->buffer_gpu_addr, reg->buffer_size);
+                        break;
+                }
+
                 case IOCTL_CASE(MALI_IOCTL_GET_VERSION): {
                         struct mali_ioctl_get_version *args = ptr;
                         fprintf(stderr, "maj %i min %i\n", args->major, args->minor);
@@ -700,9 +712,14 @@ int ioctl(int fd, int _request, ...)
                                (int)args->in.commit_pages * 4096,
                                (int)(args->in.va_pages - args->in.commit_pages) * 4096,
                                (int)args->in.extent * 4096);
+
                         int flags = args->in.flags;
                         pandecode_log_decoded_flags(alloc_flag_info, flags);
                         if (fake != 2) printf("\n");
+
+                        args->in.commit_pages = args->in.va_pages;
+                        args->in.extent = 0;
+                        args->in.flags &= ~BASE_MEM_GROW_ON_GPF;
 
                         unsigned size = args->in.va_pages * 4096;
 
@@ -815,6 +832,7 @@ int ioctl(int fd, int _request, ...)
 //                        ret = -1;
                         if (fake > 1) skip = true;
                         break;
+
                 default:
                         printf("ioctl %x %s\n", _request, ioctl_get_info(_request)->name ?: "UNK");
                         break;
@@ -898,12 +916,6 @@ int ioctl(int fd, int _request, ...)
 	}
 
 
-
-
-
-	ret = orig_ioctl(fd, request, ptr);
-
-
 #if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		usleep(1000);
@@ -956,7 +968,7 @@ int ioctl(int fd, int _request, ...)
 		u64 flags = args->inout.flags;
 #endif
 
-                if (va != 0x41000)
+//                if (va != 0x41000)
                         panwrap_track_allocation(va, flags, allocation_number++, alloc_va_pages * 4096);
 	}
 
@@ -1052,12 +1064,12 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 {
 	void *ret = NULL;
 
+	if (!mali_fd || fd != mali_fd)
+		return func(addr, length, prot, flags, fd, offset);
+
         static int mmap_count = 0;
         if (mali_fd)
                 printf("mmap %i: %"PRIxPTR" | %i %i\n", ++mmap_count, length, fd, mali_fd);
-
-	if (!mali_fd || fd != mali_fd)
-		return func(addr, length, prot, flags, fd, offset);
 
 	LOCK();
         if (fake >= 3) {
@@ -1080,6 +1092,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		panwrap_track_mmap(offset, ret, length, prot, flags);
 		break;
 	}
+
 
         printf("mmap returning %p\n", ret);
 

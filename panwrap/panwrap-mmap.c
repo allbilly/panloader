@@ -83,6 +83,8 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 #define MEM_COOKIE_VA 0x41000
 
+        printf("flags%x: %x\n", MALI_MEM_SAME_VA, mem->flags);
+
 	if (mem->flags & MALI_MEM_SAME_VA && gpu_va == MEM_COOKIE_VA)
 		gpu_va = (mali_ptr) (uintptr_t) addr;
 
@@ -97,6 +99,10 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
         fprintf(stderr, "%s\n", name);
 
 	pandecode_inject_mmap(gpu_va, addr, length, name, mem->flags);
+
+        // todo: what if a BO gets mmapped twice?
+        if (addr && !(mem->flags & MALI_MEM_GROW_ON_GPF) && (mem->flags & MALI_MEM_PROT_CPU_WR))
+            memset(addr, 0xac, length);
 
 	list_del(&mem->node);
 	free(mem);
