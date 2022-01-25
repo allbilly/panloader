@@ -860,7 +860,7 @@ int ioctl(int fd, int _request, ...)
 				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
-					pandecode_jc_v9(atoms[i].jc, product_id);
+                                        pandecode_jc_v9(atoms[i].jc, product_id, NULL);
 			}
 		} else if (sizeof(struct mali_jd_atom_v2) == js->stride) {
 			struct mali_jd_atom_v2 *atoms = js->addr;
@@ -890,7 +890,7 @@ int ioctl(int fd, int _request, ...)
 				else if (atoms[i].core_req & MALI_JD_REQ_SOFT_JOB)
 					printf("soft job %X\n", atoms[i].core_req);
 				else
-					pandecode_jc_v9(atoms[i].jc, product_id);
+					pandecode_jc_v9(atoms[i].jc, product_id, NULL);
 			}
 		} else {
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);

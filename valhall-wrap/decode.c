@@ -1358,6 +1358,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
 
 }
 
+/*
 static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
                           mali_ptr job, unsigned gpu_id)
@@ -1371,7 +1372,7 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	pandecode_dcd(&payload.draw, 0, 0, NULL, gpu_id);
 	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
-
+*/
 static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
                           mali_ptr job, unsigned gpu_id,
