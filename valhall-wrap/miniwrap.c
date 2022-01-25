@@ -220,6 +220,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
 {
    pandecode_dump_file_open();
 
+#ifdef CORE_DUMP
    static int core_dump_count = 0;
    ++core_dump_count;
 
@@ -232,17 +233,20 @@ pandecode_dump_mappings(struct job_shader_info *si)
 
    if (si)
        panfrost_core_add_si(core, si);
+#endif
 
    for (unsigned i = 0; i < mmap_count; ++i) {
        // todo: is gpu_va too restrictive for real hw?
        if (mmap_array[i].gpu_va < 0x50000)
            continue;
 
+#ifdef CORE_DUMP
        if (mmap_array[i].length && !(mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)) {
 
            // TODO: Translate flags
            panfrost_core_add(core, mmap_array[i].gpu_va, mmap_array[i].length, mmap_array[i].addr, mmap_array[i].name, 0);
        }
+#endif
 
       if (mmap_array[i].flags & MALI_MEM_GPU_VA_SAME_4GB_PAGE)
 	      fprintf(pandecode_dump_stream, "(TLS)\n");
@@ -279,8 +283,10 @@ pandecode_dump_mappings(struct job_shader_info *si)
 
    fflush(pandecode_dump_stream);
 
+#ifdef CORE_DUMP
    panfrost_core_finish(core);
    close(core_file);
+#endif
 }
 
 struct mali_jit_alloc {
