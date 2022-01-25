@@ -739,7 +739,7 @@
   <struct name="Shader Program" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Shader"/>
     <field name="Stage" size="4" start="0:4" type="Shader stage"/>
-    <field name="Is not coordinate shader" size="1" start="0:8" type="bool"/>
+    <field name="Primary shader" size="1" start="0:8" type="bool"/>
     <!-- XXX DDK sets/clears these together, so I might have them backward -->
     <field name="Suppress Inf" size="1" start="0:16" type="bool"/>
     <field name="Suppress NaN" size="1" start="0:19" type="bool"/>
@@ -1272,16 +1272,24 @@
     <field name="Varying" start="48:0" size="512" type="Shader"/>
   </struct>
 
-  <struct name="IDVS Helper Payload" size="88">
-    <field name="Primitive" start="0" size="128" type="Primitive"/>
-    <field name="Instance count" start="4:0" size="32" type="uint"/>
-    <field name="Vertex output (bytes)" start="5:0" size="16" type="uint"/>
-    <field name="Fragment input (bytes)" start="5:16" size="16" type="uint"/>
-    <field name="Tiler" size="64" start="6:0" type="address"/>
-    <field name="Scissor" start="18:0" size="64" type="Scissor"/>
-    <field name="Line width" start="20:0" size="32" type="float"/>
-    <field name="Indices" size="64" start="22:0" type="address"/>
-    <field name="Draw" start="24:0" size="2048" type="Draw"/>
+  <struct name="IDVS Counts" size="4">
+    <field name="Instance count" start="0:0" size="32" type="uint"/>
+    <field name="Vertex output (bytes)" start="1:0" size="16" type="uint"/>
+    <field name="Fragment input (bytes)" start="1:16" size="16" type="uint"/>
+    <field name="Tiler" size="64" start="2:0" type="address"/>
+  </struct>
+
+  <struct name="Tiler Pointer" size="2">
+    <field name="Address" size="64" start="0:0" type="address"/>
+  </struct>
+
+  <struct name="Primitive Size" size="2">
+    <field name="Constant" size="32" start="0:0" type="float"/>
+    <field name="Size Array" size="64" start="0:0" type="uint"/>
+  </struct>
+
+  <struct name="Indices" size="2">
+    <field name="Address" size="64" start="0:0" type="address"/>
   </struct>
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
