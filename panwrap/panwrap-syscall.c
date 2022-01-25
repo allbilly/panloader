@@ -132,7 +132,7 @@ static LIST_HEAD(mmaps);
 static void
 panwrap_after_open(void)
 {
-//        if (false)
+        if (true)
         {
                 const char *fns[] = {
                         "osup_sync_object_wait",
@@ -321,10 +321,93 @@ bool done_post_term;
 int ppoll(struct pollfd *fds, nfds_t nfds,
           const struct timespec *tmo_p, const sigset_t *sigmask)
 {
+        printf("X(%i) poll", mali_fd);
+        for (int i = 0; i < nfds; ++i)
+                printf(" %i", fds[i].fd);
+        printf("\n");
+
+
         pandecode_dump_mappings(NULL);
         exit(1);
 }
 #endif
+
+int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
+{
+        PROLOG(poll);
+
+        printf("X(%i) poll", mali_fd);
+        for (int i = 0; i < __nfds; ++i)
+                printf(" %i", __fds[i].fd);
+        printf("\n");
+
+        int ret = -1;
+
+        for (int i = 0; i < __nfds; ++i) {
+                if (__fds[i].fd != mali_fd)
+                        continue;
+
+                pthread_mutex_lock(&events_lock);
+
+                //ugh, this doesn't work with csf, does it?
+                if (pending_events_head != pending_events_tail) {
+                        __fds[i].events = 0;
+                        // ?
+//                        __timeout = 1;
+
+                        int atom = pending_events[pending_events_tail].atom_number;
+
+//                        if (mali_fd_write)
+//                                write(mali_fd_write, &pending_events[pending_events_tail], sizeof(struct mali_jd_event_v2));
+                        ++pending_events_tail;
+                        pending_events_tail %= MAX_PENDING_EVENTS;
+                        ret = i;
+                        printf("poll returning early with atom %i (%i:%i)\n", atom, pending_events_head, pending_events_tail);
+
+#ifndef __aarch64__
+                        if (done_post_term) {
+                                /* Open /dev/null writeonly so that trying to
+                                 * read it will give EBADF and cause the
+                                 * driver thread to exit */
+                                int fd = open("/dev/null", O_WRONLY);
+                                dup2(fd, mali_fd);
+                        }
+#endif
+                } else {
+                        printf("still no event\n");
+                        // ISTR this not working as expected..
+                        //uh, what?
+                        //__fds[i].events = 0;
+                }
+
+                pthread_mutex_unlock(&events_lock);
+        }
+
+        int poll_ret = __poll(__fds, __nfds, __timeout);
+
+
+        if (ret != -1) {
+                __fds[ret].events = POLLIN;
+                __fds[ret].revents = POLLIN;
+                ++poll_ret;
+        }
+
+        for (int i = 0; i < __nfds; ++i) {
+                if (__fds[i].events)
+                        printf("event %i: %x\n", __fds[i].fd, __fds[i].revents);
+        }
+
+        if (false) {
+                struct mali_jd_event_v2 event = {0};
+                printf("%i\n", read(mali_fd, &event, sizeof(event)));
+                perror("read");
+                printf("event code: %x\n", event.event_code);
+                printf("atom_number: %x\n", event.atom_number);
+                printf("udata: %"PRIx64" %"PRIx64"\n", event.udata.blob[0], event.udata.blob[1]);
+        }
+
+        return poll_ret;
+}
 
 int
 axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)

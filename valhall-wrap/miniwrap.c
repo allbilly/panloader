@@ -256,7 +256,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
-              disassemble_valhall(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length);
+//              disassemble_valhall(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length);
 
 //	      continue;
       }
