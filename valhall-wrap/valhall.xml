@@ -1,9 +1,9 @@
 <panxml arch="9">
   <enum name="Instancing">
-    <value name="Per-vertex" value="17"/>
     <value name="Per-instance" value="1"/>
     <value name="POT Divisor" value="2"/>
     <value name="NPOT Divisor" value="3"/>
+    <value name="Per-vertex" value="17"/>
   </enum>
 
   <enum name="Channel">
@@ -420,7 +420,6 @@
     <value name="Disabled" value="0"/>
     <value name="Predicate" value="1"/>
     <value name="Counter" value="3"/>
-    <!-- TODO: test counter mode -->
   </enum>
 
   <enum name="Stencil Op">
@@ -472,19 +471,18 @@
     <field name="Instancing" size="6" start="0:4" type="Instancing"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
     <field name="Format" size="22" start="0:10" type="Pixel Format"/>
-    <!-- no instancing, modulo: 0x8
-         instancing, divisor : 0x48
+    <field name="Table" size="4" start="1:0" type="uint"/>
+    <!-- no instancing, modulo: 0x0
+         instancing, divisor : 0x4
     -->
-    <field name="Unk 2" size="24" start="1:0" type="hex"/>
+    <field name="Unk 2" size="24" start="1:4" type="hex"/>
     <field name="Divisor R" size="5" start="1:24" type="uint"/>
     <field name="Divisor E" size="1" start="1:29" type="bool"/>
-    <field name="Unk 1" size="32" start="2:0" type="hex"/> <!-- TODO: candidate for offset? -->
-    <!-- <field name="Offset" size="32" start="32" type="int"/> -->
+    <field name="Offset" size="32" start="2:0" type="int"/>
     <field name="Buffer index" size="32" start="3:0" type="uint"/> 
     <field name="Stride" size="32" start="4:0" type="uint"/>
     <field name="Divisor D" size="32" start="5:0" type="uint"/>
     <field name="Unk 6" size="64" start="6:0" type="hex"/>
-    <!-- TODO: offset could be here, too -->
   </struct>
 
   <struct name="Buffer" size="8" align="32">
@@ -915,8 +913,8 @@
     <field name="Sample Pattern" size="3" start="11:3" type="Sample Pattern"/>
     <field name="Tie-Break Rule" size="3" start="11:6" type="Tie-Break Rule"/>
     <field name="Effective Tile Size" size="4" start="11:9" type="uint" modifier="log2"/>
-    <field name="X Downsampling Scale" size="3" start="11:13" type="uint"/>
-    <field name="Y Downsampling Scale" size="3" start="11:16" type="uint"/>
+    <field name="Unknown 11:13" size="3" start="11:13" type="uint" default="4"/>
+    <field name="Unknown 11:16" size="3" start="11:16" type="uint" default="3"/>
     <field name="Render Target Count" size="4" start="11:19" type="uint" modifier="minus(1)"/>
     <field name="Color Buffer Allocation" size="8" start="11:24" type="uint" modifier="shr(10)"/>
     <field name="S Clear" size="8" start="12:0" type="uint"/>
@@ -1288,6 +1286,12 @@
 
   <aggregate name="IDVS Helper Job" size="384" align="64">
     <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="IDVS Helper Payload"/>
+    <section name="Primitive" offset="32" type="Primitive"/>
+    <section name="Counts" offset="48" type="IDVS Counts"/>
+    <section name="Tiler" offset="56" type="Tiler Pointer"/>
+    <section name="Scissor" offset="104" type="Scissor"/>
+    <section name="Primitive Size" offset="112" type="Primitive Size"/>
+    <section name="Indices" offset="120" type="Indices"/>
+    <section name="Draw" offset="128" type="Draw"/>
   </aggregate>
 </panxml>
