@@ -235,6 +235,60 @@ pandecode_dump_mappings(struct job_shader_info *si)
        panfrost_core_add_si(core, si);
 #endif
 
+   mali_ptr min_va = ~0ULL;
+   mali_ptr max_va = 0;
+
+   for (unsigned i = 0; i < mmap_count; ++i) {
+       // todo: is gpu_va too restrictive for real hw?
+       if (mmap_array[i].gpu_va < 0x50000)
+           continue;
+
+       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)
+           continue;
+
+       if (mmap_array[i].gpu_va < min_va)
+           min_va = mmap_array[i].gpu_va;
+       if (mmap_array[i].gpu_va + mmap_array[i].length > max_va)
+           max_va = mmap_array[i].gpu_va + mmap_array[i].length;
+
+       mmap_array[i].xrefs = calloc(sizeof(struct pandecode_xref_list),
+                                    mmap_array[i].length / 16);
+   }
+
+   for (signed i = mmap_count - 1; i >= 0; --i) {
+       // todo: is gpu_va too restrictive for real hw?
+       if (mmap_array[i].gpu_va < 0x50000)
+           continue;
+
+       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)
+           continue;
+
+       uint64_t *start = mmap_array[i].addr;
+       uint64_t *end = (uint64_t *)((uint8_t *)mmap_array[i].addr + mmap_array[i].length);
+
+       for (uint64_t *data = end - 1; data >= start; --data) {
+           uint64_t a = *data;
+           if (a < min_va || a >= max_va)
+               continue;
+
+           struct pandecode_mapped_memory *mem =
+               pandecode_find_mapped_gpu_mem_containing(a);
+           if (!mem || !mem->xrefs)
+               continue;
+
+           unsigned position = (a - mem->gpu_va) / 16;
+
+           struct pandecode_xref_entry *e = calloc(sizeof(struct pandecode_xref_entry), 1);
+           *e = (struct pandecode_xref_entry) {
+               .from = mmap_array[i].gpu_va + (data - start) * 8,
+               .next = mem->xrefs[position].head,
+               .mapping = i,
+               .byte_offset = a % 16,
+           };
+           mem->xrefs[position].head = e;
+       }
+   }
+
    for (unsigned i = 0; i < mmap_count; ++i) {
        // todo: is gpu_va too restrictive for real hw?
        if (mmap_array[i].gpu_va < 0x50000)
@@ -277,8 +331,23 @@ pandecode_dump_mappings(struct job_shader_info *si)
       fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
               mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].length);
 
-      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, false);
+      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs);
       fprintf(pandecode_dump_stream, "\n");
+   }
+
+   for (unsigned i = 0; i < mmap_count; ++i) {
+       if (mmap_array[i].xrefs) {
+           for (unsigned j = 0; j < mmap_array[i].length / 16; ++j) {
+               while (mmap_array[i].xrefs[j].head) {
+                   struct pandecode_xref_entry *e = mmap_array[i].xrefs[j].head;
+                   mmap_array[i].xrefs[j].head = e->next;
+                   free(e);
+               }
+           }
+       }
+
+       free(mmap_array[i].xrefs);
+       mmap_array[i].xrefs = NULL;
    }
 
    fflush(pandecode_dump_stream);

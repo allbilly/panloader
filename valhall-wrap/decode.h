@@ -33,6 +33,18 @@ extern FILE *pandecode_dump_stream;
 
 void pandecode_dump_file_open(void);
 
+
+struct pandecode_xref_entry {
+        struct pandecode_xref_entry *next;
+        uint64_t from;
+        uint16_t mapping;
+        uint8_t byte_offset;
+};
+
+struct pandecode_xref_list {
+        struct pandecode_xref_entry *head;
+};
+
 struct pandecode_mapped_memory {
         size_t length;
         void *addr;
@@ -40,6 +52,7 @@ struct pandecode_mapped_memory {
 	int flags;
         bool ro;
         char name[32];
+        struct pandecode_xref_list *xrefs;
 };
 
 char *pointer_as_memory_reference(uint64_t ptr);
@@ -104,11 +117,12 @@ __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
 				       __LINE__, __FILE__)
 
 static inline void
-hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
+hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
+        struct pandecode_xref_list *xrefs)
 {
    for (unsigned i = 0; i < cnt; ++i) {
       if ((i & 0xF) == 0)
-         fprintf(fp, "%06X  ", i);
+         fprintf(fp, "%06X ", i);
 
       uint8_t v = hex[i];
 
@@ -124,7 +138,7 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
          }
 
          if (zero_count >= 32) {
-            fprintf(fp, "*\n");
+            fprintf(fp, " *\n");
             i += (zero_count & ~0xF) - 1;
             continue;
          }
@@ -142,7 +156,7 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
          }
 
          if (zero_count >= 32) {
-            fprintf(fp, "**\n");
+            fprintf(fp, " **\n");
             i += (zero_count & ~0xF) - 1;
             continue;
          }
@@ -160,20 +174,33 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt, bool with_strings)
          }
 
          if (zero_count >= 32) {
-            fprintf(fp, "*?\n");
+            fprintf(fp, " *?\n");
             i += (zero_count & ~0xF) - 1;
             continue;
          }
       }
 
-      fprintf(fp, "%02X ", hex[i]);
-      if ((i & 0xF) == 0xF && with_strings) {
+      fprintf(fp, " %02X", hex[i]);
+
+      if ((i & 0xF) == 0xF && xrefs && xrefs[i / 16].head) {
+          fprintf(fp, "  XREFS:");
+
+          struct pandecode_xref_entry *e = xrefs[i / 16].head;
+          while (e) {
+              fprintf(fp, " %"PRIx64, e->from);
+              if (e->byte_offset)
+                  fprintf(fp, "->%i", e->byte_offset);
+              e = e->next;
+          }
+      }
+
+/*      if ((i & 0xF) == 0xF && with_strings) {
          fprintf(fp, " | ");
          for (unsigned j = i & ~0xF; j <= i; ++j) {
             uint8_t c = hex[j];
             fputc((c < 32 || c > 128) ? '.' : c, fp);
          }
-      }
+      }*/
 
       if ((i & 0xF) == 0xF)
          fprintf(fp, "\n");
