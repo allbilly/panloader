@@ -611,7 +611,7 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
                 fprintf(pandecode_dump_stream, "va  %p %u\n", code, sz);
 		const uint64_t *c = (void *) code;
                 fprintf(pandecode_dump_stream, "%X\n", c[0]);
-	disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz);
+                disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz, NULL);
 #elif PAN_ARCH >= 6 && PAN_ARCH <= 7
         disassemble_bifrost(pandecode_dump_stream, code, sz, true);
 

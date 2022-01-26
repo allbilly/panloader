@@ -26,13 +26,14 @@
 #ifndef __PAN_DECODE_H__
 #define __PAN_DECODE_H__
 
+#include "panfrost-job.h"
+
 #include "wrap.h"
 #include "pan_core.h"
 
 extern FILE *pandecode_dump_stream;
 
 void pandecode_dump_file_open(void);
-
 
 struct pandecode_xref_entry {
         struct pandecode_xref_entry *next;

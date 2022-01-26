@@ -11,6 +11,8 @@
 #include <unistd.h>
 #include <fcntl.h>
 
+#include "decode.h"
+
 #define BIT(b) (1ull << (b))
 #define MASK(count) ((1ull << (count)) - 1)
 #define SEXT(b, count) ((b ^ BIT(count - 1)) - BIT(count - 1))
@@ -38,7 +40,8 @@ va_print_dest(FILE *fp, uint8_t dest, bool can_mask)
 void va_disasm_instr(FILE *fp, uint64_t instr);
 
 static inline void
-disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
+disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
+                    struct pandecode_xref_list *xrefs)
 {
 	assert((size & 7) == 0);
 
@@ -59,6 +62,19 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size)
 		fprintf(fp, "   ");
 
 		va_disasm_instr(fp, instr);
+
+                if (!(i % 2) && xrefs && xrefs[i / 2].head) {
+                    fprintf(fp, "  XREFS:");
+
+                    struct pandecode_xref_entry *e = xrefs[i / 2].head;
+                    while (e) {
+                        fprintf(fp, " %"PRIx64, e->from);
+                        if (e->byte_offset)
+                            fprintf(fp, "->%i", e->byte_offset);
+                        e = e->next;
+                    }
+                }
+
 		fprintf(fp, "\n");
 	}
 

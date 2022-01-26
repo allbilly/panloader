@@ -220,11 +220,18 @@ pandecode_dump_mappings(struct job_shader_info *si)
 {
    pandecode_dump_file_open();
 
+   const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "pandecode.dump";
+
+   FILE *dis_stream = NULL;
+   {
+       char buffer[1024];
+       snprintf(buffer, sizeof(buffer), "%s.shaders", dump_file_base);
+       dis_stream = fopen(buffer, "w");
+   }
+
 #ifdef CORE_DUMP
    static int core_dump_count = 0;
    ++core_dump_count;
-
-   const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "pandecode.dump";
 
    char buffer[1024];
    snprintf(buffer, sizeof(buffer), "%s.%d.%04d.core", dump_file_base, core_dump_count, pandecode_dump_frame_count);
@@ -319,8 +326,10 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
 		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
 
-              // todo: env var to control this
-//              disassemble_valhall(stderr, mmap_array[i].addr, mmap_array[i].length);
+	      fprintf(dis_stream, "Buffer: %s gpu %" PRIx64 " flags %X (shader)\n\n",
+		      mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags);
+
+              disassemble_valhall(dis_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs);
 
 	      continue;
       }
