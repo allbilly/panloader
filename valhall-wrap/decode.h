@@ -127,55 +127,23 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
 
       uint8_t v = hex[i];
 
-      if (v == 0 && (i & 0xF) == 0) {
+      if ((v == 0 || v == 0xAC || v == 0xFA) && (i & 0xF) == 0) {
          /* Check if we're starting an aligned run of zeroes */
          unsigned zero_count = 0;
 
          for (unsigned j = i; j < cnt; ++j) {
-            if (hex[j] == 0)
+            if (hex[j] == v && !xrefs[j / 16].head)
                zero_count++;
             else
                break;
          }
 
          if (zero_count >= 32) {
-            fprintf(fp, " *\n");
-            i += (zero_count & ~0xF) - 1;
-            continue;
-         }
-      }
-
-      if (v == 0xAC && (i & 0xF) == 0) {
-         /* Check if we're starting an aligned run of zeroes */
-         unsigned zero_count = 0;
-
-         for (unsigned j = i; j < cnt; ++j) {
-            if (hex[j] == 0xAC)
-               zero_count++;
-            else
-               break;
-         }
-
-         if (zero_count >= 32) {
-            fprintf(fp, " **\n");
-            i += (zero_count & ~0xF) - 1;
-            continue;
-         }
-      }
-
-      if (v == 0xFA && (i & 0xF) == 0) {
-         /* Check if we're starting an aligned run of zeroes */
-         unsigned zero_count = 0;
-
-         for (unsigned j = i; j < cnt; ++j) {
-            if (hex[j] == 0xFA)
-               zero_count++;
-            else
-               break;
-         }
-
-         if (zero_count >= 32) {
-            fprintf(fp, " *?\n");
+            switch (v) {
+            case 0: fprintf(fp, " *\n"); break;
+            case 0xAC: fprintf(fp, " **\n"); break;
+            case 0xFA: fprintf(fp, " *?\n"); break;
+            }
             i += (zero_count & ~0xF) - 1;
             continue;
          }
