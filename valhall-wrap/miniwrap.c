@@ -274,7 +274,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
        uint64_t *end = (uint64_t *)((uint8_t *)mmap_array[i].addr + mmap_array[i].length);
 
        for (uint64_t *data = end - 1; data >= start; --data) {
-           uint64_t a = *data;
+           uint64_t a = *data & 0xffffffffffffffULL; // 56 bits
            if (a < min_va || a >= max_va)
                continue;
 
