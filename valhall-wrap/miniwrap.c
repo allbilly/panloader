@@ -359,6 +359,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
        mmap_array[i].xrefs = NULL;
    }
 
+   fclose(dis_stream);
    fflush(pandecode_dump_stream);
 
 #ifdef CORE_DUMP

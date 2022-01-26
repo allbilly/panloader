@@ -47,6 +47,8 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
 
         unsigned i;
 
+        bool brk = false;
+
 	/* Segment into 8-byte instructions */
 	for (i = 0; i < (size / 8); ++i) {
 		uint64_t instr = code[i];
@@ -54,6 +56,14 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
 		/* TODO: is there a stop-bit? or does all-0's mean stop? */
 		if (instr == 0)
 			break;
+
+                if (instr == 0xacacacacacacacac) {
+                    brk = true;
+                    continue;
+                }
+                if (brk)
+                    fprintf(fp, "\n%06X:\n", i * 8);
+                brk = false;
 
 		/* Print byte pattern */
 		for (unsigned j = 0; j < 8; ++j)
