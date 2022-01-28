@@ -8,6 +8,8 @@ endif
 cc = meson.get_compiler('c')
 is_android = cc.get_define('__ANDROID__') == '1'
 
+prog_python = import('python').find_installation('python3')
+
 test_cc_flags = [
     '-Wall',
     '-Wno-unused-parameter',
@@ -35,32 +37,17 @@ common_exec_largs += ['-pg']
 m_dep = cc.find_library('m', required: true)
 dl_dep = cc.find_library('dl', required: false)
 drm_dep = cc.find_library('drm', required: false)
+elf_dep = cc.find_library('elf', required: true)
+dw_dep = cc.find_library('dw', required: true)
 pthread_dep = dependency('threads')
-
-libpanfrost_decode_per_arch = []
-foreach ver : ['4', '5', '6', '7']
-  libpanfrost_decode_per_arch += cc.find_library('libpandecode-arch-v' + ver, dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib/genxml')
-endforeach
-
-libpanfrost_decode_dep = cc.find_library('libpanfrost_decode', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib/genxml')
-libpanfrost_midgard_dep = cc.find_library('libpanfrost_midgard_disasm', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/midgard')
-libpanfrost_bifrost_dep = cc.find_library('libpanfrost_bifrost_disasm', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/bifrost')
-libpanfrost_lib_dep = cc.find_library('libpanfrost_lib', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/lib')
-libpanfrost_util_dep = cc.find_library('libpanfrost_util', dirs : meson.current_source_dir() + '/../../../../build.32/src/panfrost/util')
-util_dep = cc.find_library('libmesa_util', dirs : meson.current_source_dir() + '/../../../../build.32/src/util')
 
 common_dep = [
     m_dep,
     dl_dep,
     drm_dep,
+    elf_dep,
+    dw_dep,
     pthread_dep,
-    libpanfrost_decode_per_arch,
-    libpanfrost_decode_dep,
-    libpanfrost_midgard_dep,
-    libpanfrost_bifrost_dep,
-    libpanfrost_lib_dep,
-    libpanfrost_util_dep,
-    util_dep
 ]
 
 if not cc.has_argument('-Werror=attributes')
@@ -91,8 +78,8 @@ endforeach
 
 inc = [
         include_directories('include'),
-        include_directories('..'),
+        include_directories('valhall-wrap'),
 ]
 
-subdir('include')
+subdir('valhall-wrap')
 subdir('panwrap')
