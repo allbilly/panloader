@@ -92,6 +92,7 @@ static struct device_info mali_info = {
                         IOCTL_INFO(STREAM_CREATE),
                         IOCTL_INFO(POST_TERM),
                         IOCTL_INFO(MEM_EXEC_INIT),
+			IOCTL_INFO(MEM_JIT_INIT),
 			IOCTL_INFO(MEM_ALLOC),
 			IOCTL_INFO(MEM_IMPORT),
 			IOCTL_INFO(MEM_COMMIT),
@@ -106,9 +107,6 @@ static struct device_info mali_info = {
 			IOCTL_INFO(GET_VERSION_NEW),
 #endif
 			IOCTL_INFO(JOB_SUBMIT),
-
-			IOCTL_INFO(MEM_JIT_INIT),
-			IOCTL_INFO(MEM_EXEC_INIT),
 
 			IOCTL_INFO(CS_QUEUE_REGISTER),
 			IOCTL_INFO(CS_QUEUE_BIND),
@@ -142,9 +140,9 @@ static LIST_HEAD(mmaps);
 static void
 panwrap_at_exit(void)
 {
-        printf("doing\n");
+        printf("start code dump\n");
         pandecode_dump_mappings(NULL);
-        printf("done core dump\n");
+        printf("end core dump\n");
         fflush(stdout);
         abort();
 }
@@ -322,7 +320,7 @@ static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 
-#if 0
+#if 1
 int ppoll(struct pollfd *fds, nfds_t nfds,
           const struct timespec *tmo_p, const sigset_t *sigmask)
 {
@@ -334,6 +332,8 @@ int ppoll(struct pollfd *fds, nfds_t nfds,
         for (int i = 0; i < nfds; ++i)
                 printf(" %i", fds[i].fd);
         printf("\n");
+
+        panwrap_at_exit();
 }
 #endif
 
@@ -416,6 +416,7 @@ int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
 }
 #endif
 
+#if 0
 int
 axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
 {
@@ -506,6 +507,7 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
 
         return poll_ret;
 }
+#endif
 
 int
 axaxsem_wait(void *sem)
