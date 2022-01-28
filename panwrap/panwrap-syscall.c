@@ -675,7 +675,6 @@ int ioctl(int fd, int _request, ...)
                         printf("set atexit\n");
                         atexit(panwrap_at_exit);
                 }
-                printf("ct: %i\n", atexit_countdown);
 	}
 
         bool skip = false;
