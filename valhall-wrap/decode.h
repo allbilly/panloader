@@ -117,7 +117,7 @@ __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
 	name = __pandecode_fetch_gpu_mem(mem, gpu_va, sizeof(*name), \
 				       __LINE__, __FILE__)
 
-static inline void
+__attribute__((optimize("-O3"))) static inline void
 hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
         struct pandecode_xref_list *xrefs)
 {
@@ -131,9 +131,20 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
          /* Check if we're starting an aligned run of zeroes */
          unsigned zero_count = 0;
 
-         for (unsigned j = i; j < cnt; ++j) {
-            if (hex[j] == v && !xrefs[j / 16].head)
-               zero_count++;
+         uint64_t wide = (v << 8) | v;
+         wide = (wide << 16) | wide;
+         wide = (wide << 32) | wide;
+
+         // TODO: What if cnt % 16 != 0?
+         for (unsigned j = i; j < cnt; j += 16) {
+            uint64_t *val = (uint64_t *)&hex[j];
+            void *xref = xrefs[j / 16].head;
+            uint64_t local[2];
+            // GCC *still* still uses two ldr and not ldp..
+            memcpy(local, val, 16);
+
+            if (local[0] == wide && local[1] == wide && !xref)
+               zero_count += 16;
             else
                break;
          }
