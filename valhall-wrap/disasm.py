@@ -94,12 +94,12 @@ va_print_float_src(FILE *fp, uint8_t src, unsigned imm_mode, bool neg, bool abs)
 	unsigned type = (src >> 6);
 	unsigned value = (src & 0x3F);
 
-	if (type == VA_SRC_IMM_TYPE) {
-        assert(value < 32 && "overflow in LUT");
-        fprintf(fp, "0x%X", va_immediates[value]);
-	} else {
+//	if (type == VA_SRC_IMM_TYPE) {
+//        assert(value < 32 && "overflow in LUT");
+//        fprintf(fp, "0x%X", va_immediates[value]);
+//	} else {
         va_print_src(fp, src, imm_mode);
-    }
+//    }
 
 	if (neg)
 		fprintf(fp, ".neg");
