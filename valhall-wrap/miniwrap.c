@@ -230,6 +230,23 @@ pandecode_close(void)
         pandecode_dump_file_close();
 }
 
+static bool
+can_dump(struct pandecode_mapped_memory *mem)
+{
+    if (mem->gpu_va < 0x50000)
+        return false;
+
+    if (mem->flags & MALI_MEM_GROW_ON_GPF)
+        return false;
+
+    unsigned char vec;
+    int ret = mincore(mem->addr, 1, &vec);
+    if (ret)
+        perror("mincore");
+
+    return ret == 0;
+}
+
 #define CORE_DUMP
 
 void
@@ -263,11 +280,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
    mali_ptr max_va = 0;
 
    for (unsigned i = 0; i < mmap_count; ++i) {
-       // todo: is gpu_va too restrictive for real hw?
-       if (mmap_array[i].gpu_va < 0x50000)
-           continue;
-
-       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)
+       if (!can_dump(&mmap_array[i]))
            continue;
 
        if (mmap_array[i].gpu_va < min_va)
@@ -280,11 +293,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
    }
 
    for (signed i = mmap_count - 1; i >= 0; --i) {
-       // todo: is gpu_va too restrictive for real hw?
-       if (mmap_array[i].gpu_va < 0x50000)
-           continue;
-
-       if (mmap_array[i].flags & MALI_MEM_GROW_ON_GPF)
+       if (!can_dump(&mmap_array[i]))
            continue;
 
        uint64_t *start = mmap_array[i].addr;
@@ -351,11 +360,11 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      continue;
       }
 
-      if (!mmap_array[i].addr || !mmap_array[i].length)
-         continue;
-
       fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
               mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].length);
+
+      if (!mmap_array[i].addr || !mmap_array[i].length || !can_dump(&mmap_array[i]))
+           continue;
 
       hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs);
       fprintf(pandecode_dump_stream, "\n");
