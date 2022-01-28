@@ -40,6 +40,7 @@ struct pan_section_info {
         void *ptr;
         const char *label;
         uint32_t flags;
+
         Elf64_Shdr *shdr;
         Dwelf_Strent *str;
 
@@ -189,7 +190,6 @@ panfrost_core_finish(struct pan_core *core)
                 if (!info->va)
                         trampoline_index = elf_ndxscn(section);
 
-                info->shdr = shdr;
                 info->str = str;
 
                 *shdr = (Elf64_Shdr) {
@@ -212,6 +212,18 @@ panfrost_core_finish(struct pan_core *core)
                         .d_size = info->size,
                         .d_align = 1,
                 };
+
+                /* Compression is disabled because zlib is too
+                 * slow. Instead, write into tmpfs, then use zstd on
+                 * the output file. */
+#if 0
+                shdr->sh_flags &= ~((uint64_t)SHF_ALLOC);
+                if (elf_compress(section, ELFCOMPRESS_ZLIB, 0) < 0)
+                    printf("failure in elf_compress(): %s\n", elf_errmsg(-1));
+                elf_flagscn(section, ELF_C_SET, ELF_F_DIRTY);
+#endif
+
+                info->shdr = elf64_getshdr(section);
         }
 
         struct job_shader_info si = {0};
