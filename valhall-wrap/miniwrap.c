@@ -137,6 +137,21 @@ pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name,
 	pandecode_add_name(&mmap_array[mmap_count - 1], gpu_va, name);
 }
 
+void
+pandecode_cs_queue_bind(uint64_t gpu_va, unsigned group_handle, unsigned csi_index)
+{
+        struct pandecode_mapped_memory *existing =
+                pandecode_find_mapped_gpu_mem_containing_rw(gpu_va);
+
+        // TODO
+        if (!existing)
+                return;
+
+        char buffer[32];
+        snprintf(buffer, 32, "cs_%i_%i_%s", group_handle, csi_index, existing->name);
+        memcpy(existing->name, buffer, 32);
+}
+
 char *
 pointer_as_memory_reference(uint64_t ptr)
 {
@@ -215,6 +230,8 @@ pandecode_close(void)
         pandecode_dump_file_close();
 }
 
+#define CORE_DUMP
+
 void
 pandecode_dump_mappings(struct job_shader_info *si)
 {
@@ -274,7 +291,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
        uint64_t *end = (uint64_t *)((uint8_t *)mmap_array[i].addr + mmap_array[i].length);
 
        for (uint64_t *data = end - 1; data >= start; --data) {
-           uint64_t a = *data & 0xffffffffffffffULL; // 56 bits
+           uint64_t a = *data & 0xffffffffffffULL; // 48 bits
            if (a < min_va || a >= max_va)
                continue;
 

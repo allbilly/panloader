@@ -190,6 +190,10 @@ struct kbase_ioctl_kcpu_queue_new {
 #define MALI_IOCTL_KCPU_QUEUE_CREATE \
 	_IOR(0x80, 45, struct kbase_ioctl_kcpu_queue_new)
 
+#define MALI_IOCTL_CS_EVENT_SIGNAL \
+	_IO(0x80, 44)
+
+
 // https://github.com/ianmacd/d2s/blob/master/drivers/gpu/arm/b_r16p0/mali_kbase_core_linux.c
 #define MALI_IOCTL_MEM_EXEC_INIT           ( _IOW(0x80, 38, struct mali_ioctl_mem_exec_init))
 // gwt start

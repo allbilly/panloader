@@ -51,6 +51,9 @@ void pandecode_close(void);
 void
 pandecode_inject_mmap(uint64_t gpu_va, void *cpu, unsigned sz, const char *name, int flags);
 
+void
+pandecode_cs_queue_bind(uint64_t gpu_va, unsigned group_handle, unsigned csi_index);
+
 struct job_shader_info;
 
 void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id, struct job_shader_info *si);

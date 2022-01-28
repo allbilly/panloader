@@ -61,8 +61,7 @@ static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_destroy(&mattr);
 }
 
-#define IOCTL_CASE(request) (_IOWR(_IOC_TYPE(request), _IOC_NR(request), \
-				   _IOC_SIZE(request)))
+#define IOCTL_CASE(request) (_IO(_IOC_TYPE(request), _IOC_NR(request)))
 
 struct ioctl_info {
 	const char *name;
@@ -118,6 +117,7 @@ static struct device_info mali_info = {
 			IOCTL_INFO(CS_GET_GLB_IFACE),
 			IOCTL_INFO(KCPU_QUEUE_CREATE),
 			IOCTL_INFO(CS_QUEUE_KICK),
+			IOCTL_INFO(CS_EVENT_SIGNAL),
 		},
 	},
 };
@@ -138,6 +138,16 @@ static LIST_HEAD(mmaps);
 
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
+
+static void
+panwrap_at_exit(void)
+{
+        printf("doing\n");
+        pandecode_dump_mappings(NULL);
+        printf("done core dump\n");
+        fflush(stdout);
+        abort();
+}
 
 static void
 panwrap_after_open(void)
@@ -312,6 +322,7 @@ static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 
+#if 0
 int ppoll(struct pollfd *fds, nfds_t nfds,
           const struct timespec *tmo_p, const sigset_t *sigmask)
 {
@@ -323,12 +334,8 @@ int ppoll(struct pollfd *fds, nfds_t nfds,
         for (int i = 0; i < nfds; ++i)
                 printf(" %i", fds[i].fd);
         printf("\n");
-
-        pandecode_dump_mappings(NULL);
-        printf("done core dump\n");
-        fflush(stdout);
-        abort();
 }
+#endif
 
 #if 0
 int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
@@ -612,6 +619,8 @@ static const struct pandecode_flag_info alloc_flag_info[] = {
 };
 #undef FLAG_INFO
 
+static int atexit_countdown;
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -659,6 +668,12 @@ int ioctl(int fd, int _request, ...)
 #else
 		alloc_va_pages = args->inout.va_pages;
 #endif
+
+                if (atexit_countdown && !--atexit_countdown) {
+                        printf("set atexit\n");
+                        atexit(panwrap_at_exit);
+                }
+                printf("ct: %i\n", atexit_countdown);
 	}
 
         bool skip = false;
@@ -669,7 +684,8 @@ int ioctl(int fd, int _request, ...)
                 case IOCTL_CASE(MALI_IOCTL_CS_QUEUE_BIND): {
                     union kbase_ioctl_cs_queue_bind *args = ptr;
                     printf("bind %"PRIx64" handle %i csi %i\n", args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
-                    memset(args->in.buffer_gpu_addr, 0xfa, 65536);
+                    memset((void *)args->in.buffer_gpu_addr, 0xfa, 65536);
+                    pandecode_cs_queue_bind(args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
 //                    args->out.mmap_handle = 0x123456;
                     break;
                 }
@@ -680,6 +696,11 @@ int ioctl(int fd, int _request, ...)
                                reg->buffer_gpu_addr, reg->buffer_size);
                         break;
                 }
+
+                case IOCTL_CASE(MALI_IOCTL_CS_EVENT_SIGNAL):
+                        printf("atexit_countdown = 3\n");
+                        atexit_countdown = 3;
+                        break;
 
                 case IOCTL_CASE(MALI_IOCTL_GET_VERSION): {
                         struct mali_ioctl_get_version *args = ptr;
