@@ -11,12 +11,19 @@ srcs = [
     valhall_disassemble_c,
 ]
 
-shared_library(
-    'panwrap',
+panwrap_tmp = shared_library(
+    'panwrapx',
     srcs,
     include_directories: inc,
     dependencies: [
         common_dep, idep_pack_h,
     ],
-    install: true,
+)
+
+custom_target(
+    'panwrap',
+    input : [ panwrap_tmp ],
+    output : 'libpanwrap.so',
+    command : [ 'cp', '--remove-destination', '@INPUT@', '@OUTPUT@' ],
+    build_by_default : true,
 )
