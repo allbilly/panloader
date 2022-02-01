@@ -249,11 +249,12 @@ can_dump(struct pandecode_mapped_memory *mem)
     return ret == 0;
 }
 
-#define CORE_DUMP
+//#define CORE_DUMP
 
 void
 pandecode_dump_mappings(struct job_shader_info *si)
 {
+   pandecode_next_frame();
    pandecode_dump_file_open();
 
    const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "pandecode.dump";
