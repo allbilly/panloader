@@ -180,7 +180,7 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
           for (unsigned j = 0; j < 16; j += 8) {
               uint64_t value = ((uint64_t *)hex)[(i + j - 15)  / 8];
 
-              value &= 0xffffffffffffULL; // 48 bits
+              value &= 0xfffffffffff0ULL; // 48 bits
               if (value < min_va || value >= max_va)
                   continue;
 
