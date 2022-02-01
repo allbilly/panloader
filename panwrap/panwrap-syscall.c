@@ -130,14 +130,14 @@ ioctl_get_info(unsigned long int request)
 }
 
 static int mali_fd = 0;
-static int mali_fd_write = 0;
+//static int mali_fd_write = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
 
-static void
+__attribute__((noreturn)) static void
 panwrap_at_exit(void)
 {
         printf("start code dump\n");
@@ -316,7 +316,7 @@ static pthread_mutex_t events_lock;
 #define MAX_PENDING_EVENTS 256
 static struct mali_jd_event_v2 pending_events[MAX_PENDING_EVENTS];
 static int pending_events_head; // Write to head
-static int pending_events_tail; // Read from tail
+//static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 

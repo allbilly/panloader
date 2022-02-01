@@ -148,7 +148,9 @@ pandecode_cs_queue_bind(uint64_t gpu_va, unsigned group_handle, unsigned csi_ind
                 return;
 
         char buffer[32];
-        snprintf(buffer, 32, "cs_%i_%i_%s", group_handle, csi_index, existing->name);
+        /* Assign to a variable to silence format-truncation warning  */
+        UNUSED int ret = snprintf(buffer, 32, "cs_%i_%i_%s",
+                                  group_handle, csi_index, existing->name);
         memcpy(existing->name, buffer, 32);
 }
 
@@ -360,7 +362,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
 	      continue;
       }
 
-      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X\n\n",
+      fprintf(pandecode_dump_stream, "Buffer: %s gpu %" PRIx64 " flags %X len %zX\n\n",
               mmap_array[i].name, mmap_array[i].gpu_va, mmap_array[i].flags, mmap_array[i].length);
 
       if (!mmap_array[i].addr || !mmap_array[i].length || !can_dump(&mmap_array[i]))

@@ -91,8 +91,8 @@ va_print_src(FILE *fp, uint8_t src, unsigned imm_mode)
 static inline void
 va_print_float_src(FILE *fp, uint8_t src, unsigned imm_mode, bool neg, bool abs)
 {
-	unsigned type = (src >> 6);
-	unsigned value = (src & 0x3F);
+//	unsigned type = (src >> 6);
+//	unsigned value = (src & 0x3F);
 
 //	if (type == VA_SRC_IMM_TYPE) {
 //        assert(value < 32 && "overflow in LUT");
