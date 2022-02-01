@@ -227,6 +227,12 @@ pandecode_next_frame(void)
 }
 
 void
+pandecode_reset_frame(void)
+{
+        pandecode_dump_frame_count = -1;
+}
+
+void
 pandecode_close(void)
 {
         pandecode_dump_file_close();
@@ -241,9 +247,11 @@ can_dump(struct pandecode_mapped_memory *mem)
     if (mem->flags & MALI_MEM_GROW_ON_GPF)
         return false;
 
-    /* This doesn't prevent SIGBUS.. Maybe we can try a read syscall
-     * from the memory? (Or do we just need to check the end, not the
-     * start?) */
+    /* mincore doesn't prevent SIGBUS.. Maybe we can try a read
+     * syscall from the memory? (Or do we just need to check the end,
+     * not the start?) */
+    return true;
+
     unsigned char vec;
     int ret = mincore(mem->addr, 1, &vec);
     if (ret)

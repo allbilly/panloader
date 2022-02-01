@@ -46,6 +46,8 @@ void pandecode_initialize(bool to_stderr);
 
 void pandecode_next_frame(void);
 
+void pandecode_reset_frame(void);
+
 void pandecode_close(void);
 
 void

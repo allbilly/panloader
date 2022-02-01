@@ -141,10 +141,14 @@ static LIST_HEAD(mmaps);
 __attribute__((noreturn)) static void
 panwrap_at_exit(void)
 {
+        LOCK();
         printf("start code dump\n");
+
+        pandecode_reset_frame();
+
         pandecode_dump_mappings(NULL);
         printf("end core dump\n");
-        fflush(stdout);
+        fflush(NULL);
         abort();
 }
 
@@ -337,6 +341,18 @@ int ppoll(struct pollfd *fds, nfds_t nfds,
         panwrap_at_exit();
 }
 #endif
+
+int panwrap_quit_next_poll;
+
+int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
+{
+        PROLOG(poll);
+
+        if (panwrap_quit_next_poll)
+                panwrap_at_exit();
+
+        return orig_poll(__fds, __nfds, __timeout);
+}
 
 #if 0
 int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
