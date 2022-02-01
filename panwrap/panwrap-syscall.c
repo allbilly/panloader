@@ -660,6 +660,8 @@ dump_kcpu_commands(FILE *fp, struct base_kcpu_command *commands,
 
 static int atexit_countdown;
 
+static unsigned mem_mod;
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -782,6 +784,9 @@ int ioctl(int fd, int _request, ...)
                         int flags = args->in.flags;
                         pandecode_log_decoded_flags(alloc_flag_info, flags);
                         if (fake != 2) printf("\n");
+
+                        if (mem_mod > args->in.va_pages)
+                                args->in.va_pages = mem_mod;
 
                         args->in.commit_pages = args->in.va_pages;
                         args->in.extent = 0;
@@ -1137,8 +1142,12 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 		return func(addr, length, prot, flags, fd, offset);
 
         static int mmap_count = 0;
-        if (mali_fd)
-                printf("mmap %i: %"PRIxPTR" | %i %i\n", ++mmap_count, length, fd, mali_fd);
+        printf("mmap %i: %"PRIxPTR" | %i %i\n", ++mmap_count, length, fd, mali_fd);
+
+        if (mem_mod) {
+                length = mem_mod * 4096;
+                mem_mod = 0;
+        }
 
 	LOCK();
         if (fake >= 3) {
@@ -1195,5 +1204,31 @@ int munmap(void *addr, size_t len)
 {
 	/* Stub */
         return 0;
+}
+
+void
+panwrap_alloc_mem(unsigned num_pages)
+{
+        if (!mali_fd)
+                return;
+
+        union mali_ioctl_mem_alloc alloc = {
+                .in = {
+                        .va_pages = num_pages,
+                        .commit_pages = num_pages,
+                        .flags = MALI_MEM_PROT_CPU_RD | MALI_MEM_PROT_CPU_WR
+                               | MALI_MEM_PROT_GPU_RD | MALI_MEM_PROT_GPU_WR
+                               | MALI_MEM_SAME_VA,
+                },
+        };
+        ioctl(mali_fd, MALI_IOCTL_MEM_ALLOC, &alloc);
+        mmap(NULL, num_pages * 4096, PROT_READ | PROT_WRITE, MAP_SHARED, mali_fd, 0x41000);
+}
+
+
+void
+panwrap_alloc_mod(unsigned num_pages)
+{
+        mem_mod = num_pages;
 }
 //#endif
