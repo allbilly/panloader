@@ -1360,9 +1360,14 @@
   <group name="SFU" title="Special function unit" dests="1" opcode="0x9C" unit="SFU">
     <ins name="FSIN_TABLE.u6" opcode2="4"/>
     <ins name="FCOS_TABLE.u6" opcode2="5"/>
+    <ins name="FASIN_TABLE.u6" opcode2="14"/>
+    <ins name="FACOS_TABLE.u6" opcode2="15"/>
     <desc>
       Performs a given special function.The trigonometric tables (`FSIN_TABLE.u6` and `FCOS_TABLE.u6`) are crude,
       requiring both an argument reduction and postprocessing.
+
+      What FASIN_TABLE.u6 and FACOS_TABLE.u6 do is unknown except that
+      they relate to inverse trig operations.
     </desc>
     <src/>
   </group>
@@ -1414,7 +1419,9 @@
       not be used outside fixed instruction sequences.
     </desc>
     <clamp/>
-    <src absneg="true" swizzle="true">A</src>
+    <!-- is swizzle=false only V10? What about the v2f16 op? -->
+    <src absneg="true">A</src>
+    <!-- is this really floating point?.. -->
     <src absneg="true" swizzle="true">B</src>
   </group>
 
@@ -1434,6 +1441,18 @@
       Performs a floating-point addition specialized for logarithm computation.
     </desc>
     <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
+  </ins>
+
+  <ins name="TODO.ASIN.v2f16" title="Inverse trig specific operation" dests="1" opcode="0xA4" opcode2="14" unit="FMA">
+    <desc>
+      What this does is unknown, but it is used for asin/acos/atan.
+      Destination appears to be two 16-bit floats for the normal case,
+      and a single 32-bit float when .second is set.
+    </desc>
+    <clamp/>
+    <mod name="second" start="24" size="1"/>
     <src absneg="true">A</src>
     <src absneg="true">B</src>
   </ins>

@@ -252,6 +252,10 @@ def build_instr(el, overrides = {}):
     sources = [build_source(src, i, tsize) for i, src in enumerate(el.findall('src'))]
     dests = [Dest(dest.text or '') for dest in el.findall('dest')]
 
+    # TODO: This should be fixed another way..
+    if name == "FRSCALE.f32":
+        sources[1].offset['swizzle'] += 2
+
     # Get implicit ones
     sources = sources + ([Source(i, int(tsize)) for i in range(int(el.attrib.get('srcs', 0)))])
     dests = dests + ([Dest()] * int(el.attrib.get('dests', 0)))
