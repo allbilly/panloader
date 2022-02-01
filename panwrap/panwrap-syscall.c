@@ -114,6 +114,7 @@ static struct device_info mali_info = {
 			IOCTL_INFO(CS_TILER_HEAP_INIT),
 			IOCTL_INFO(CS_GET_GLB_IFACE),
 			IOCTL_INFO(KCPU_QUEUE_CREATE),
+                        IOCTL_INFO(KCPU_QUEUE_ENQUEUE),
 			IOCTL_INFO(CS_QUEUE_KICK),
 			IOCTL_INFO(CS_EVENT_SIGNAL),
 		},
@@ -621,6 +622,42 @@ static const struct pandecode_flag_info alloc_flag_info[] = {
 };
 #undef FLAG_INFO
 
+static const char *kcpu_commands[] = {
+       "fence_signal",
+         "fence_wait",
+           "cqs_wait",
+            "cqs_set",
+ "cqs_wait_operation",
+  "cqs_set_operation",
+         "map_import",
+       "unmap_import",
+ "unmap_import_force",
+          "jit_alloc",
+           "jit_free",
+      "group_suspend",
+      "error_barrier",
+};
+
+static void
+dump_kcpu_commands(FILE *fp, struct base_kcpu_command *commands,
+                   unsigned num)
+{
+    for (unsigned i = 0; i < num; ++i) {
+        struct base_kcpu_command c = commands[i];
+
+        if (c.type > (sizeof(kcpu_commands) / sizeof(kcpu_commands[0]))) {
+            fprintf(fp, "kcpu command type %i out of range\n", c.type);
+            continue;
+        }
+
+        fprintf(fp, "KCPU %i: %s:: 0x%08"PRIx64" 0x%08"PRIx64"\n", c.type, kcpu_commands[c.type], c.info.padding[0], c.info.padding[1]);
+
+        /* Is this the best time to do this? */
+        if (c.type == 2) /* cqs_wait */
+                panwrap_at_exit();
+    }
+}
+
 static int atexit_countdown;
 
 /* XXX: Android has a messed up ioctl signature */
@@ -702,6 +739,13 @@ int ioctl(int fd, int _request, ...)
                         printf("atexit_countdown = 3\n");
                         atexit_countdown = 3;
                         break;
+
+                case IOCTL_CASE(MALI_IOCTL_KCPU_QUEUE_ENQUEUE): {
+                        struct kbase_ioctl_kcpu_queue_enqueue *e = ptr;
+                        struct base_kcpu_command *commands = (void *)(uintptr_t)e->addr;
+                        dump_kcpu_commands(stdout, commands, e->nr_commands);
+                        break;
+                }
 
                 case IOCTL_CASE(MALI_IOCTL_GET_VERSION): {
                         struct mali_ioctl_get_version *args = ptr;

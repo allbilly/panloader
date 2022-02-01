@@ -16,6 +16,8 @@
 #ifndef __MALI_IOCTL_DVALIN_H__
 #define __MALI_IOCTL_DVALIN_H__
 
+#include "mali-ioctl-kcpu.h"
+
 union mali_ioctl_mem_alloc {
 	union mali_ioctl_header header;
 	/* [in] */
@@ -193,6 +195,16 @@ struct kbase_ioctl_kcpu_queue_new {
 #define MALI_IOCTL_CS_EVENT_SIGNAL \
 	_IO(0x80, 44)
 
+
+struct kbase_ioctl_kcpu_queue_enqueue {
+	u64 addr;
+	u32 nr_commands;
+	u8 id;
+	u8 padding[3];
+};
+
+#define MALI_IOCTL_KCPU_QUEUE_ENQUEUE \
+	_IOW(0x80, 47, struct kbase_ioctl_kcpu_queue_enqueue)
 
 // https://github.com/ianmacd/d2s/blob/master/drivers/gpu/arm/b_r16p0/mali_kbase_core_linux.c
 #define MALI_IOCTL_MEM_EXEC_INIT           ( _IOW(0x80, 38, struct mali_ioctl_mem_exec_init))
