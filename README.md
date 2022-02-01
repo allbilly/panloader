@@ -1,16 +1,12 @@
-Build mesa with panfrost. Clone panwrap into:
+# panloader for rk3588, no hardware required
 
-        mesa/src/panfrost/lib/
+Compile the kernel module and get 
 
-So you have a path like:
+https://gitlab.com/icecream95/kbase-valhall
 
-        /home/alyssa/mesa/src/panfrost/lib/panloader/panwrap
+Now make a build/ directory, cd in, meson .. . && ninja. You'll get a
+libpanwrap.so out in build/panwrap/libpanwrap.so, LD_PRELOAD it in to
+get a trace.
 
-(Yes, really.)
-
-Inside panwrap, make a build/ directory, cd in, meson .. . && ninja. You'll get
-a libpanwrap.so out in build/panwrap/libpanwrap.so, upload that to the board
-you're trying to trace and LD_PRELOAD it in to get a trace (including
-disassembly of both Midgard and Bifrost).
-
-If your name is Ryan, uncomment "#define dvalin" in include/mali-ioctl.h and panwrap will be built to trace a Dvalin kernel instead.
+It should be safe enough to leave the library preloaded into your
+shell, except that other GL drivers won't work properly.
