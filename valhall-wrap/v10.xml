@@ -1254,7 +1254,7 @@
     <field name="Alpha One Store" size="1" start="0x239:8" type="bool"/>
     <field name="Unknown - preframe" size="1" start="0x239:9" type="bool"/> <!-- maybe clean pixel -->
     <field name="Evaluate per-sample" size="1" start="0x239:11" type="bool"/>
-    <field name="Clear colour/depth, no MSAA" size="1" start="0x239:0x239" type="bool"/> <!-- TODO -->
+    <field name="Clear colour/depth, no MSAA" size="1" start="0x239:13" type="bool"/> <!-- TODO -->
     <field name="Occlusion query" size="2" start="0x239:14" type="Occlusion Mode" default="Disabled"/>
     <field name="Front face CCW" size="1" start="0x239:16" type="bool"/>
     <field name="Cull front face" size="1" start="0x239:17" type="bool"/>
@@ -1272,13 +1272,16 @@
     <field name="Blend" start="12:4" size="60" type="address" modifier="shr(4)"/>
     <field name="Occlusion" size="64" start="14:0" type="address"/>
 
-    <field name="Fragment" start="16:0" size="512" type="Shader"/>
-    <field name="Position" start="32:0" size="512" type="Shader"/>
-    <field name="Varying" start="48:0" size="512" type="Shader"/>
+    <!-- actually descriptor.. (was 16/32/48 for pos, size=512) -->
+    <field name="Fragment" start="0x114:0" size="64" type="Shader"/>
+    <!-- varying must be after position? -->
+    <field name="Position" start="0x110:0" size="64" type="address"/>
+    <field name="Varying" start="0x112:0" size="64" type="address"/>
   </struct>
 
   <struct name="IDVS Counts" size="4">
     <field name="Instance count" start="0x222:0" size="32" type="uint"/>
+    <field name="Varying size" start="0x230:0" size="16" type="uint"/>
 
     <field name="Vertex output (bytes)" start="1:0" size="16" type="uint"/>
     <field name="Fragment input (bytes)" start="1:16" size="16" type="uint"/>
