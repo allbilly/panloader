@@ -444,7 +444,7 @@
     <value name="Linear" value="0"/>
     <!-- TODO: confirm others -->
     <!--- 16x16 block u-interleaved -->
-    <value name="Tiled" value="1"/> <!-- seems to have become AFBC tiled in valhall? -->
+    <value name="Tiled" value="1"/>
     <value name="AFBC" value="12"/>
   </enum>
 
@@ -466,7 +466,7 @@
     <value name="Mirrored Clamp to Border" value="15"/>
   </enum>
 
-  <struct name="Attribute" size="8">
+  <struct name="Attribute" size="8" align="32">
     <field name="Type" size="4" start="0:0" type="Descriptor Type" default="Attribute"/>
     <field name="Instancing" size="6" start="0:4" type="Instancing"/>
     <!-- <field name="Offset enable" size="1" start="9" type="bool" default="true"/> -->
@@ -548,7 +548,6 @@
   </enum>
 
   <struct name="Blend Shader" size="2">
-    <field name="Return Value" size="29" start="0:3" type="uint" modifier="shr(3)"/>
     <field name="PC" size="28" start="1:4" type="uint" modifier="shr(4)"/>
   </struct>
 
@@ -572,7 +571,7 @@
     <field name="Fixed-Function" size="64" start="0:0" type="Blend Fixed-Function"/>
   </struct>
 
-  <struct name="Blend" size="4" align="16">
+  <struct name="Blend" size="4">
     <field name="Load Destination" size="1" start="0:0" type="bool" default="false"/>
     <field name="Alpha To One" size="1" start="0:8" type="bool"/>
     <field name="Enable" size="1" start="0:9" type="bool" default="true"/>
@@ -665,9 +664,6 @@
 
     <!-- AFBC: equal to surface stride. Tiled: 0 -->
     <field name="AFBC Surface stride" size="32" start="5:0" type="int"/>
-
-    <field name="Width" size="16" start="7:0" type="int"/>
-    <field name="Height" size="16" start="7:16" type="int"/>
   </struct>
 
   <struct name="Texture" size="8" align="32">
@@ -929,8 +925,8 @@
     <field name="Z Preload Enable" size="1" start="12:19" type="bool"/>
     <field name="Z Unload Enable" size="1" start="12:20" type="bool"/>
     <field name="Has ZS CRC Extension" size="1" start="12:21" type="bool"/>
-    <!-- top nibble is only CRC related flags-->
-    <field name="Unk CRC 3" size="1" start="12:29" type="bool"/>
+    <field name="Empty Tile Read Enable" size="1" start="12:28" type="bool"/>
+    <field name="Empty Tile Write Enable" size="1" start="12:29" type="bool"/>
     <field name="CRC Read Enable" size="1" start="12:30" type="bool"/>
     <field name="CRC Write Enable" size="1" start="12:31" type="bool"/>
     <field name="Z Clear" size="32" start="13:0" type="float"/>
@@ -1249,8 +1245,8 @@
     <field name="Alpha Zero NOP" start="0:7" size="1" type="bool"/>
     <field name="Alpha One Store" size="1" start="0:8" type="bool"/>
     <field name="Unknown - preframe" size="1" start="0:9" type="bool"/> <!-- maybe clean pixel -->
-    <field name="Evaluate per-sample" size="1" start="0:11" type="bool"/> <!-- maybe clean pixel -->
-    <field name="Clear colour/depth" size="1" start="0:13" type="bool"/> <!-- TODO: maybe related to clean pixels -->
+    <field name="Evaluate per-sample" size="1" start="0:11" type="bool"/>
+    <field name="Clear colour/depth, no MSAA" size="1" start="0:13" type="bool"/> <!-- TODO -->
     <field name="Occlusion query" size="2" start="0:14" type="Occlusion Mode" default="Disabled"/>
     <field name="Front face CCW" size="1" start="0:16" type="bool"/>
     <field name="Cull front face" size="1" start="0:17" type="bool"/>
@@ -1259,9 +1255,8 @@
     <field name="Shader modifies coverage" size="1" start="0:20" type="bool"/>
 
     <field name="Sample mask" size="16" start="1:0" type="uint"/>
-    <field name="Unk 25" start="1:16" size="16" type="hex"/>
-    <field name="Unk 26" start="2:0" size="32" type="hex"/>
-    <field name="Unk 27" start="3:0" size="32" type="hex"/>
+    <field name="Unk 25" start="1:16" size="16" type="hex" default="0x1"/>
+    <field name="Internal tiler pointer" start="2:0" size="64" type="address" default="0x1"/>
     <field name="Unk 28" start="4:0" size="32" type="hex"/>
     <field name="Minimum Z" start="6:0" size="32" type="float"/>
     <field name="Maximum Z" start="7:0" size="32" type="float"/>
