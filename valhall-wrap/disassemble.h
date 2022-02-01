@@ -57,7 +57,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
 		if (instr == 0)
 			break;
 
-                if (instr == 0xacacacacacacacac) {
+                if (instr == 0xacacacacacacacac || instr == 0xfafafafafafafafa) {
                     brk = true;
                     continue;
                 }

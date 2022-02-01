@@ -608,9 +608,9 @@ pandecode_shader_disassemble(mali_ptr shader_ptr, int shader_no, int type,
         struct midgard_disasm_stats stats;
 
 #if PAN_ARCH >= 9
-                fprintf(pandecode_dump_stream, "va  %p %u\n", code, sz);
+                fprintf(pandecode_dump_stream, "va  %p %zu\n", code, sz);
 		const uint64_t *c = (void *) code;
-                fprintf(pandecode_dump_stream, "%X\n", c[0]);
+                fprintf(pandecode_dump_stream, "%"PRIx64"X\n", c[0]);
                 disassemble_valhall(pandecode_dump_stream, (const uint64_t *) code, sz, NULL);
 #elif PAN_ARCH >= 6 && PAN_ARCH <= 7
         disassemble_bifrost(pandecode_dump_stream, code, sz, true);
