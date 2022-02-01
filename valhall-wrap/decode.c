@@ -1198,7 +1198,7 @@ dump_buffer(mali_ptr addr, size_t sz)
                 pandecode_find_mapped_gpu_mem_containing(addr);
         const uint8_t *PANDECODE_PTR_VAR(raw, mem, addr);
         fprintf(pandecode_dump_stream, "Addr %" PRIx64 "\n", addr);
-        hexdump(pandecode_dump_stream, raw, sz, false);
+        hexdump(pandecode_dump_stream, raw, sz, NULL, 0, 0);
 }
 
 static void
@@ -1269,7 +1269,7 @@ pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
                         break;
                 default:
                         fprintf(pandecode_dump_stream, "Unknown descriptor type %X\n", type);
-                        hexdump(pandecode_dump_stream, cl + i, 0x20, false);
+                        hexdump(pandecode_dump_stream, cl + i, 0x20, NULL, 0, 0);
                         break;
                 }
         }

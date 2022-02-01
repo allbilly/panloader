@@ -117,9 +117,11 @@ __pandecode_fetch_gpu_mem(const struct pandecode_mapped_memory *mem,
 	name = __pandecode_fetch_gpu_mem(mem, gpu_va, sizeof(*name), \
 				       __LINE__, __FILE__)
 
-__attribute__((optimize("-O3"))) static inline void
+__attribute__((optimize("-O3")))
+static inline void
 hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
-        struct pandecode_xref_list *xrefs)
+        struct pandecode_xref_list *xrefs,
+        mali_ptr min_va, mali_ptr max_va)
 {
    for (unsigned i = 0; i < cnt; ++i) {
       if ((i & 0xF) == 0)
@@ -171,6 +173,28 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
               if (e->byte_offset)
                   fprintf(fp, "->%i", e->byte_offset);
               e = e->next;
+          }
+      }
+
+      if ((i & 0xF) == 0xF && max_va) {
+          for (unsigned j = 0; j < 16; j += 8) {
+              uint64_t value = ((uint64_t *)hex)[(i + j - 15)  / 8];
+
+              value &= 0xffffffffffffULL; // 48 bits
+              if (value < min_va || value >= max_va)
+                  continue;
+
+              struct pandecode_mapped_memory *mem =
+                  pandecode_find_mapped_gpu_mem_containing(value);
+              if (!mem)
+                  continue;
+
+              unsigned offset = value - mem->gpu_va;
+              const uint8_t *ref_hex = (const uint8_t *)mem->addr + offset;
+
+              fprintf(fp, "  [%i] -> %06X", j, offset);
+              for (unsigned i = 0; i < 16; ++i)
+                  fprintf(fp, " %02X", ref_hex[i]);
           }
       }
 

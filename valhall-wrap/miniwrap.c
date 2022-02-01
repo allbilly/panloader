@@ -241,6 +241,9 @@ can_dump(struct pandecode_mapped_memory *mem)
     if (mem->flags & MALI_MEM_GROW_ON_GPF)
         return false;
 
+    /* This doesn't prevent SIGBUS.. Maybe we can try a read syscall
+     * from the memory? (Or do we just need to check the end, not the
+     * start?) */
     unsigned char vec;
     int ret = mincore(mem->addr, 1, &vec);
     if (ret)
@@ -369,7 +372,7 @@ pandecode_dump_mappings(struct job_shader_info *si)
       if (!mmap_array[i].addr || !mmap_array[i].length || !can_dump(&mmap_array[i]))
            continue;
 
-      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs);
+      hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs, min_va, max_va);
       fprintf(pandecode_dump_stream, "\n");
    }
 
