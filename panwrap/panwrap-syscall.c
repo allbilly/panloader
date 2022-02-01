@@ -843,6 +843,9 @@ int ioctl(int fd, int _request, ...)
                         // I don't know we can do much about this one
                         const struct mali_ioctl_mem_commit *c = ptr;
                         printf("commit %"PRIx64" %"PRIu64"\n", c->gpu_addr, c->pages * 4096);
+
+                        // otherwise we run into bus errors when dumping
+                        skip = true;
                         break;
                 }
 
