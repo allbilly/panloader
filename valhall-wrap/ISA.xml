@@ -724,6 +724,7 @@
     <desc>Interpolates a given varying</desc>
     <ins name="LD_VAR_IMM_F32" opcode="0x5C"/>
     <ins name="LD_VAR_IMM_F16" opcode="0x5D"/>
+    <ins name="LD_VAR_IMM_I16" opcode="0x41"/>
     <sr write="true"/>
     <vecsize/>
     <sr_count/>
@@ -734,6 +735,34 @@
     <src/>
     <src/>
     <imm name="index" start="16" size="8"/>
+  </group>
+
+  <group name="LD_VAR_IMM_F32_V10" title="Load immediate varying" unit="V">
+    <desc>Interpolates a given varying</desc>
+    <!-- TODO: Is this really v10-only? -->
+    <ins name="LD_VAR_IMM_F16_V10" opcode="0x54"/>
+    <sr write="true"/>
+    <vecsize/>
+    <sr_count/>
+    <regfmt/>
+    <slot/>
+    <src/>
+    <!-- maybe start is actually 9? Is the size correct? this seems to be in eight-byte units.. -->
+    <imm name="index" start="12" size="12"/>
+  </group>
+
+  <group name="LD_VAR_F16_V10" title="Load immediate varying" unit="V">
+    <desc>Interpolates a given varying</desc>
+    <!-- TODO: Is this really v10-only? -->
+    <ins name="LD_VAR_F32_V10" opcode="0x6c"/>
+    <ins name="LD_VAR_F16_V10" opcode="0x6d"/>
+    <sr write="true"/>
+    <vecsize/>
+    <sr_count/>
+    <regfmt/>
+    <slot/>
+    <src/>
+    <src>Byte Index</src>
   </group>
 
   <ins name="LD_ATTR_IMM" title="Load immediate attribute" opcode="0x66" unit="LS">
