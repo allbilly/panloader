@@ -138,7 +138,7 @@ static LIST_HEAD(mmaps);
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
 
-__attribute__((noreturn)) static void
+__attribute__((noreturn)) void
 panwrap_at_exit(void)
 {
         LOCK();
