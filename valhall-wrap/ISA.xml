@@ -1528,6 +1528,17 @@
     <saturate/>
   </group>
 
+  <group name="SHADDX2" title="Maybe similar to SHADDX" dests="1" opcode2="6" unit="CVT">
+    <desc>
+      What this instruction does is unknown.
+    </desc>
+    <ins name="SHADDX2.u64" opcode="0x1A3"/>
+    <ins name="SHADDX2.s64" opcode="0x1AB"/>
+    <imm name="shift" start="20" size="3"/>
+    <src>A</src>
+    <src widen="true">B</src>
+  </group>
+
   <group name="SHADDX" title="Shift, extend, and 64-bit add" dests="1" opcode2="7" unit="CVT">
     <desc>
       Sign or zero extend B to 64-bits, left-shift by `shift`, and add the
@@ -1921,6 +1932,17 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
+  <ins name="TODO.IMAGE_ATOM" title="Atomic operations on memory" opcode="0x68" unit="LS">
+    <!-- TODO -->
+    <mod name="i32" start="17" size="1"/>
+    <mod name="unk" start="23" size="1"/>
+    <sr read="true" write="true"/>
+    <src/>
+    <imm name="operation" start="24" size="6"/>
+    <sr_count/>
+    <slot/>
+  </ins>
+
   <ins name="TODO.ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69" unit="LS">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
@@ -1986,6 +2008,30 @@
     <sr write="true" count="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
+    <slot/>
+    <src>Image to read from</src>
+  </ins>
+
+ <ins name="TEX_GATHER" title="Texel fetch" opcode="0x129" unit="T">
+    <desc>Unfiltered textured instruction.</desc>
+    <sr read="true"/>
+    <sr write="true" count="4"/>
+    <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="dimension" start="28" size="2"/>
+    <mod name="skip" start="39" size="1"/>
+    <sr_count/>
+    <slot/>
+    <imm name="unk" start="0" size="8"/>
+  </ins>
+
+ <ins name="VAR_TEX_GATHER" title="Texel fetch" opcode="0x131" unit="VT">
+    <desc>Unfiltered textured instruction.</desc>
+    <!-- TODO: Count is only 4 for f32.. -->
+    <sr write="true" count="4"/>
+    <mod name="dimension" start="28" size="2"/>
+    <mod name="skip" start="39" size="1"/>
+<!--    <mod name="f32" start="37" size="1"/> -->
+    <imm name="unk" start="24" size="4"/>
     <slot/>
     <src>Image to read from</src>
   </ins>
