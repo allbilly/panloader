@@ -114,6 +114,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
    unsigned primary_opc = (instr >> 48) & MASK(9);
    unsigned imm_mode = (instr >> 57) & MASK(2);
    unsigned secondary_opc = 0;
+   uint64_t unk_bits = instr;
 
    switch (primary_opc) {
 % for bucket in OPCODES:
@@ -127,7 +128,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 	secondary_opc = (instr >> ${ops[0].secondary_shift}) & ${hex(ops[0].secondary_mask)};
 % endif
 % for op in ops:
-<% no_comma = True %>
+<%
+    no_comma = True
+    known_bits = 0xffff << 48
+    if ambiguous:
+        known_bits |= op.secondary_mask << op.secondary_shift
+%>
 % if ambiguous:
 
         if (secondary_opc == ${op.opcode2}) { 
@@ -135,6 +141,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fputs("${op.name}", fp);
 % for mod in op.modifiers:
 % if mod.name not in ["left", "staging_register_count"]:
+<% known_bits |= ((1 << mod.size) - 1) << mod.start %>
 % if mod.size == 1:
             if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
 % else:
@@ -145,8 +152,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_metadata(fp, instr >> 56);
             fputs(" ", fp);
 % if len(op.dests) > 0:
-<% no_comma = False %>
+<%
+    no_comma = False
+    known_bits |= 0xff << 40
+%>
             va_print_dest(fp, (instr >> 40), true);
+% else:
+<% known_bits |= 0xc0 << 40 %>
 % endif
 % for index, sr in enumerate(op.staging):
 % if not no_comma:
@@ -155,6 +167,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 <%
     no_comma = False
     sr_count = "((instr >> 33) & MASK(3))" if sr.count == 0 else sr.count
+    known_bits |= 0x3F << sr.start
+    if sr.count == 0:
+        known_bits |= 7 << 33
 %>
 //            assert(((instr >> ${sr.start}) & 0xC0) == ${sr.encoded_flags});
             for (unsigned i = 0; i < ${sr_count}; ++i) {
@@ -166,8 +181,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % if not no_comma:
             fputs(", ", fp);
 % endif
-<% no_comma = False %>
+<%
+    no_comma = False
+    known_bits |= 0xff << (8 * i)
+%>
 % if src.absneg:
+<% known_bits |= (1 << src.offset['neg']) | (1 << src.offset['abs']) %>
             va_print_float_src(fp, instr >> ${8 * i}, imm_mode,
                     instr & BIT(${src.offset['neg']}),
                     instr & BIT(${src.offset['abs']}));
@@ -177,6 +196,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             va_print_src(fp, instr >> ${8 * i}, imm_mode);
 % endif
 % if src.swizzle:
+<% known_bits |= (3 << src.offset['swizzle']) %>
 % if src.size == 32:
             fputs(valhall_widen[(instr >> ${src.offset['swizzle']}) & 3], fp);
 % else:
@@ -184,14 +204,18 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 % endif
 % if src.lanes:
+<% known_bits |= (0xF << src.offset['widen']) %>
             fputs(valhall_lanes_8_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
 % elif src.widen:
+<% known_bits |= (0xF << src.offset['widen']) %>
 		    fputs(valhall_swizzles_${src.size}_bit[(instr >> ${src.offset['widen']}) & 0xF], fp);
 % endif
 % if src.lane:
+<% known_bits |= (0x3 << src.lane) %>
             fputs(valhall_lane_${src.size}_bit[(instr >> ${src.lane}) & 0x3], fp);
 % endif
 % if 'not' in src.offset:
+<% known_bits |= (1 << src.offset['not']) %>
             if (instr & BIT(${src.offset['not']})) fputs(".not", fp);
 % endif
 % endfor
@@ -199,10 +223,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 <%
     prefix = "#" if imm.name == "constant" else imm.name + ":"
     fmt = "%d" if imm.signed else "0x%X"
+    known_bits |= ((1 << imm.size) - 1) << imm.start
 %>
             fprintf(fp, ", ${prefix}${fmt}", (uint32_t) ${"SEXT(" if imm.signed else ""}
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
+    unk_bits &= ${hex(((1 << 64) - 1) ^ known_bits)}ULL;
 % if ambiguous:
         }
 % endif
@@ -212,6 +238,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 % endfor
    }
+   if (unk_bits)
+      fprintf(fp, ", UNK 0x%"PRIx64, unk_bits);
 }
 """
 
