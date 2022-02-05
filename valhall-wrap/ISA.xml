@@ -1200,6 +1200,7 @@
     <src>Depth value</src>
     <src>Stencil value</src>
     <src>Input coverage mask</src>
+    <constval start="32" value="2"/>
   </ins>
 
   <group name="CONVERT" title="Data conversions" dests="1" opcode="0x90" unit="CVT">
@@ -1655,6 +1656,7 @@
     <src absneg="true" swizzle="true">A</src>
     <src absneg="true" swizzle="true">B</src>
     <src absneg="true" swizzle="true">C</src>
+<!--    <constval start="24" value="0xc0"/> -->
   </group>
 
   <group name="LSHIFT_AND" title="Left shift and bitwise AND" dests="1" opcode2="0x100" unit="SFU">
@@ -1719,7 +1721,7 @@
       second source, optionally inverting the second source or the result. If
       `signed` is set, the hardware performs an arithmetic right shift; otherwise,
       it performs an unsigned right shift.
-   </desc>
+    </desc>
     <mod name="signed" start="34" size="1"/>
     <not_result/>
     <src widen="true">A</src>

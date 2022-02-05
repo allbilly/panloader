@@ -169,7 +169,7 @@ class Immediate:
         self.signed = signed
 
 class Instruction:
-    def __init__(self, name, opcode, opcode2, srcs = [], dests = [], immediates = [], modifiers = [], staging = None, unit = None):
+    def __init__(self, name, opcode, opcode2, srcs = [], dests = [], immediates = [], modifiers = [], staging = None, unit = None, constval = 0):
         self.name = name
         self.srcs = srcs
         self.dests = dests
@@ -179,6 +179,7 @@ class Instruction:
         self.modifiers = modifiers
         self.staging = staging
         self.unit = unit
+        self.constval = constval
 
         self.secondary_shift = max(len(self.srcs) * 8, 16)
         self.secondary_mask = 0xF if opcode2 is not None else 0x0
@@ -251,6 +252,9 @@ def build_instr(el, overrides = {}):
     tsize = typesize(name)
     sources = [build_source(src, i, tsize) for i, src in enumerate(el.findall('src'))]
     dests = [Dest(dest.text or '') for dest in el.findall('dest')]
+    constval = 0
+    for const in el.findall('constval'):
+        constval |= int(const.get('value'), base=0) << int(const.get('start'))
 
     # TODO: This should be fixed another way..
     if name == "FRSCALE.f32":
@@ -273,7 +277,7 @@ def build_instr(el, overrides = {}):
         elif mod.tag =='mod':
             modifiers.append(build_modifier(mod))
 
-    instr = Instruction(name, opcode, opcode2, srcs = sources, dests = dests, immediates = imms, modifiers = modifiers, staging = staging, unit = unit)
+    instr = Instruction(name, opcode, opcode2, srcs = sources, dests = dests, immediates = imms, modifiers = modifiers, staging = staging, unit = unit, constval = constval)
 
     instructions.append(instr)
 

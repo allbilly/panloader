@@ -229,6 +229,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
     unk_bits &= ${hex(((1 << 64) - 1) ^ known_bits)}ULL;
+% if op.constval:
+    unk_bits ^= ${hex(op.constval)}ULL;
+% endif
 % if ambiguous:
         }
 % endif
