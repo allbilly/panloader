@@ -201,6 +201,29 @@
     <reserved/>
   </enum>
 
+  <enum name="Half-swizzles (8-bit)">
+    <desc>
+      Used to select the 2 bytes to convert for conversions from 8-bit vectors
+      to 16-bit vectors
+    </desc>
+    <value>b00</value>
+    <value>b10</value>
+    <value>b20</value>
+    <value>b30</value>
+    <value>b01</value>
+    <value>b11</value>
+    <value>b21</value>
+    <value>b31</value>
+    <value>b02</value>
+    <value>b12</value>
+    <value>b22</value>
+    <value>b32</value>
+    <value>b03</value>
+    <value>b13</value>
+    <value>b23</value>
+    <value>b33</value>
+  </enum>
+
   <enum name="Swizzles (16-bit)">
     <value>h00</value> <!-- 0,2 -->
     <value>h10</value>
@@ -522,7 +545,7 @@
     <desc>Memory segment written to by a `STORE` instruction.</desc>
     <value desc="Global or workgroup local memory" default="none">global</value>
     <value desc="Position output (in a position shader)">pos</value>
-    <value desc="Varyings with LEA_ATTR computed addresses">vary</value>
+    <value desc="Varyings with LEA_VARY computed addresses">vary</value>
     <value desc="Thread local storage">tl</value>
   </enum>
 
@@ -657,12 +680,13 @@
 
   <ins name="BRANCHZI" title="Compare to zero and branch indirect" opcode="0x2F" unit="CVT">
     <desc>
-      Jump to an indirectly specified address. Used to jump to blend shaders at
-      the end of a fragment shader.
+      Jump to an indirectly specified (absolute or relative) address. Used to
+      jump to blend shaders at the end of a fragment shader.
     </desc>
     <src>Value to compare against zero</src>
     <src>Branch target</src>
     <mod name="eq" start="36" size="1"/>
+    <mod name="absolute" start="40" size="1"/>
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45" unit="NONE">
@@ -724,15 +748,14 @@
     <desc>Interpolates a given varying</desc>
     <ins name="LD_VAR_IMM_F32" opcode="0x5C"/>
     <ins name="LD_VAR_IMM_F16" opcode="0x5D"/>
-    <ins name="LD_VAR_IMM_I16" opcode="0x41"/>
     <sr write="true"/>
     <vecsize/>
     <sr_count/>
-    <regfmt/>
+    <mod name="half" start="24" size="1"/>
+    <mod name="smooth" start="25" size="1"/>
     <sample/>
     <update/>
     <slot/>
-    <src/>
     <src/>
     <imm name="index" start="16" size="8"/>
   </group>
@@ -766,6 +789,11 @@
   </group>
 
   <ins name="LD_ATTR_IMM" title="Load immediate attribute" opcode="0x66" unit="LS">
+    <desc>
+      Load `vecsize` components from the attribute descriptor at entry `index`
+      of resource table `table` at index (vertex ID, instance ID), converting
+      to the specified register format.
+    </desc>
     <sr_count/>
     <vecsize/>
     <regfmt/>
@@ -774,7 +802,7 @@
     <src>Vertex ID</src>
     <src>Instance ID</src>
     <imm name="index" start="20" size="4"/>
-    <imm name="unk" start="16" size="4"/> <!-- Probably resource table index -->
+    <imm name="table" start="16" size="4"/>
   </ins>
 
   <ins name="LEA_IMAGE_IMM" title="Load effective address of image texel" opcode="0x67" unit="LS">
@@ -948,15 +976,15 @@
     <src>Index</src>
   </ins>
 
-  <ins name="LEA_ATTR" title="Load effective address" opcode="0x5E" unit="LS">
+  <ins name="LEA_VARY" title="Load varying effective address" opcode="0x5E" unit="LS">
     <desc>
       Loads the effective address of the position buffer (in a position shader)
       or the varying buffer (in a varying shader). That is, the base pointer
       plus the vertex's linear ID (the first source) times the buffer's
-      per-vertex stride. `LEA_ATTR` should be executed once in a
+      per-vertex stride. `LEA_VARY` should be executed once in a
       position/varying shader, with the linear ID preloaded as `r59`. Each
       position/varying store can then be constructed as `STORE` with the base
-      address sourced from the 64-bit destination of `LEA_ATTR` and an
+      address sourced from the 64-bit destination of `LEA_VARY` and an
       appropriately computed offset. Varying stores bypass the usual conversion
       hardware for attributes; this diverges from earlier Mali hardware.
     </desc>
@@ -1104,6 +1132,8 @@
     </desc>
     <sr write="true"/>
     <sr_count/>
+    <vecsize/>
+    <regfmt/>
     <slot/>
     <src>Pixel indices descriptor</src>
     <src>Coverage mask</src>
@@ -1180,33 +1210,28 @@
     </desc>
 
     <ins name="V2S16_TO_V2F16" opcode2="0x7"/>
-    <ins name="V2U16_TO_V2F16" opcode2="0x17"/>
 
     <ins name="S32_TO_F32" opcode2="0x9"/>
+
+    <ins name="V2U16_TO_V2F16" opcode2="0x17"/>
+
     <ins name="U32_TO_F32" opcode2="0x19"/>
 
     <roundmode/>
     <src widen="true">Value to convert</src>
   </group>
 
-  <group name="CONVERT" title="Data conversions" dests="1" opcode="0x90" unit="CVT">
+  <group name="CONVERT" title="16->32 integer data conversions" dests="1" opcode="0x90" unit="CVT">
     <desc>
-      Performs the given data conversion. Note that floating-point rounding is
-      handled via the same hardware and therefore shares an encoding. Round mode
-      is specified where it makes sense. If the `.high` modifier is set, then
-      the upper 16 bits are used (v10 only?).
+      Performs the given data conversion.
     </desc>
 
     <ins name="S16_TO_S32" opcode2="0x4"/>
     <ins name="S16_TO_F32" opcode2="0x5"/>
-
     <ins name="U16_TO_U32" opcode2="0x14"/>
     <ins name="U16_TO_F32" opcode2="0x15"/>
 
-    <roundmode/>
-    <mod name="high" start="28" size="1"/>
-    <!-- No widen on v10? -->
-    <src widen="true">Value to convert</src>
+    <src swizzle="true" size="16">Value to convert</src>
   </group>
 
   <group name="CONVERT" title="Float-to-int data conversions" dests="1" opcode="0x90" unit="CVT">
@@ -1233,22 +1258,32 @@
     <src lane="28" size="16" absneg="true">Value to convert</src>
   </ins>
 
-  <group name="CONVERT" title="8-bit data conversions" dests="1" opcode="0x90" unit="CVT">
+  <group name="CONVERT" title="8-bit to 32-bit data conversions" dests="1" opcode="0x90" unit="CVT">
     <desc>
       Performs the given data conversion.
     </desc>
 
     <ins name="S8_TO_S32" opcode2="0x0"/>
     <ins name="S8_TO_F32" opcode2="0x1"/>
-    <ins name="S8_TO_S16" opcode2="0x2"/>
-    <ins name="S8_TO_F16" opcode2="0x3"/>
 
     <ins name="U8_TO_U32" opcode2="0x10"/>
     <ins name="U8_TO_F32" opcode2="0x11"/>
-    <ins name="U8_TO_U16" opcode2="0x12"/>
-    <ins name="U8_TO_F16" opcode2="0x13"/>
 
     <src lane="28" size="8">Value to convert</src>
+  </group>
+
+  <group name="CONVERT" title="8-bit to 16-bit data conversions" dests="1" opcode="0x90" unit="CVT">
+    <desc>
+      Performs the given data conversion.
+    </desc>
+
+    <ins name="V2S8_TO_V2S16" opcode2="0x2"/>
+    <ins name="V2S8_TO_V2F16" opcode2="0x3"/>
+
+    <ins name="V2U8_TO_V2U16" opcode2="0x12"/>
+    <ins name="V2U8_TO_V2F16" opcode2="0x13"/>
+
+    <src halfswizzle="true" size="8">Value to convert</src>
   </group>
 
   <group name="FROUND" title="Floating-point rounding" dests="1" opcode="0x90" unit="CVT">
@@ -1434,8 +1469,9 @@
       Given a pair of 32-bit floats, output a pair of 16-bit floats packed into
       a 32-bit destination.
     </desc>
-    <src>A</src>
-    <src>B</src>
+    <clamp/>
+    <src absneg="true">A</src>
+    <src absneg="true">B</src>
   </group>
 
   <group name="FRSCALE" title="Floating-point rescaling" dests="1" opcode2="6" unit="FMA">
@@ -1448,9 +1484,7 @@
       not be used outside fixed instruction sequences.
     </desc>
     <clamp/>
-    <!-- is swizzle=false only V10? What about the v2f16 op? -->
-    <src absneg="true">A</src>
-    <!-- is this really floating point?.. -->
+    <src absneg="true" swizzle="true">A</src>
     <src absneg="true" swizzle="true">B</src>
   </group>
 
@@ -1509,8 +1543,8 @@
 
   <ins name="MKVEC.v2i16" title="Make 16-bit vector" dests="1" opcode="0xA1" opcode2="0x5" unit="CVT">
     <desc>Calculates $A | (B \ll 16)$. Used to implement `(ushort2)(A, B)`</desc>
-    <src widen="true">A</src>
-    <src widen="true">B</src>
+    <src swizzle="true">A</src>
+    <src swizzle="true">B</src>
   </ins>
 
   <group name="ISUB" title="Integer subtract" dests="1" opcode2="1" unit="CVT">
@@ -1647,8 +1681,11 @@
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise ANDs it with the
-      second source, optionally inverting the second source or the result.
+      second source, optionally inverting the second source or the result. If
+      `signed` is set, the hardware performs an arithmetic right shift; otherwise,
+      it performs an unsigned right shift.
     </desc>
+    <mod name="signed" start="34" size="1"/>
     <not_result/>
     <src widen="true">A</src>
     <src lanes="true" size="8">shift</src>
@@ -1679,8 +1716,11 @@
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise ORs it with the
-      second source, optionally inverting the second source or the result.
-    </desc>
+      second source, optionally inverting the second source or the result. If
+      `signed` is set, the hardware performs an arithmetic right shift; otherwise,
+      it performs an unsigned right shift.
+   </desc>
+    <mod name="signed" start="34" size="1"/>
     <not_result/>
     <src widen="true">A</src>
     <src lanes="true" size="8">shift</src>
@@ -1711,8 +1751,11 @@
     <mod name="left" start="128" size="1" implied="true"/>
     <desc>
       Right shifts its first source by a specified amount and bitwise XORs it with the
-      second source, optionally inverting the second source or the result.
+      second source, optionally inverting the second source or the result. If
+      `signed` is set, the hardware performs an arithmetic right shift; otherwise,
+      it performs an unsigned right shift.
     </desc>
+    <mod name="signed" start="34" size="1"/>
     <not_result/>
     <src widen="true">A</src>
     <src lanes="true" size="8">shift</src>
@@ -1985,7 +2028,9 @@
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
+    <imm name="unk" start="24" size="3"/>
     <mod name="dimension" start="28" size="2"/>
+    <imm name="unk2" start="36" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
@@ -1995,6 +2040,12 @@
     <sr read="true"/>
     <sr write="true" count="4"/>
     <src>Images to read from</src>
+    <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="lod_mode" start="13" size="3"/>
+    <imm name="unk" start="24" size="3"/>
+    <mod name="dimension" start="28" size="2"/>
+    <imm name="unk2" start="36" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count/>
     <slot/>
