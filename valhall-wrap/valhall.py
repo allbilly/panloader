@@ -359,6 +359,7 @@ MODIFIERS = {
     "cmp": Modifier("condition", 32, 3),
     "clamp": Modifier("clamp", 32, 2),
     "sr_count": Modifier("staging_register_count", 33, 3, implied = True),
+    "sr_count_m1": Modifier("staging_register_count_minus_one", 36, 2, implied = True),
 
     "subgroup": Modifier("subgroup_size", 36, 2),
     "update": Modifier("update_mode", 36, 2),

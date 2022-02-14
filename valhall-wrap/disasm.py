@@ -140,7 +140,7 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
             fputs("${op.name}", fp);
 % for mod in op.modifiers:
-% if mod.name not in ["left", "staging_register_count"]:
+% if mod.name not in ["left", "staging_register_count", "staging_register_count_minus_one"]:
 <% known_bits |= ((1 << mod.size) - 1) << mod.start %>
 % if mod.size == 1:
             if (instr & BIT(${mod.start})) fputs(".${mod.name}", fp);
@@ -166,7 +166,12 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 <%
     no_comma = False
-    sr_count = "((instr >> 33) & MASK(3))" if sr.count == 0 else sr.count
+    if sr.count:
+        sr_count = sr.count
+    elif "staging_register_count_minus_one" in (mod.name for mod in op.modifiers):
+        sr_count = "(((instr >> 36) & MASK(2)) + 1)"
+    else:
+        sr_count = "((instr >> 33) & MASK(3))"
     known_bits |= 0x3F << sr.start
     if sr.count == 0:
         known_bits |= 7 << 33
