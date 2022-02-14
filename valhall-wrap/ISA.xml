@@ -506,6 +506,26 @@
     <value desc="16-bit unsigned integers">u16</value>
   </enum>
 
+  <enum name="Vartex register format">
+    <desc>Format of data loaded to / stored from registers for general memory access.</desc>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value desc="16-bit floats">f16</value>
+    <value desc="32-bit floats">f32</value>
+    <reserved/>
+    <reserved/>
+    <value desc="16-bit unsigned integers">u16</value>
+    <value desc="32-bit unsigned integers">u32</value>
+    <reserved/>
+    <reserved/>
+    <value desc="16-bit signed integers">s16</value>
+    <value desc="32-bit signed integers">s32</value>
+    <reserved/>
+    <reserved/>
+  </enum>
+
   <enum name="Staging register count" implied="true">
     <value>sr0</value>
     <value>sr1</value>
@@ -515,6 +535,13 @@
     <value>sr5</value>
     <value>sr6</value>
     <value>sr7</value>
+  </enum>
+
+  <enum name="Staging register count minus one">
+    <value>sr1</value>
+    <value>sr2</value>
+    <value>sr3</value>
+    <value>sr4</value>
   </enum>
 
   <enum name="Vector size">
@@ -2053,14 +2080,16 @@
     <slot/>
   </ins>
 
-  <ins name="TODO.VAR_TEX" title="Fused varying-texturing" opcode="0x130" unit="VT">
+  <ins name="VAR_TEX" title="Fused varying-texturing" opcode="0x130" unit="VT">
     <desc>
       Only works for FP32 varyings. Performance characteristics are similar
       to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
     </desc>
-    <sr write="true" count="4"/>
+    <sr write="true"/>
+    <mod name="vartex_register_format" start="24" size="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
+    <sr_count_m1/>
     <slot/>
     <src>Image to read from</src>
   </ins>
