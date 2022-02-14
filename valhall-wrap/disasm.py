@@ -157,8 +157,6 @@ va_disasm_instr(FILE *fp, uint64_t instr)
     known_bits |= 0xff << 40
 %>
             va_print_dest(fp, (instr >> 40), true);
-% else:
-<% known_bits |= 0xc0 << 40 %>
 % endif
 % for index, sr in enumerate(op.staging):
 % if not no_comma:
@@ -166,15 +164,17 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 % endif
 <%
     no_comma = False
-    if sr.count:
+    if sr.count > 0:
         sr_count = sr.count
-    elif "staging_register_count_minus_one" in (mod.name for mod in op.modifiers):
-        sr_count = "(((instr >> 36) & MASK(2)) + 1)"
+    elif sr.count == -1:
+        sr_count = "(((instr >> 36) & MASK(3)) + 1)"
     else:
         sr_count = "((instr >> 33) & MASK(3))"
     known_bits |= 0x3F << sr.start
     if sr.count == 0:
         known_bits |= 7 << 33
+    elif sr.count == -1:
+        known_bits |= 7 << 36
 %>
 //            assert(((instr >> ${sr.start}) & 0xC0) == ${sr.encoded_flags});
             for (unsigned i = 0; i < ${sr_count}; ++i) {
