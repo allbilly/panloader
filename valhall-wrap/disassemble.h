@@ -62,7 +62,7 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
                     continue;
                 }
                 if (brk)
-                    fprintf(fp, "\n%06X:\n", i * 8);
+                    fprintf(fp, "\n%p %06X:\n", code, i * 8);
                 brk = false;
 
 		/* Print byte pattern */
@@ -88,9 +88,9 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
 		fprintf(fp, "\n");
 	}
 
-        static int count = 0;
+        const char *dump_file_base = getenv("PANDECODE_DUMP_FILE") ?: "valhall-shader";
         char buf[256];
-        snprintf(buf, 256, "/tmp/valhall-shader-%i.bin", count++);
+        snprintf(buf, 256, "/tmp/%s-%p.bin", dump_file_base, code);
 //        fprintf(fp, "Dumping shader to '%s'\n", buf);
         int fd = creat(buf, 0666);
         write(fd, code, i * 8);
