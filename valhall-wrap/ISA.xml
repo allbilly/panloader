@@ -506,6 +506,14 @@
     <value desc="16-bit unsigned integers">u16</value>
   </enum>
 
+  <enum name="Texture format">
+    <desc>Format of data loaded to / stored from registers for general memory access.</desc>
+    <reserved/>
+    <value desc="float">float</value>
+    <value desc="signed">signed</value>
+    <value desc="unsigned">unsigned</value>
+  </enum>
+
   <enum name="Vartex register format">
     <desc>Format of data loaded to / stored from registers for general memory access.</desc>
     <reserved/>
@@ -514,16 +522,36 @@
     <reserved/>
     <value desc="16-bit floats">f16</value>
     <value desc="32-bit floats">f32</value>
-    <reserved/>
-    <reserved/>
+    <value desc="16-bit and 32-bit floats">f16f32</value>
+    <value desc="dual 32-bit floats">f32f32</value>
     <value desc="16-bit unsigned integers">u16</value>
     <value desc="32-bit unsigned integers">u32</value>
-    <reserved/>
-    <reserved/>
+    <value desc="16-bit and 32-bit unsigned integers">u16u32</value>
+    <value desc="dual 32-bit unsigned integers">u32u32</value>
     <value desc="16-bit signed integers">s16</value>
     <value desc="32-bit signed integers">s32</value>
+    <value desc="16-bit and 32-bit signed integers">s16s32</value>
+    <value desc="dual 32-bit signed integers">s32s32</value>
+  </enum>
+
+  <enum name="Component mask">
+    <desc>Format of data loaded to / stored from registers for general memory access.</desc>
     <reserved/>
-    <reserved/>
+    <value>r</value>
+    <value>g</value>
+    <value>rg</value>
+    <value>b</value>
+    <value>rb</value>
+    <value>gb</value>
+    <value>rgb</value>
+    <value>a</value>
+    <value>ra</value>
+    <value>ga</value>
+    <value>rga</value>
+    <value>ba</value>
+    <value>rba</value>
+    <value>gba</value>
+    <value>rgba</value>
   </enum>
 
   <enum name="Staging register count" implied="true">
@@ -542,6 +570,10 @@
     <value>sr2</value>
     <value>sr3</value>
     <value>sr4</value>
+    <value>sr5</value>
+    <value>sr6</value>
+    <value>sr7</value>
+    <value>sr8</value>
   </enum>
 
   <enum name="Vector size">
@@ -2052,31 +2084,37 @@
   <ins name="TEX" title="Texture load" opcode="0x128" unit="T">
     <desc>Ordinary texturing instruction using a sampler.</desc>
     <sr read="true"/>
-    <sr write="true" count="4"/>
+    <sr write="true" count="-1"/>
     <src>Image to read from</src>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
-    <imm name="unk" start="24" size="3"/>
+    <mod name="component_mask" start="22" size="4"/>
+    <mod name="texture_format" start="26" size="2"/>
     <mod name="dimension" start="28" size="2"/>
-    <imm name="unk2" start="36" size="2"/>
+    <mod name="td_related" start="30" size="1"/>
     <mod name="skip" start="39" size="1"/>
+    <mod name="dest_32bit" start="46" size="1"/>
     <sr_count/>
+    <sr_count_m1/>
     <slot/>
   </ins>
 
   <ins name="TEX_DUAL" title="Dual texture load" opcode="0x12F" unit="T">
     <sr read="true"/>
-    <sr write="true" count="4"/>
+    <sr write="true" count="-1"/>
     <src>Images to read from</src>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
-    <imm name="unk" start="24" size="3"/>
+    <mod name="component_mask" start="22" size="4"/>
+    <mod name="texture_format" start="26" size="2"/>
     <mod name="dimension" start="28" size="2"/>
-    <imm name="unk2" start="36" size="2"/>
     <mod name="skip" start="39" size="1"/>
+    <mod name="dest1_32bit" start="46" size="1"/>
+    <mod name="dest2_32bit" start="47" size="1"/>
     <sr_count/>
+    <sr_count_m1/>
     <slot/>
   </ins>
 
@@ -2085,13 +2123,27 @@
       Only works for FP32 varyings. Performance characteristics are similar
       to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
     </desc>
-    <sr write="true"/>
+    <sr write="true" count="-1"/>
     <mod name="vartex_register_format" start="24" size="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
     <sr_count_m1/>
     <slot/>
     <src>Image to read from</src>
+  </ins>
+
+  <ins name="VAR_TEX_DUAL" title="Fused varying-texturing" opcode="0x137" unit="VT">
+    <desc>
+      Only works for FP32 varyings. Performance characteristics are similar
+      to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
+    </desc>
+    <sr write="true" count="-1"/>
+    <mod name="vartex_register_format" start="24" size="4"/>
+    <mod name="dimension" start="28" size="2"/>
+    <mod name="skip" start="39" size="1"/>
+    <sr_count_m1/>
+    <slot/>
+    <src>Images to read from</src>
   </ins>
 
  <ins name="TEX_GATHER" title="Texel fetch" opcode="0x129" unit="T">
