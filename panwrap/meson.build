@@ -8,13 +8,13 @@ srcs = [
     '../valhall-wrap/decode.c',
     '../valhall-wrap/miniwrap.c',
     '../valhall-wrap/pan_core.c',
-    valhall_disassemble_c,
 ]
 
 panwrap_tmp = shared_library(
     'panwrapx',
     srcs,
     include_directories: inc,
+    link_with : dis_lib,
     dependencies: [
         common_dep, idep_pack_h,
     ],

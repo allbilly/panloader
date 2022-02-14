@@ -7,6 +7,12 @@ valhall_disassemble_c = custom_target(
   depend_files : files('valhall.py'),
 )
 
+dis_lib = static_library(
+  'valhall_disassemble',
+  valhall_disassemble_c,
+  include_directories : inc,
+)
+
 pack_h = custom_target(
   'pack.h',
   input : ['gen_pack.py', 'valhall.xml'],
@@ -18,4 +24,11 @@ pack_h = custom_target(
 idep_pack_h = declare_dependency(
   sources : [pack_h],
   include_directories : include_directories('.'),
+)
+
+executable(
+  'disassembler',
+  'disassembler.c',
+  include_directories : inc,
+  link_with : dis_lib,
 )
