@@ -781,7 +781,7 @@ int ioctl(int fd, int _request, ...)
                         break;
                 }
                 case IOCTL_CASE(MALI_IOCTL_MEM_EXEC_INIT):
-                    fprintf(stderr, "pages: %"PRIx64"\n", ((uint64_t*)ptr)[0]);
+                    printf("pages: %"PRIx64"\n", ((uint64_t*)ptr)[0]);
                     /* fallthrough */
                 case IOCTL_CASE(MALI_IOCTL_SET_FLAGS):
                 case IOCTL_CASE(MALI_IOCTL_SYNC): /* Getting sync stuff needs to be handled properly for things to work! I think... */

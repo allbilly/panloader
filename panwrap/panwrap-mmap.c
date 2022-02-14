@@ -96,8 +96,6 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			mem->flags & MALI_MEM_PROT_GPU_EX ? "shader" : "memory",
 			mem->allocation_number);
 
-        fprintf(stderr, "%s\n", name);
-
 	pandecode_inject_mmap(gpu_va, addr, length, name, mem->flags);
 
         // todo: what if a BO gets mmapped twice?
