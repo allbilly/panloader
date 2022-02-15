@@ -2058,9 +2058,8 @@
   <ins name="TODO.IMAGE_ATOM" title="Atomic operations on memory" opcode="0x68" unit="LS">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
-    <sr read="true" write="true"/>
+    <sr write="true"/>
     <src/>
-    <imm name="operation" start="24" size="6"/>
     <sr_count/>
     <slot/>
   </ins>
@@ -2070,7 +2069,6 @@
     <mod name="i32" start="17" size="1"/>
     <sr write="true"/>
     <src/>
-    <imm name="operation" start="24" size="6"/>
     <sr_count/>
     <slot/>
   </ins>
@@ -2080,7 +2078,6 @@
     <mod name="i32" start="17" size="1"/>
     <sr read="true" write="true"/>
     <src/>
-    <imm name="operation" start="24" size="6"/>
     <sr_count/>
     <slot/>
   </ins>
