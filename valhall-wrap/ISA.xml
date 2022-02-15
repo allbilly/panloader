@@ -510,8 +510,8 @@
     <desc>Format of data loaded to / stored from registers for general memory access.</desc>
     <reserved/>
     <value desc="float">float</value>
-    <value desc="signed">signed</value>
     <value desc="unsigned">unsigned</value>
+    <value desc="signed">signed</value>
   </enum>
 
   <enum name="Vartex register format">
@@ -2070,11 +2070,15 @@
   <ins name="TEX_FETCH" title="Texel fetch" opcode="0x125" unit="T">
     <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
-    <sr write="true" count="4"/>
+    <sr write="true" count="-1"/>
     <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="component_mask" start="22" size="4"/>
+    <mod name="texture_format" start="26" size="2"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
+    <mod name="dest_32bit" start="46" size="1"/>
     <sr_count/>
+    <sr_count_m1/>
     <slot/>
     <src>Image to read from</src>
   </ins>
