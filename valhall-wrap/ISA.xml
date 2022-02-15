@@ -882,9 +882,29 @@
     <slot/>
     <sr_count/>
     <sr write="true"/>
-    <src>X/Y coordinates (16:16)</src>
+    <src widen="true" size="16">X/Y coordinates (16:16)</src>
     <src>Z/W coordinates (16:16)</src>
     <imm name="index" start="20" size="4"/>
+  </ins>
+
+  <ins name="LEA_IMAGE" title="Load effective address of image texel" opcode="0x77" unit="LS">
+    <desc>
+      Load the effective address of a texel from the image specified with the
+      third source. Returns three staging register: the low/high
+      32-bits of the address and the internal conversion descriptor. The format
+      of the internal conversion descriptor is compatible with Bifrost but
+      omits the register format, as this is specified with the ST_CVT
+      instruction on Valhall.
+
+      Coordinates are specified as 16-bit integers, packed into 32-bit sources.
+    </desc>
+    <vecsize/>
+    <slot/>
+    <sr_count/>
+    <sr write="true"/>
+    <src widen="true" size="16">X/Y coordinates (16:16)</src>
+    <src>Z/W coordinates (16:16)</src>
+    <src>Image to load address from</src>
   </ins>
 
   <ins name="LD_BUFFER.i8" title="Global memory load" opcode="0x6a" opcode2="0" unit="LS">
@@ -2069,6 +2089,7 @@
     <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
     <sr write="true" count="-1"/>
+    <mod name="array" start="10" size="1"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="component_mask" start="22" size="4"/>
     <mod name="texture_format" start="26" size="2"/>
@@ -2086,6 +2107,7 @@
     <sr read="true"/>
     <sr write="true" count="-1"/>
     <src>Image to read from</src>
+    <mod name="array" start="10" size="1"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
@@ -2104,6 +2126,7 @@
     <sr read="true"/>
     <sr write="true" count="-1"/>
     <src>Images to read from</src>
+    <mod name="array" start="10" size="1"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
     <mod name="lod_mode" start="13" size="3"/>
@@ -2118,13 +2141,15 @@
     <slot/>
   </ins>
 
- <ins name="TEX_GATHER" title="Texel fetch" opcode="0x129" unit="T">
+ <ins name="TEX_GATHER" title="Texture gather" opcode="0x129" unit="T">
     <desc>Unfiltered textured instruction.</desc>
     <sr read="true"/>
     <sr write="true" count="-1"/>
     <src>Image to read from</src>
+    <mod name="array" start="10" size="1"/>
     <mod name="explicit_offset" start="11" size="1"/>
     <mod name="shadow" start="12" size="1"/>
+    <imm name="component" start="14" size="2"/>
     <mod name="component_mask" start="22" size="4"/>
     <mod name="texture_format" start="26" size="2"/>
     <mod name="dimension" start="28" size="2"/>
@@ -2151,7 +2176,7 @@
     <src>Image to read from</src>
   </ins>
 
-  <ins name="VAR_TEX_DUAL" title="Fused varying-texturing" opcode="0x137" unit="VT">
+  <ins name="VAR_TEX_DUAL" title="Fused varying-dual texturing" opcode="0x137" unit="VT">
     <desc>
       Only works for FP32 varyings. Performance characteristics are similar
       to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
@@ -2167,7 +2192,24 @@
     <src>Images to read from</src>
   </ins>
 
- <ins name="VAR_TEX_GATHER" title="Texel fetch" opcode="0x131" unit="VT">
+  <ins name="VAR_TEX_FETCH" title="Fused varying-texel fetch" opcode="0x138" unit="VT">
+    <desc>
+      Rare because the blob usually uses , so some fields are unknown.
+
+      Only works for FP32 varyings. Performance characteristics are similar
+      to LD_VAR_IMM_F32.v2.f32 followed by TEX_FETCH, using both V and T units.
+    </desc>
+    <sr write="true" count="-1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="vartex_register_format" start="24" size="4"/>
+    <mod name="dimension" start="28" size="2"/>
+    <mod name="skip" start="39" size="1"/>
+    <sr_count_m1/>
+    <slot/>
+    <src>Images to read from</src>
+  </ins>
+
+ <ins name="VAR_TEX_GATHER" title="Fused varying-texture gather" opcode="0x131" unit="VT">
     <desc>Unfiltered textured instruction.</desc>
     <sr write="true" count="-1"/>
     <mod name="shadow" start="12" size="1"/>
