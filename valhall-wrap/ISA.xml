@@ -817,6 +817,7 @@
     <slot/>
     <src/>
     <imm name="index" start="16" size="8"/>
+    <constval start="40" value="0x80"/>
   </group>
 
   <group name="LD_VAR_IMM_F32_V10" title="Load immediate varying" unit="V">
@@ -879,11 +880,9 @@
     <slot/>
     <sr_count/>
     <sr write="true"/>
-    <imm name="unk" start="36" size="4"/>
     <src>X/Y coordinates (16:16)</src>
     <src>Z/W coordinates (16:16)</src>
     <imm name="index" start="20" size="4"/>
-    <imm name="unk2" start="16" size="4"/>
   </ins>
 
   <ins name="LD_BUFFER.i8" title="Global memory load" opcode="0x6a" opcode2="0" unit="LS">
@@ -1050,7 +1049,6 @@
     <sr write="true"/>
     <sr_count/>
     <slot/>
-    <imm name="unk" start="8" size="4"/>
     <src>Linear ID</src>
   </ins>
 
@@ -1179,7 +1177,6 @@
     <src>64-bit address to store to (low)</src>
     <src>64-bit address to store to (high)</src>
     <src>Internal conversion descriptor</src>
-    <imm name="unk" start="36" size="4"/>
   </ins>
 
   <ins name="LD_TILE" title="Load from tilebuffer" opcode="0x78" unit="NONE">
@@ -1233,6 +1230,7 @@
     <sr_count/>
     <vecsize/>
     <regfmt/>
+    <constval start="40" value="0x40"/>
   </ins>
 
   <ins name="ATEST" title="Alpha test" opcode="0x7D" unit="NONE">
@@ -1246,6 +1244,7 @@
     <src swizzle="true">Alpha value (render target 0)</src>
     <src/>
     <sr_count/>
+    <constval start="40" value="0x80"/>
   </ins>
 
   <ins name="ZS_EMIT" title="Depth/stencil write" opcode="0x7E" unit="NONE">
@@ -2039,7 +2038,6 @@
   <ins name="TODO.IMAGE_ATOM" title="Atomic operations on memory" opcode="0x68" unit="LS">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
-    <mod name="unk" start="23" size="1"/>
     <sr read="true" write="true"/>
     <src/>
     <imm name="operation" start="24" size="6"/>
@@ -2050,7 +2048,6 @@
   <ins name="TODO.ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69" unit="LS">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
-    <mod name="unk" start="23" size="1"/>
     <sr write="true"/>
     <src/>
     <imm name="operation" start="24" size="6"/>
@@ -2061,7 +2058,6 @@
   <ins name="TODO.ATOM_C" title="Atomic operations on memory" opcode="0x120" unit="LS">
     <!-- TODO -->
     <mod name="i32" start="17" size="1"/>
-    <mod name="unk" start="23" size="1"/>
     <sr read="true" write="true"/>
     <src/>
     <imm name="operation" start="24" size="6"/>
