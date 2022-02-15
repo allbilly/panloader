@@ -2114,12 +2114,31 @@
     <slot/>
   </ins>
 
+ <ins name="TEX_GATHER" title="Texel fetch" opcode="0x129" unit="T">
+    <desc>Unfiltered textured instruction.</desc>
+    <sr read="true"/>
+    <sr write="true" count="-1"/>
+    <src>Image to read from</src>
+    <mod name="explicit_offset" start="11" size="1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="component_mask" start="22" size="4"/>
+    <mod name="texture_format" start="26" size="2"/>
+    <mod name="dimension" start="28" size="2"/>
+    <mod name="skip" start="39" size="1"/>
+    <mod name="dest1_32bit" start="46" size="1"/>
+    <sr_count/>
+    <sr_count_m1/>
+    <slot/>
+  </ins>
+
   <ins name="VAR_TEX" title="Fused varying-texturing" opcode="0x130" unit="VT">
     <desc>
       Only works for FP32 varyings. Performance characteristics are similar
       to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
     </desc>
     <sr write="true" count="-1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="lod_mode" start="13" size="3"/>
     <mod name="vartex_register_format" start="24" size="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
@@ -2134,6 +2153,8 @@
       to LD_VAR_IMM_F32.v2.f32 followed by TEX, using both V and T units.
     </desc>
     <sr write="true" count="-1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <mod name="lod_mode" start="13" size="3"/>
     <mod name="vartex_register_format" start="24" size="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
@@ -2142,28 +2163,18 @@
     <src>Images to read from</src>
   </ins>
 
- <ins name="TEX_GATHER" title="Texel fetch" opcode="0x129" unit="T">
-    <desc>Unfiltered textured instruction.</desc>
-    <sr read="true"/>
-    <sr write="true" count="4"/>
-    <mod name="explicit_offset" start="11" size="1"/>
-    <mod name="dimension" start="28" size="2"/>
-    <mod name="skip" start="39" size="1"/>
-    <sr_count/>
-    <slot/>
-    <imm name="unk" start="0" size="8"/>
-  </ins>
-
  <ins name="VAR_TEX_GATHER" title="Texel fetch" opcode="0x131" unit="VT">
     <desc>Unfiltered textured instruction.</desc>
-    <!-- TODO: Count is only 4 for f32.. -->
-    <sr write="true" count="4"/>
+    <sr write="true" count="-1"/>
+    <mod name="shadow" start="12" size="1"/>
+    <imm name="component" start="14" size="2"/>
+    <mod name="vartex_register_format" start="24" size="4"/>
     <mod name="dimension" start="28" size="2"/>
     <mod name="skip" start="39" size="1"/>
-<!--    <mod name="f32" start="37" size="1"/> -->
-    <imm name="unk" start="24" size="4"/>
+    <sr_count_m1/>
     <slot/>
     <src>Image to read from</src>
+    <constval start="40" value="0x80"/>
   </ins>
 
   <ins name="FMA_RSCALE.f32" title="Fused floating-point multiply add with exponent bias" dests="1" opcode="0x160" unit="FMA">
