@@ -159,7 +159,7 @@
     <reserved/>
     <reserved/>
     <value desc="Program counter">program_counter</value>
-    <reserved/>
+    <value desc="Program counter high">program_counter_hi</value>
   </enum>
 
   <enum name="Swizzles (8-bit)">
@@ -723,6 +723,7 @@
     <src lane="37">Value to compare against zero</src>
     <imm name="offset" start="8" size="27" signed="true"/>
     <mod name="eq" start="36" size="1"/>
+    <constval start="40" value="0xc0"/>
   </ins>
 
   <ins name="DISCARD.f32" title="Discard fragment" opcode="0x20" unit="CVT">
@@ -746,6 +747,7 @@
     <src>Branch target</src>
     <mod name="eq" start="36" size="1"/>
     <mod name="absolute" start="40" size="1"/>
+    <constval start="40" value="0xc0"/>
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45" unit="NONE">
