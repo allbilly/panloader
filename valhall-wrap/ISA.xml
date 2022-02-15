@@ -702,6 +702,7 @@
       by the first actual instruction of the block, to reconcile dependencies
       after a branch. Also useful as the sole instruction of an empty shader.
     </desc>
+    <flags read="true" write="true"/>
   </ins>
 
   <ins name="BRANCHZ" title="Compare to zero and branch" dests="0" opcode="0x1F" unit="CVT">
@@ -723,7 +724,7 @@
     <src lane="37">Value to compare against zero</src>
     <imm name="offset" start="8" size="27" signed="true"/>
     <mod name="eq" start="36" size="1"/>
-    <constval start="40" value="0xc0"/>
+    <flags read="true" write="true"/>
   </ins>
 
   <ins name="DISCARD.f32" title="Discard fragment" opcode="0x20" unit="CVT">
@@ -747,7 +748,7 @@
     <src>Branch target</src>
     <mod name="eq" start="36" size="1"/>
     <mod name="absolute" start="40" size="1"/>
-    <constval start="40" value="0xc0"/>
+    <flags read="true" write="true"/>
   </ins>
 
   <ins name="BARRIER" title="Execution and memory barrier" opcode="0x45" unit="NONE">
@@ -819,7 +820,6 @@
     <slot/>
     <src/>
     <imm name="index" start="16" size="8"/>
-    <constval start="40" value="0x80"/>
   </group>
 
   <group name="LD_VAR_IMM_F32_V10" title="Load immediate varying" unit="V">
@@ -1232,7 +1232,6 @@
     <sr_count/>
     <vecsize/>
     <regfmt/>
-    <constval start="40" value="0x40"/>
   </ins>
 
   <ins name="ATEST" title="Alpha test" opcode="0x7D" unit="NONE">
@@ -1246,7 +1245,6 @@
     <src swizzle="true">Alpha value (render target 0)</src>
     <src/>
     <sr_count/>
-    <constval start="40" value="0x80"/>
   </ins>
 
   <ins name="ZS_EMIT" title="Depth/stencil write" opcode="0x7E" unit="NONE">
@@ -2180,7 +2178,6 @@
     <sr_count_m1/>
     <slot/>
     <src>Image to read from</src>
-    <constval start="40" value="0x80"/>
   </ins>
 
   <ins name="FMA_RSCALE.f32" title="Fused floating-point multiply add with exponent bias" dests="1" opcode="0x160" unit="FMA">

@@ -131,6 +131,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 <%
     no_comma = True
     known_bits = 0xffff << 48
+    flip_bits = op.constval
+    sr_dir = 0
     if ambiguous:
         known_bits |= op.secondary_mask << op.secondary_shift
 %>
@@ -163,11 +165,13 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fputs(", ", fp);
 % endif
 <%
+    sr_dir |= sr.encoded_flags << 40
     no_comma = False
     if sr.count > 0:
         sr_count = sr.count
     elif sr.count == -1:
         sr_count = "(((instr >> 36) & MASK(3)) + 1)"
+        sr_dir = 0
     else:
         sr_count = "((instr >> 33) & MASK(3))"
     known_bits |= 0x3F << sr.start
@@ -233,9 +237,9 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fprintf(fp, ", ${prefix}${fmt}", (uint32_t) ${"SEXT(" if imm.signed else ""}
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
-    unk_bits &= ${hex(((1 << 64) - 1) ^ known_bits)}ULL;
-% if op.constval:
-    unk_bits ^= ${hex(op.constval)}ULL;
+            unk_bits &= ${hex(((1 << 64) - 1) ^ known_bits)}ULL;
+% if flip_bits | sr_dir:
+            unk_bits ^= ${hex(flip_bits | sr_dir)}ULL;
 % endif
 % if ambiguous:
         }

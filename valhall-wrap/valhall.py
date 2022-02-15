@@ -222,6 +222,12 @@ def build_imm(el):
     return Immediate(el.attrib['name'], int(el.attrib['start']),
             int(el.attrib['size']), bool(el.attrib.get('signed', False)))
 
+def build_flags(el):
+    r = xmlbool(el.attrib.get('read', 'false'))
+    w = xmlbool(el.attrib.get('write', 'false'))
+    encoded_flags = (0x80 if w else 0) | (0x40 if r else 0)
+    return encoded_flags << 40
+
 def build_staging(i, el):
     r = xmlbool(el.attrib.get('read', 'false'))
     w = xmlbool(el.attrib.get('write', 'false'))
@@ -255,6 +261,8 @@ def build_instr(el, overrides = {}):
     constval = 0
     for const in el.findall('constval'):
         constval |= int(const.get('value'), base=0) << int(const.get('start'))
+    for const in el.findall('flags'):
+        constval |= build_flags(const)
 
     # TODO: This should be fixed another way..
     if name == "FRSCALE.f32":
