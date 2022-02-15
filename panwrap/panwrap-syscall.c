@@ -41,12 +41,24 @@
 
 #include "props-6221.h"
 
+#ifdef __aarch64__
+#define PANWRAP_CSF
+#define IS_CSF 1
+#else
+#define PANWRAP_JM
+#define IS_CSF 0
+#endif
+
 // 0: don't fake anything
 // 1: fake things, still call kernel
 // 2: fake everything, don't call kernel
 // 3: use panfrost for BOs, don't submit GPU jobs
 // 4: use panfrost kernel driver
+#ifdef PANWRAP_CSF
 static int fake = 0;
+#else
+static int fake = 2;
+#endif
 
 struct panfrost_device *pan_dev;
 
@@ -131,7 +143,7 @@ ioctl_get_info(unsigned long int request)
 }
 
 static int mali_fd = 0;
-//static int mali_fd_write = 0;
+static int mali_fd_write = 0;
 static LIST_HEAD(allocations);
 static LIST_HEAD(mmaps);
 
@@ -152,12 +164,26 @@ panwrap_at_exit(void)
         abort();
 }
 
-static void
-panwrap_after_open(void)
+
+// Haaaaack!
+pthread_t main_thread;
+
+int
+my_sync_object_wait(int a, int b, int c, int d)
 {
+        printf("sync_object %x %x %x %x\n", a, b, c, d);
+        return 1;
+}
+
+static void
+panwrap_on_open(void)
+{
+        const char *fake_env = getenv("FAKE");
+        if (fake_env)
+                fake = strtol(fake_env, NULL, 10);
+
         // TODO: Don't do this if running with real hw
-        if (true)
-        {
+        if (true) {
                 const char *fns[] = {
                         "osup_sync_object_wait",
                         "osup_sync_object_timedwait",
@@ -179,9 +205,17 @@ panwrap_after_open(void)
                 }
         }
 
-        const char *fake_env = getenv("FAKE");
-        if (fake_env)
-                fake = strtol(fake_env, NULL, 10);
+        if (!IS_CSF && fake > 1) {
+                int pipefd[2];
+                pipe(pipefd);
+                mali_fd_write = pipefd[1];
+                dup2(pipefd[0], mali_fd);
+
+                /* Avoid symbol versioning problems */
+                int (*fcntl_ptr)(int, int, int) = dlsym(RTLD_DEFAULT, "fcntl");
+
+                fcntl_ptr(mali_fd, F_SETFL, fcntl_ptr(mali_fd, F_GETFL, 0) | O_NONBLOCK);
+        }
 
         if (fake >= 3) {
 //                pan_dev = panblob_create_device();
@@ -213,31 +247,31 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
             // todo; base this on 'fake'..
 //                ret = func("/dev/null", O_RDWR);
 		mali_fd = ret;
-                panwrap_after_open();
+                panwrap_on_open();
         }
 	UNLOCK();
 
 	return ret;
 }
 
-#ifdef IS_OPEN64_SEPERATE_SYMBOL
 int
-__open64_2(const char *path, int flags)
+__open_2(const char *path, int flags)
 {
-	PROLOG(__open64_2);
+	PROLOG(__open_2);
 
-        printf("open64\n");
+        printf("open2\n");
 
         if (strcmp(path, "/dev/mali0") == 0) {
-                /* TODO: Set up the pipe here? */
-                int ret = orig___open64_2("/dev/null", O_RDWR);
-                mali_fd = ret;
-                return ret;
+                panwrap_on_open();
+                if (fake > 1) {
+                        int ret = orig___open_2("/dev/null", O_RDWR);
+                        mali_fd = ret;
+                        return ret;
+                }
         }
 
-	return orig___open64_2(path, flags);
+	return orig___open_2(path, flags);
 }
-#endif
 
 int
 open(const char *path, int flags, ...)
@@ -257,43 +291,14 @@ open(const char *path, int flags, ...)
 
 #define PANFROST_JD_REQ_FS        (1 << 0)
 
-// Haaaaack!
-pthread_t main_thread;
-
-int
-my_sync_object_wait(int a, int b, int c, int d)
-{
-        printf("sync_object %x %x %x %x\n", a, b, c, d);
-        return 1;
-}
-
-#if 0
+#ifdef PANWRAP_JM
 int
 __fxstat (int vers, int fd, struct stat *buf)
 {
         PROLOG(__fxstat);
 
-        // This is the first contact we get with /dev/mali0
-        printf("fxstat %i fd %i\n", vers, fd);
-
         if (fd != mali_fd)
                 return orig___fxstat(vers, fd, buf);
-
-        main_thread = pthread_self();
-
-        panwrap_after_open();
-
-        if (fake > 1) {
-                int pipefd[2];
-                pipe(pipefd);
-                mali_fd_write = pipefd[1];
-                dup2(pipefd[0], mali_fd);
-
-                /* Avoid symbol versioning problems */
-                int (*fcntl_ptr)(int, int, int) = dlsym(RTLD_DEFAULT, "fcntl");
-
-                fcntl_ptr(mali_fd, F_SETFL, fcntl_ptr(mali_fd, F_GETFL, 0) | O_NONBLOCK);
-        }
 
         if (fake) {
                 printf("faking fstat\n");
@@ -740,7 +745,7 @@ int ioctl(int fd, int _request, ...)
                 case IOCTL_CASE(MALI_IOCTL_CS_QUEUE_BIND): {
                     union kbase_ioctl_cs_queue_bind *args = ptr;
                     printf("bind %"PRIx64" handle %i csi %i\n", args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
-                    memset((void *)args->in.buffer_gpu_addr, 0xfa, 65536);
+                    memset((void *)(uintptr_t)args->in.buffer_gpu_addr, 0xfa, 65536);
                     pandecode_cs_queue_bind(args->in.buffer_gpu_addr, args->in.group_handle, args->in.csi_index);
 //                    args->out.mmap_handle = 0x123456;
                     break;
@@ -1087,8 +1092,13 @@ int ioctl(int fd, int _request, ...)
 
                                memcpy(buf, props_g72, ret);
 
+#ifdef PANWRAP_CSF
                                buf8[4] = 0x02;
                                buf8[5] = 0xa0;
+#else
+                               buf8[4] = 0x91;
+                               buf8[5] = 0x90;
+#endif
                        }
                }
 
