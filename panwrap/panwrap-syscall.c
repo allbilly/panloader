@@ -176,7 +176,7 @@ my_sync_object_wait(int a, int b, int c, int d)
 }
 
 static void
-panwrap_on_open(void)
+panwrap_after_open(void)
 {
         const char *fake_env = getenv("FAKE");
         if (fake_env)
@@ -247,7 +247,7 @@ panwrap_open_wrap(open_func *func, const char *path, int flags, va_list args)
             // todo; base this on 'fake'..
 //                ret = func("/dev/null", O_RDWR);
 		mali_fd = ret;
-                panwrap_on_open();
+                panwrap_after_open();
         }
 	UNLOCK();
 
@@ -262,12 +262,12 @@ __open_2(const char *path, int flags)
         printf("open2\n");
 
         if (strcmp(path, "/dev/mali0") == 0) {
-                panwrap_on_open();
-                if (fake > 1) {
-                        int ret = orig___open_2("/dev/null", O_RDWR);
-                        mali_fd = ret;
-                        return ret;
-                }
+            // TODO: What if fake is not set?
+            int ret = orig___open_2("/dev/null", O_RDWR);
+            mali_fd = ret;
+
+            panwrap_after_open();
+            return mali_fd;
         }
 
 	return orig___open_2(path, flags);
@@ -532,12 +532,12 @@ sem_wait(void *sem)
         int (*orig_sem_wait_t)(void *sem, const struct timespec *restrict abs_timeout) = dlsym(RTLD_NEXT, "sem_timedwait");
         struct timespec ts;
         if (mali_fd) {
-                printf("sem_wait %i %p!\n", gettid(), sem);
+//                printf("sem_wait %i %p!\n", gettid(), sem);
                 clock_gettime(CLOCK_REALTIME, &ts);
                 ts.tv_sec += 2;
                 int ret = orig_sem_wait_t(sem, &ts);
-                printf("wait ret %i %i\n", gettid(), ret);
-                return 0;
+//                printf("wait ret %i %i\n", gettid(), ret);
+                return ret & 0;
         }
 
         return orig_sem_wait(sem);
@@ -771,6 +771,7 @@ int ioctl(int fd, int _request, ...)
                         break;
                 }
                 case IOCTL_CASE(MALI_IOCTL_POST_TERM): {
+                    printf("DONE_POST_TERM!\n");
                         done_post_term = true;
                         if (fake > 1) {
                                 /* Add another event to trigger the poll early
@@ -813,8 +814,7 @@ int ioctl(int fd, int _request, ...)
                                 void *out = aligned_alloc(4096, size);
                                 memset(out, 0, size);
                                 args->out.gpu_va = (uintptr_t)out;
-                                // GPU needs_mmap or smthing
-                                args->out.flags = 0;
+                                args->out.flags = flags;
                                 skip = true;
                                 printf(", out=%p\n", out);
                         } else if (fake >= 3) {
