@@ -140,7 +140,7 @@ hexdump(FILE *fp, const uint8_t *hex, size_t cnt,
          // TODO: What if cnt % 16 != 0?
          for (unsigned j = i; j < cnt; j += 16) {
             uint64_t *val = (uint64_t *)&hex[j];
-            void *xref = xrefs[j / 16].head;
+            void *xref = xrefs ? xrefs[j / 16].head : NULL;
             uint64_t local[2];
             // GCC *still* still uses two ldr and not ldp..
             memcpy(local, val, 16);

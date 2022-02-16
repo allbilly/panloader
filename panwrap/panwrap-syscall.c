@@ -326,7 +326,7 @@ static pthread_mutex_t events_lock;
 #define MAX_PENDING_EVENTS 256
 static struct mali_jd_event_v2 pending_events[MAX_PENDING_EVENTS];
 static int pending_events_head; // Write to head
-//static int pending_events_tail; // Read from tail
+static int pending_events_tail; // Read from tail
 
 bool done_post_term;
 
@@ -438,9 +438,9 @@ int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
 }
 #endif
 
-#if 0
+#ifdef PANWRAP_JM
 int
-axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
+__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
 {
         printf("X(%i) poll", mali_fd);
         for (int i = 0; i < __nfds; ++i)
@@ -478,7 +478,6 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
                         ret = i;
                         printf("poll returning early with atom %i (%i:%i)\n", atom, pending_events_head, pending_events_tail);
 
-#ifndef __aarch64__
                         if (done_post_term) {
                                 /* Open /dev/null writeonly so that trying to
                                  * read it will give EBADF and cause the
@@ -486,7 +485,6 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
                                 int fd = open("/dev/null", O_WRONLY);
                                 dup2(fd, mali_fd);
                         }
-#endif
                 } else {
                         printf("still no event\n");
                         // ISTR this not working as expected..
@@ -498,14 +496,8 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
         }
 
         printf("poll returning normally\n");
-#ifdef __aarch64__
-//        PROLOG(ppoll);
-//        int poll_ret = orig_ppoll(__fds, __nfds, tmo_p, sigmask);
-        int poll_ret = -1;
-#else
         PROLOG(__poll_chk);
         int poll_ret = orig___poll_chk(__fds, __nfds, __timeout, __fdslen);
-#endif
 
         if (ret != -1) {
                 __fds[ret].events = POLLIN;
@@ -531,8 +523,9 @@ axaxax__poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE
 }
 #endif
 
+#ifdef PANWRAP_JM
 int
-axaxsem_wait(void *sem)
+sem_wait(void *sem)
 {
         // We can't use PROLOG because these functions are in libpthread
         int (*orig_sem_wait)(void *sem) = dlsym(RTLD_NEXT, "sem_wait");
@@ -549,6 +542,7 @@ axaxsem_wait(void *sem)
 
         return orig_sem_wait(sem);
 }
+#endif
 
 int
 axaxsem_post(void *sem)
@@ -941,6 +935,8 @@ int ioctl(int fd, int _request, ...)
                         ret = orig_ioctl(fd, request, ptr);
         }
 
+        /* TODO: Do something about this bit */
+#if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		const struct mali_ioctl_job_submit *js = ptr;
 		if (sizeof(struct mali_jd_atom) == js->stride) {
@@ -1009,9 +1005,9 @@ int ioctl(int fd, int _request, ...)
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
+#endif
 
 
-#if 0
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		usleep(1000);
 		const struct mali_ioctl_job_submit *js = ptr;
@@ -1048,7 +1044,6 @@ int ioctl(int fd, int _request, ...)
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
-#endif
 
 
 	/* Track memory allocation if needed  */
