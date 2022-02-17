@@ -608,6 +608,41 @@
     <value desc="Thread local storage">tl</value>
   </enum>
 
+  <enum name="Atom OPC">
+    <reserved/>
+    <reserved/>
+    <value>aadd</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value>asmin</value>
+    <value>asmax</value>
+    <value>aumin</value>
+    <value>aumax</value>
+    <value>aand</value>
+    <value>aor</value>
+    <value>axor</value>
+    <value>axchg</value>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <reserved/>
+    <value>acmpxchg</value>
+  </enum>
+
   <enum name="Subgroup size">
     <desc>
       Selects the effective subgroup size from subgroup operations. The hardware
@@ -1641,9 +1676,11 @@
     <saturate/>
   </group>
 
-  <group name="SHADDX2" title="Maybe similar to SHADDX" dests="1" opcode2="6" unit="CVT">
+  <group name="SHADDX_WLS" title="SHADDX for workgroup-local storage" dests="1" opcode2="6" unit="CVT">
     <desc>
-      What this instruction does is unknown.
+      Similar to SHADDX, but only used for loading offsets into
+      WLS. Usually this is only required for atomic operations, which
+      cannot directly use wls_pointer as an address.
     </desc>
     <ins name="SHADDX2.u64" opcode="0x1A3"/>
     <ins name="SHADDX2.s64" opcode="0x1AB"/>
@@ -2055,26 +2092,38 @@
     <imm name="constant" start="8" size="32"/>
   </ins>
 
-  <ins name="TODO.IMAGE_ATOM" title="Atomic operations on memory" opcode="0x68" unit="LS">
-    <!-- TODO -->
+  <ins name="ATOM_C1" title="Increment/decrement atomic counters" opcode="0x69" unit="LS">
+    <desc>
+      Increment or decrement an atomic counter value. To just fetch a
+      value, use ATOM_C.
+    </desc>
     <sr write="true"/>
     <src/>
+    <imm name="offset" start="8" size="8"/>
+    <mod name="decrement" start="22" size="1"/>
+    <constval start="26" value="6"/>
     <sr_count/>
     <slot/>
   </ins>
 
-  <ins name="TODO.ATOM_C1" title="Atomic operations on memory with 1" opcode="0x69" unit="LS">
-    <!-- TODO -->
-    <sr write="true"/>
-    <src/>
-    <sr_count/>
-    <slot/>
-  </ins>
-
-  <ins name="TODO.ATOM_C" title="Atomic operations on memory" opcode="0x120" unit="LS">
-    <!-- TODO -->
+  <ins name="ATOM_C" title="Atomic operations on memory" opcode="0x120" unit="LS">
     <sr read="true" write="true"/>
     <src/>
+    <imm name="offset" start="8" size="8"/>
+    <imm name="meta" start="16" size="6"/>
+    <mod name="atom_opc" start="22" size="5"/>
+    <constval start="26" value="6"/>
+    <sr_count/>
+    <slot/>
+  </ins>
+
+  <ins name="ATOM_C_RETURN" title="Atomic operations on memory" opcode="0x68" unit="LS">
+    <sr read="true"/>
+    <src/>
+    <imm name="offset" start="8" size="8"/>
+    <imm name="meta" start="16" size="6"/>
+    <mod name="atom_opc" start="22" size="5"/>
+    <constval start="26" value="6"/>
     <sr_count/>
     <slot/>
   </ins>
