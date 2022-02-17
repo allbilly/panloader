@@ -182,8 +182,8 @@ va_disasm_instr(FILE *fp, uint64_t instr)
 %>
 //            assert(((instr >> ${sr.start}) & 0xC0) == ${sr.encoded_flags});
             for (unsigned i = 0; i < ${sr_count}; ++i) {
-                fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
-                        (uint32_t) (((instr >> ${sr.start}) & 0x3F) + i));
+                    fprintf(fp, "%sr%u", (i == 0) ? "@" : ":",
+                            (uint32_t) (((instr >> ${sr.start}) & 0x3F) + i));
             }
 % endfor
 % for i, src in enumerate(op.srcs):
@@ -237,6 +237,11 @@ va_disasm_instr(FILE *fp, uint64_t instr)
             fprintf(fp, ", ${prefix}${fmt}", (uint32_t) ${"SEXT(" if imm.signed else ""}
                     ((instr >> ${imm.start}) & MASK(${imm.size})) ${f", {imm.size})" if imm.signed else ""});
 % endfor
+% if sr_dir:
+            /* The direction might not match if we have no staging registers */
+            if (!((instr >> 33) & MASK(3)))
+                    unk_bits = ((unk_bits << 18) >> 18) | ${hex(sr_dir)}ULL;
+% endif
             unk_bits &= ${hex(((1 << 64) - 1) ^ known_bits)}ULL;
 % if flip_bits | sr_dir:
             unk_bits ^= ${hex(flip_bits | sr_dir)}ULL;
