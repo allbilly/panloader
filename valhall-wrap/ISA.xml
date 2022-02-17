@@ -2156,7 +2156,7 @@
     <mod name="component_mask" start="22" size="4"/>
     <mod name="texture_format" start="26" size="2"/>
     <mod name="dimension" start="28" size="2"/>
-    <mod name="td_related" start="30" size="1"/>
+    <mod name="unk" start="30" size="1"/>
     <mod name="skip" start="39" size="1"/>
     <mod name="dest_32bit" start="46" size="1"/>
     <sr_count/>
