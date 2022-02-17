@@ -326,7 +326,9 @@ static pthread_mutex_t events_lock;
 #define MAX_PENDING_EVENTS 256
 static struct mali_jd_event_v2 pending_events[MAX_PENDING_EVENTS];
 static int pending_events_head; // Write to head
+#ifdef PANWRAP_JM
 static int pending_events_tail; // Read from tail
+#endif
 
 bool done_post_term;
 
@@ -442,6 +444,9 @@ int poll(struct pollfd *__fds, nfds_t __nfds, int __timeout)
 int
 __poll_chk(struct pollfd *__fds, nfds_t __nfds, int __timeout, __SIZE_TYPE__ __fdslen)
 {
+        if (panwrap_quit_next_poll)
+                panwrap_at_exit();
+
         printf("X(%i) poll", mali_fd);
         for (int i = 0; i < __nfds; ++i)
                 printf(" %i", __fds[i].fd);
