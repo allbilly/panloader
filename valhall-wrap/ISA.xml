@@ -857,10 +857,9 @@
     <imm name="index" start="16" size="8"/>
   </group>
 
-  <group name="LD_VAR_IMM_F32_V10" title="Load immediate varying" unit="V">
+  <group name="LD_VAR_IMM_F16" title="Load immediate varying" unit="V">
     <desc>Interpolates a given varying</desc>
-    <!-- TODO: Is this really v10-only? -->
-    <ins name="LD_VAR_IMM_F16_V10" opcode="0x54"/>
+    <ins name="LD_VAR_IMM_F16_ALT" opcode="0x54"/>
     <sr write="true"/>
     <vecsize/>
     <sr_count/>
