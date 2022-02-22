@@ -201,6 +201,8 @@ pandecode_dump_file_open(void)
                         fprintf(stderr,
                                 "pandecode: failed to open command stream log file %s\n",
                                 buffer);
+
+                setlinebuf(pandecode_dump_stream);
         }
 }
 
