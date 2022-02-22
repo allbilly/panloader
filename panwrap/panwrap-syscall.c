@@ -171,6 +171,9 @@ pthread_t main_thread;
 int
 my_sync_object_wait(int a, int b, int c, int d)
 {
+        usleep(1000);
+        LOCK();
+        UNLOCK();
         printf("sync_object %x %x %x %x\n", a, b, c, d);
         return 1;
 }
