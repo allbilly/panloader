@@ -382,6 +382,12 @@ pandecode_dump_mappings(struct job_shader_info *si)
       if (!mmap_array[i].addr || !mmap_array[i].length || !can_dump(&mmap_array[i]))
            continue;
 
+      uint64_t *dump = mmap_array[i].addr;
+      if (pandecode_dump_frame_count == 0 &&
+          dump[0] == mmap_array[i].gpu_va &&
+          (dump[1] & 0xaaaa00000000) == 0xaaaa00000000)
+          dump[1] = 0xaaaa00000000;
+
       hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs, min_va, max_va);
       fprintf(pandecode_dump_stream, "\n");
    }
