@@ -1234,7 +1234,7 @@ pandecode_shader(mali_ptr addr, const char *label, unsigned gpu_id)
 
         if (desc.type == 0) {
             fprintf(pandecode_dump_stream, "(no shader)\n");
-            return;
+            return 0;
         }
         assert(desc.type == 8);
 
@@ -1248,7 +1248,9 @@ static void
 pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
 {
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-       const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
+        if (!mem || size + (addr - mem->gpu_va) > mem->length)
+                return;
+        const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, size);
         assert((size % 0x20) == 0);
 
         for (unsigned i = 0; i < size; i += 0x20) {
@@ -1276,26 +1278,22 @@ pandecode_resources(mali_ptr addr, unsigned size, bool idvs)
 }
 
 static void
-pandecode_resource_tables(mali_ptr addr, const char *label, bool idvs)
+pandecode_resource_tables(mali_ptr addr, const char *label, unsigned count,
+                          bool idvs)
 {
         fprintf(pandecode_dump_stream, "Tag %x\n", (int) (addr & 0xF));
         addr = addr & ~0xF;
         dump_named_buffer(addr, 128, label);
 
         struct pandecode_mapped_memory *mem = pandecode_find_mapped_gpu_mem_containing(addr);
-        unsigned count = 8; // TODO: what is the actual count? at least 9.
+        if (!count)
+                count = 8; // TODO: what is the actual count? at least 9.
         const uint8_t *cl = pandecode_fetch_gpu_mem(mem, addr, MALI_RESOURCE_LENGTH * count);
 
         for (unsigned i = 0; i < count; ++i) {
                 pan_unpack(cl + i * MALI_RESOURCE_LENGTH, RESOURCE, entry);
                 DUMP_UNPACKED(RESOURCE, entry, "Entry %u:\n", i);
-
-                if (!entry.address)
-                    fprintf(pandecode_dump_stream, "address is NULL\n");
-                else if (entry.address <= (1ULL << 32))
-                    pandecode_resources(entry.address, entry.size, idvs);
-                else
-                    fprintf(pandecode_dump_stream, "address too large\n");
+                pandecode_resources(entry.address, entry.size, idvs);
         }
 }
 
@@ -1336,21 +1334,21 @@ pandecode_dcd(const struct MALI_DRAW *p,
 	}
 
 	if (p->fragment.resources)
-		pandecode_resource_tables(p->fragment.resources, "Fragment resources", true);
+		pandecode_resource_tables(p->fragment.resources, "Fragment resources", 0, true);
 	if (p->fragment.thread_storage)
 		pandecode_local_storage(p->fragment.thread_storage, 0);
 	if (p->fragment.fau)
 		dump_fau(p->fragment.fau, p->fragment.fau_count, "Fragment FAU");
 
 	if (p->position.resources)
-		pandecode_resource_tables(p->position.resources, "Position resources", true);
+		pandecode_resource_tables(p->position.resources, "Position resources", 0, true);
 	if (p->position.thread_storage)
 		pandecode_local_storage(p->position.thread_storage, 0);
 	if (p->position.fau)
 		dump_fau(p->position.fau, p->position.fau_count, "Position FAU");
 
 	if (p->varying.resources)
-		pandecode_resource_tables(p->varying.resources, "Varying resources", true);
+		pandecode_resource_tables(p->varying.resources, "Varying resources", 0, true);
 	if (p->varying.thread_storage)
 		pandecode_local_storage(p->varying.thread_storage, 0);
 	if (p->varying.fau)
@@ -1419,7 +1417,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
 	if (payload.compute.fau)
 		dump_fau(payload.compute.fau, payload.compute.fau_count, "FAU");
 	if (payload.compute.resources)
-		pandecode_resource_tables(payload.compute.resources, "Resources", false);
+		pandecode_resource_tables(payload.compute.resources, "Resources", 0, false);
 
 	DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
