@@ -37,6 +37,7 @@
 struct pan_section_info {
         uint64_t va;
         size_t size;
+        size_t file_size;
         void *ptr;
         const char *label;
         uint32_t flags;
@@ -92,13 +93,18 @@ panfrost_core_create(int fd)
 
 void
 panfrost_core_add(struct pan_core *core, uint64_t va, size_t size,
-                  void *ptr, const char *label, uint32_t flags)
+                  uint8_t *ptr, const char *label, uint32_t flags)
 {
         struct pan_section_info *info = calloc(sizeof(*info), 1);
+
+        size_t file_size = size;
+        while (file_size && ptr[file_size - 1] == 0xac)
+            --file_size;
 
         *info = (struct pan_section_info) {
                 .va = va,
                 .size = size,
+                .file_size = file_size,
                 .ptr = ptr,
                 .label = label,
                 .flags = flags,
@@ -196,8 +202,6 @@ panfrost_core_finish(struct pan_core *core)
                         .sh_type = info->ptr ? SHT_PROGBITS : SHT_NOBITS,
                         .sh_flags = SHF_ALLOC | (info->flags & 1 ? SHF_EXECINSTR : SHF_WRITE),
                         .sh_addr = info->va,
-                        .sh_size = info->size,
-                        .sh_addralign = 1,
                 };
 
                 Elf_Data *data = elf_newdata(section);
@@ -209,7 +213,7 @@ panfrost_core_finish(struct pan_core *core)
                         .d_buf = info->ptr,
                         .d_type = ELF_T_BYTE,
                         .d_version = EV_CURRENT,
-                        .d_size = info->size,
+                        .d_size = info->file_size,
                         .d_align = 1,
                 };
 
@@ -339,7 +343,7 @@ panfrost_core_finish(struct pan_core *core)
                         .p_offset = info->shdr->sh_offset,
                         .p_vaddr = info->va,
                         .p_paddr = 0,
-                        .p_filesz = info->size,
+                        .p_filesz = info->file_size,
                         .p_memsz = info->size,
                         .p_flags = PF_R | (info->flags & 1 ? PF_X : PF_W),
                         .p_align = 1,

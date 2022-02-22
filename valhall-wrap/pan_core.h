@@ -61,7 +61,7 @@ struct pan_core *panfrost_core_create(int fd);
  * valid until panfrost_core_finish is called. flags should...
  */
 void panfrost_core_add(struct pan_core *core, uint64_t va, size_t size,
-                       void *ptr, const char *label, uint32_t flags);
+                       uint8_t *ptr, const char *label, uint32_t flags);
 
 void panfrost_core_add_si(struct pan_core *core, struct job_shader_info *si);
 
