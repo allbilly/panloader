@@ -1186,19 +1186,28 @@
   </struct>
 
   <struct name="Compute Payload" size="24">
-    <field name="Workgroup size X" start="0:0" size="10" type="uint" modifier="minus(1)"/>
-    <field name="Workgroup size Y" start="0:10" size="10" type="uint" modifier="minus(1)"/>
-    <field name="Workgroup size Z" start="0:20" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Workgroup size X" start="0x221:0" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Workgroup size Y" start="0x221:10" size="10" type="uint" modifier="minus(1)"/>
+    <field name="Workgroup size Z" start="0x221:20" size="10" type="uint" modifier="minus(1)"/>
     <field name="Unk 0" start="0:30" size="2" type="uint"/>
-    <field name="Unk 1" start="1:0" size="32" type="hex"/> <!-- 0x8001 -->
-    <field name="Workgroup count X" start="2:0" size="32" type="uint"/>
-    <field name="Workgroup count Y" start="3:0" size="32" type="uint"/>
-    <field name="Workgroup count Z" start="4:0" size="32" type="uint"/>
+    <!-- Job div * Job div scale * Total number of threads is the
+         smallest value >= total 32-register thread count.
+         (But the blob sets "Job div scale" as high as possible, as
+         long as "Job div" is not 1.)
+         TODO: This isn't exactly correct, especially with large
+         workgroup sizes. -->
+    <field name="Job div" start="0x400:0" size="14" type="uint"/>
+    <field name="Job div scale" start="0x400:14" size="2" type="uint" modifier="log2"/>
+    <field name="Workgroup count X" start="0x225:0" size="32" type="uint"/>
+    <field name="Workgroup count Y" start="0x226:0" size="32" type="uint"/>
+    <field name="Workgroup count Z" start="0x227:0" size="32" type="uint"/>
     <!-- TODO: Missing/unknown from Bifrost v7:
       Thread group split
       Job Task Split
     -->
-    <field name="Compute" start="8:0" size="512" type="Shader"/>
+    <field name="Resources" start="0x106:0" size="64" type="address"/>
+    <field name="Shader" start="0x116:0" size="64" type="address"/>
+    <field name="Thread storage" start="0x11e:0" size="64" type="address"/>
   </struct>
 
   <!-- Compute job also covers vertex and geometry operations -->
