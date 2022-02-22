@@ -1597,12 +1597,43 @@ pandecode_csf_compute(uint32_t *state, unsigned gpu_id, struct job_shader_info *
 }
 
 static void
+pandecode_csf_indexed_vertex(uint32_t *state, unsigned gpu_id, struct job_shader_info *si)
+{
+        dump_state(state);
+
+        pan_unpack(state, PRIMITIVE, p);
+        pan_unpack(state, SCISSOR, s);
+        pan_unpack(state, DRAW, d);
+        pan_unpack(state, IDVS_COUNTS, c);
+
+        DUMP_UNPACKED(PRIMITIVE, p, "CSF Indexed Vertex Job Primitive:\n");
+        DUMP_UNPACKED(IDVS_COUNTS, c, "CSF IDVS Counts:\n");
+        DUMP_UNPACKED(SCISSOR, s, "CSF Indexed Vertex Job Scissor:\n");
+
+        // pandecode_dcd?
+        DUMP_UNPACKED(DRAW, d, "CSF Indexed Vertex Job Draw:\n");
+/*
+        mali_ptr bin = pandecode_shader(c.shader, "Shader", gpu_id);
+
+        char buf[256];
+        snprintf(buf, 256, "shader%u", shader_id);
+        si_set_shader(si, strdup(buf));
+        si_set_resource(si, c.resources & ~0xF);
+        si_set_branch(si, bin);
+*/
+//        pandecode_local_storage(c.thread_storage, 0);
+//        pandecode_resource_tables(c.resources, "Resources", 0, false);
+}
+
+static void
 pandecode_command_buffer(mali_ptr va, unsigned length, unsigned gpu_id, struct job_shader_info *si)
 {
         uint32_t buffer[256] = {0};
 
         pandecode_log("Decoding command buffer %"PRIx64"\n", va);
+        pandecode_indent++;
         fflush(pandecode_dump_stream);
+        SET_LABEL_VA(va, "Command Buffer");
 
         uint64_t *commands = pandecode_fetch_gpu_mem(NULL, va, 1);
 
@@ -1611,6 +1642,9 @@ pandecode_command_buffer(mali_ptr va, unsigned length, unsigned gpu_id, struct j
                 uint8_t flags = c >> 56;
                 uint8_t addr = (c >> 48) & 0xff;
 
+                buffer[addr] = c & 0xffffffff;
+                buffer[addr + 1] = (c >> 32) & 0xffff;
+
                 if (flags & 4) {
                         pandecode_log("we haz a command %"PRIx64"\n", c);
 
@@ -1618,12 +1652,15 @@ pandecode_command_buffer(mali_ptr va, unsigned length, unsigned gpu_id, struct j
                                 /* I don't know what this means */
                         } else if (flags == 4) {
                                 pandecode_csf_compute(buffer, gpu_id, si);
+                        } else if (flags == 6) {
+                                pandecode_csf_indexed_vertex(buffer, gpu_id, si);
                         }
-                } else {
-                        buffer[addr] = c & 0xffffffff;
-                        buffer[addr + 1] = (c >> 32) & 0xffff;
+                } else if (flags == 0x20) {
+                        pandecode_command_buffer(buffer[0x48] + (((uint64_t)buffer[0x49]) << 32), buffer[0x4a], gpu_id, si);
                 }
         }
+
+        pandecode_indent--;
 }
 
 void

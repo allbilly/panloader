@@ -753,7 +753,7 @@
     <field name="Binary" size="64" start="2:0" type="address"/>
   </struct>
 
-  <struct name="Scissor">
+  <struct name="Scissor" size="-1">
     <field name="Scissor Minimum X" size="16" start="0x22a:0" type="uint"/>
     <field name="Scissor Minimum Y" size="16" start="0x22a:16" type="uint"/>
     <field name="Scissor Maximum X" size="16" start="0x22b:0" type="uint"/>
