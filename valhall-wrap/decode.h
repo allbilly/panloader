@@ -235,8 +235,11 @@ struct midgard_disasm_stats {
         bool helper_invocations;
 };
 
-#define PAN_ARCH 9
+#if PAN_ARCH == 9
 #define GENX(X) X##_v9
+#else
+#define GENX(X) X##_v10
+#endif
 #define PRINTFLIKE(x,y)
 
 static inline struct job_shader_instr *

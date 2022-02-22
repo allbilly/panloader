@@ -58,7 +58,11 @@ pandecode_cs_queue_bind(uint64_t gpu_va, unsigned group_handle, unsigned csi_ind
 
 struct job_shader_info;
 
+#if PAN_ARCH <= 9
 void pandecode_jc_v9(uint64_t jc_gpu_va, unsigned gpu_id, struct job_shader_info *si);
+#else
+void pandecode_cs_v10(uint64_t jc_gpu_va, unsigned gpu_id, struct job_shader_info *si);
+#endif
 
 struct job_shader_info * job_shader_info_create(void);
 void job_shader_info_free(struct job_shader_info *si);

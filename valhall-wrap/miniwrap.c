@@ -390,6 +390,15 @@ pandecode_dump_mappings(struct job_shader_info *si)
 
       hexdump(pandecode_dump_stream, mmap_array[i].addr, mmap_array[i].length, mmap_array[i].xrefs, min_va, max_va);
       fprintf(pandecode_dump_stream, "\n");
+
+#if PAN_ARCH >= 10
+      if (strncmp(mmap_array[i].name, "cs_", 3) == 0) {
+          // TODO: Actually do something with the shader info
+          struct job_shader_info *si = job_shader_info_create();
+          GENX(pandecode_cs)(mmap_array[i].gpu_va, 0, si);
+          job_shader_info_free(si);
+      }
+#endif
    }
 
    for (unsigned i = 0; i < mmap_count; ++i) {

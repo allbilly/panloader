@@ -342,7 +342,8 @@ class Field(object):
 
         if ":" in str(attrs["start"]):
             (word, bit) = attrs["start"].split(":")
-            self.start = (int(word) * 32) + int(bit)
+            # TODO: Should this modulo be here
+            self.start = ((int(word, 0) % 256) * 32) + int(bit)
         else:
             self.start = int(attrs["start"])
 
@@ -416,8 +417,10 @@ class Group(object):
         calculated = max(field.end // 8 for field in self.fields) + 1 if len(self.fields) > 0 else 0
         if self.length > 0:
             assert(self.length >= calculated)
-        else:
+        elif self.length == 0:
             self.length = calculated
+        else:
+            self.length = 256 * 4
         return self.length
 
 
@@ -588,7 +591,9 @@ class Group(object):
         words = {}
         self.collect_words(self.fields, 0, '', words)
 
-        for index in range(self.length // 4):
+        check_len = 0 if self.length == 1024 else self.length // 4
+        for index in range(check_len):
+
             base = index * 32
             word = words.get(index, self.Word())
             masks = [self.mask_for_word(index, c.start, c.end) for c in word.contributors]

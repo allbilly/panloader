@@ -594,7 +594,7 @@
     <value name="Explicit" value="3"/>
   </enum>
 
-  <struct name="Primitive">
+  <struct name="Primitive" size="-1">
     <field name="Draw mode" size="8" start="0x600:0" type="Draw Mode" default="None"/>
     <field name="Index type" size="3" start="0x600:8" type="Index Type" default="None"/>
 
@@ -608,8 +608,7 @@
     <field name="Secondary Shader" size="1" start="0:18" type="bool"/>
 
     <!-- was 18 in v9.. -->
-    <field name="Primitive restart" size="2" start="0x238:18" type="Primitive Restart
-"/>
+    <field name="Primitive restart" size="2" start="0x238:18" type="Primitive Restart"/>
     <field name="Index count" size="32" start="0x221:0" type="uint"/>
     <field name="Base vertex offset" size="32" start="0x224:0" type="uint"/>
 
@@ -1130,11 +1129,6 @@
     <field name="Tile Enable Map Row Stride" size="8" start="6:0" type="uint"/>
   </struct>
 
-  <aggregate name="Fragment Job" align="64">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="Fragment Job Payload"/>
-  </aggregate>
-
   <enum name="Write Value Type">
     <value name="Cycle Counter" value="1"/>
     <value name="System Timestamp" value="2"/>
@@ -1163,16 +1157,6 @@
     <field name="L2 Invalidate" size="1" start="1:1" type="bool"/>
   </struct>
 
-  <aggregate name="Write Value Job" align="64">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="Write Value Job Payload"/>
-  </aggregate>
-
-  <aggregate name="Cache Flush Job" align="64">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="Cache Flush Job Payload"/>
-  </aggregate>
-
   <struct name="Shader" size="16">
     <field name="FAU count" start="1:0" size="32" type="uint"/>
     <field name="Resources" start="8:0" size="64" type="address"/>
@@ -1185,11 +1169,11 @@
     -->
   </struct>
 
-  <struct name="Compute Payload" size="24">
+  <struct name="Compute Job" size="-1">
     <field name="Workgroup size X" start="0x221:0" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Y" start="0x221:10" size="10" type="uint" modifier="minus(1)"/>
     <field name="Workgroup size Z" start="0x221:20" size="10" type="uint" modifier="minus(1)"/>
-    <field name="Unk 0" start="0:30" size="2" type="uint"/>
+    <field name="Unk 0" start="0x221:30" size="2" type="uint"/>
     <!-- Job div * Job div scale * Total number of threads is the
          smallest value >= total 32-register thread count.
          (But the blob sets "Job div scale" as high as possible, as
@@ -1209,12 +1193,6 @@
     <field name="Shader" start="0x116:0" size="64" type="address"/>
     <field name="Thread storage" start="0x11e:0" size="64" type="address"/>
   </struct>
-
-  <!-- Compute job also covers vertex and geometry operations -->
-  <aggregate name="Compute Job" align="64">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Payload" offset="32" type="Compute Payload"/>
-  </aggregate>
 
   <struct name="Resource" size="4" align="16">
     <field name="Address" start="0:0" size="56" type="address"/>
@@ -1251,7 +1229,7 @@
     <field name="Depth bias clamp" size="32" start="7:0" type="float"/>
   </struct>
 
-  <struct name="Draw" size="64">
+  <struct name="Draw" size="-1">
     <field name="Minimum Z" start="0x22c:0" size="32" type="float"/>
     <field name="Maximum Z" start="0x22d:0" size="32" type="float"/>
     <field name="Allow forward pixel to kill" size="1" start="0x239:0" type="bool"/>
@@ -1288,7 +1266,7 @@
     <field name="Varying" start="0x112:0" size="64" type="address"/>
   </struct>
 
-  <struct name="IDVS Counts" size="4">
+  <struct name="IDVS Counts" size="-1">
     <field name="Instance count" start="0x222:0" size="32" type="uint"/>
     <field name="Varying size" start="0x230:0" size="16" type="uint"/>
 
@@ -1309,15 +1287,4 @@
   <struct name="Indices" size="2">
     <field name="Address" size="64" start="0:0" type="address"/>
   </struct>
-
-  <aggregate name="IDVS Helper Job" size="384" align="64">
-    <section name="Header" offset="0" type="Job Header"/>
-    <section name="Primitive" offset="32" type="Primitive"/>
-    <section name="Counts" offset="48" type="IDVS Counts"/>
-    <section name="Tiler" offset="56" type="Tiler Pointer"/>
-    <section name="Scissor" offset="104" type="Scissor"/>
-    <section name="Primitive Size" offset="112" type="Primitive Size"/>
-    <section name="Indices" offset="120" type="Indices"/>
-    <section name="Draw" offset="128" type="Draw"/>
-  </aggregate>
 </panxml>

@@ -303,11 +303,11 @@ pandecode_mfbd_bfr(uint64_t gpu_va, int job_no, bool is_fragment, unsigned gpu_i
         pandecode_sample_locations(fb, job_no);
 
         pan_section_unpack(fb, FRAMEBUFFER, PARAMETERS, bparams);
+#if 0
         unsigned dcd_size = pan_size(DRAW);
         struct pandecode_mapped_memory *dcdmem =
                 pandecode_find_mapped_gpu_mem_containing(bparams.frame_shader_dcds);
 
-#if 0
         if (bparams.pre_frame_0 != MALI_PRE_POST_FRAME_SHADER_MODE_NEVER) {
                 const void *PANDECODE_PTR_VAR(dcd, dcdmem, bparams.frame_shader_dcds + (0 * dcd_size));
                 pan_unpack(bparams.frame_shader_dcds, DRAW, draw);
@@ -1121,6 +1121,7 @@ pandecode_tiler_job_mdg(const struct MALI_JOB_HEADER *h,
 }
 #endif
 
+#if PAN_ARCH <= 9
 static void
 pandecode_fragment_job(const struct pandecode_mapped_memory *mem,
                        mali_ptr job, int job_no, unsigned gpu_id,
@@ -1189,6 +1190,26 @@ pandecode_cache_flush_job(const struct pandecode_mapped_memory *mem,
         DUMP_SECTION(CACHE_FLUSH_JOB, PAYLOAD, p, "Cache Flush Payload:\n");
         pandecode_log("\n");
 }
+#endif
+
+#if PAN_ARCH >= 10
+static void
+dump_state(uint32_t *state)
+{
+        uint64_t *st_64 = state;
+        for (unsigned i = 0; i < 16; ++i) {
+                uint64_t v1 = st_64[i * 2];
+                uint64_t v2 = st_64[i * 2 + 1];
+
+                if (!v1 && !v2)
+                        continue;
+
+                fprintf(pandecode_dump_stream,
+                        "0x%2x: 0x%16"PRIx64" 0x%16"PRIx64"\n",
+                        i * 4, v1, v2);
+        }
+}
+#endif
 
 #if PAN_ARCH >= 9
 static void
@@ -1310,6 +1331,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
               int job_no, enum mali_job_type job_type,
               char *suffix, unsigned gpu_id)
 {
+#if PAN_ARCH != 10 /* TODO */
 	mali_ptr frag_shader = pandecode_shader(p->fragment.shader, "Fragment", gpu_id);
 
 	if (p->varying.shader)
@@ -1354,6 +1376,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
 	if (p->varying.fau)
 		dump_fau(p->varying.fau, p->varying.fau_count, "Varying FAU");
 
+#endif
 }
 
 /*
@@ -1371,6 +1394,8 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 	DUMP_UNPACKED(IDVS_HELPER_PAYLOAD, payload, "IDVS Helper:\n");
 }
 */
+
+#if PAN_ARCH <= 9
 static void
 pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
                           mali_ptr job, unsigned gpu_id,
@@ -1396,7 +1421,9 @@ pandecode_idvs_helper_job(const struct pandecode_mapped_memory *mem,
 
 	pandecode_dcd(&draw, 0, 0, NULL, gpu_id);
 }
+#endif
 
+#if PAN_ARCH <= 9
 static void
 pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, unsigned gpu_id, struct job_shader_info *si)
 {
@@ -1422,6 +1449,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
 	DUMP_UNPACKED(COMPUTE_PAYLOAD, payload, "Compute:\n");
 }
 #endif
+#endif
 
 /* Entrypoint to start tracing. jc_gpu_va is the GPU address for the first job
  * in the chain; later jobs are found by walking the chain. Bifrost is, well,
@@ -1429,6 +1457,7 @@ pandecode_compute_job(const struct pandecode_mapped_memory *mem, mali_ptr job, u
  * might wish to combine this with the bifrost parameter) because some details
  * are model-specific even within a particular architecture. */
 
+#if PAN_ARCH <= 9
 void
 GENX(pandecode_jc)(mali_ptr jc_gpu_va, unsigned gpu_id, struct job_shader_info *si)
 {
@@ -1544,13 +1573,87 @@ GENX(pandecode_abort_on_fault)(mali_ptr jc_gpu_va)
 
         pandecode_map_read_write();
 }
+#endif
+
+#if PAN_ARCH >= 10
+
+static void
+pandecode_csf_compute(uint32_t *state, unsigned gpu_id, struct job_shader_info *si)
+{
+        dump_state(state);
+        pan_unpack(state, COMPUTE_JOB, c);
+        DUMP_UNPACKED(COMPUTE_JOB, c, "CSF Compute Job:\n");
+
+        mali_ptr bin = pandecode_shader(c.shader, "Shader", gpu_id);
+
+        char buf[256];
+        snprintf(buf, 256, "shader%u", shader_id);
+        si_set_shader(si, strdup(buf));
+        si_set_resource(si, c.resources & ~0xF);
+        si_set_branch(si, bin);
+
+        pandecode_local_storage(c.thread_storage, 0);
+        pandecode_resource_tables(c.resources, "Resources", 0, false);
+}
+
+static void
+pandecode_command_buffer(mali_ptr va, unsigned length, unsigned gpu_id, struct job_shader_info *si)
+{
+        uint32_t buffer[256] = {0};
+
+        pandecode_log("Decoding command buffer %"PRIx64"\n", va);
+        fflush(pandecode_dump_stream);
+
+        uint64_t *commands = pandecode_fetch_gpu_mem(NULL, va, 1);
+
+        for (unsigned i = 0; i < length / 8; ++i) {
+                uint64_t c = commands[i];
+                uint8_t flags = c >> 56;
+                uint8_t addr = (c >> 48) & 0xff;
+
+                if (flags & 4) {
+                        pandecode_log("we haz a command %"PRIx64"\n", c);
+
+                        if (flags == 0x17) {
+                                /* I don't know what this means */
+                        } else if (flags == 4) {
+                                pandecode_csf_compute(buffer, gpu_id, si);
+                        }
+                } else {
+                        buffer[addr] = c & 0xffffffff;
+                        buffer[addr + 1] = (c >> 32) & 0xffff;
+                }
+        }
+}
+
+void
+GENX(pandecode_cs)(mali_ptr cs_gpu_va, unsigned gpu_id, struct job_shader_info *si)
+{
+        pandecode_dump_file_open();
+
+        uint32_t buffer[256] = {0};
+
+        uint64_t *commands = pandecode_fetch_gpu_mem(NULL, cs_gpu_va + 64, 1);
+
+        for (uint64_t c = *commands; c; c = *(++commands)) {
+                uint8_t flags = c >> 56;
+                uint8_t addr = (c >> 48) & 0xff;
+                if (flags == 0x20) { /* Maybe it is actually some other command? */
+                        pandecode_command_buffer(buffer[0x48] + (((uint64_t)buffer[0x49]) << 32), buffer[0x4a], gpu_id, si);
+                } else {
+                        buffer[addr] = c & 0xffffffff;
+                        buffer[addr + 1] = (c >> 32) & 0xffff;
+                }
+        }
+}
+#endif
 
 struct job_shader_info *
 job_shader_info_create(void) {
-    return calloc(sizeof(struct job_shader_info), 1);
+        return calloc(sizeof(struct job_shader_info), 1);
 }
 
 void
 job_shader_info_free(struct job_shader_info *si) {
-    free(si);
+        free(si);
 }

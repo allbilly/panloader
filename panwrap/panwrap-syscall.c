@@ -1012,7 +1012,7 @@ int ioctl(int fd, int _request, ...)
 	}
 #endif
 
-
+#if PAN_ARCH <= 9
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_JOB_SUBMIT)) {
 		usleep(1000);
 		const struct mali_ioctl_job_submit *js = ptr;
@@ -1049,7 +1049,7 @@ int ioctl(int fd, int _request, ...)
 			printf("[WRAP] bad atom stride, got %u\n", js->stride);
 		}
 	}
-
+#endif
 
 	/* Track memory allocation if needed  */
 	if ((IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) && track_alloc) {
