@@ -201,6 +201,8 @@ panwrap_after_open(void)
 #ifdef __aarch64__
                         function[0] = 0xd65f03c0; // ret
 #else
+                        // ldr.w   ip, [pc, #4]
+                        // bx      ip
                         function[0] = 0xf8df | (0xc004 << 16);
                         function[1] = 0x4760;
                         function[2] = (uintptr_t)my_sync_object_wait;
