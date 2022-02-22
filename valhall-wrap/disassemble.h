@@ -59,7 +59,10 @@ disassemble_valhall(FILE *fp, const uint64_t *code, unsigned size,
 
                 if (instr == 0xacacacacacacacac || instr == 0xfafafafafafafafa) {
                     brk = true;
-                    continue;
+                    if (xrefs)
+                        continue;
+                    else
+                        break;
                 }
                 if (brk)
                     fprintf(fp, "\n%p %06X:\n", code, i * 8);

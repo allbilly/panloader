@@ -1331,7 +1331,15 @@ pandecode_dcd(const struct MALI_DRAW *p,
               int job_no, enum mali_job_type job_type,
               char *suffix, unsigned gpu_id)
 {
-#if PAN_ARCH != 10 /* TODO */
+#if PAN_ARCH >= 10
+	mali_ptr frag_shader = pandecode_shader(p->fragment, "Fragment", gpu_id);
+
+        if (p->varying)
+                pandecode_shader(p->varying, "Varying", gpu_id);
+
+        if (p->position)
+                pandecode_shader(p->position, "Position", gpu_id);
+#else
 	mali_ptr frag_shader = pandecode_shader(p->fragment.shader, "Fragment", gpu_id);
 
 	if (p->varying.shader)
@@ -1339,6 +1347,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
 
 	if (p->position.shader)
 		pandecode_shader(p->position.shader, "Position", gpu_id);
+#endif
 
 	pandecode_depth_stencil(p->depth_stencil);
 
@@ -1355,6 +1364,7 @@ pandecode_dcd(const struct MALI_DRAW *p,
 		}
 	}
 
+#if PAN_ARCH == 9
 	if (p->fragment.resources)
 		pandecode_resource_tables(p->fragment.resources, "Fragment resources", 0, true);
 	if (p->fragment.thread_storage)
@@ -1375,7 +1385,6 @@ pandecode_dcd(const struct MALI_DRAW *p,
 		pandecode_local_storage(p->varying.thread_storage, 0);
 	if (p->varying.fau)
 		dump_fau(p->varying.fau, p->varying.fau_count, "Varying FAU");
-
 #endif
 }
 
@@ -1612,6 +1621,9 @@ pandecode_csf_indexed_vertex(uint32_t *state, unsigned gpu_id, struct job_shader
 
         // pandecode_dcd?
         DUMP_UNPACKED(DRAW, d, "CSF Indexed Vertex Job Draw:\n");
+
+        pandecode_dcd(&d, 0, 0, NULL, gpu_id);
+
 /*
         mali_ptr bin = pandecode_shader(c.shader, "Shader", gpu_id);
 
