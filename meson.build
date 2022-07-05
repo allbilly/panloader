@@ -38,7 +38,7 @@ dl_dep = cc.find_library('dl', required: false)
 pthread_dep = dependency('threads')
 
 libpanfrost_decode_per_arch = []
-foreach ver : ['4', '5', '6', '7', '9']
+foreach ver : ['4', '5', '6', '7', '9', '10']
   libpanfrost_decode_per_arch += cc.find_library('libpandecode-arch-v' + ver, dirs : meson.current_source_dir() + '/../../../../build/src/panfrost/lib/genxml')
 endforeach
 
