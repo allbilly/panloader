@@ -36,6 +36,13 @@ struct mali_ioctl_get_gpuprops {
 	u32 flags;
 };
 
+struct mali_ioctl_cs_queue_register {
+	u64 buffer_gpu_addr;
+	u32 buffer_size;
+	u8 priority;
+	u8 padding[3];
+};
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
@@ -79,4 +86,5 @@ struct mali_ioctl_get_gpuprops {
 // gwt dump
 /// Begin TEST type region
 /// End TEST type region
+#define MALI_IOCTL_CS_QUEUE_REGISTER       ( _IOW(0x80, 36, struct mali_ioctl_cs_queue_register))
 #endif /* __MALI_IOCTL_DVALIN_H__ */

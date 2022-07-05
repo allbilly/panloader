@@ -172,6 +172,9 @@ close(int fd)
 static unsigned product_id;
 int allocation_number = 0;
 
+static mali_ptr registered_cs_va;
+static unsigned registered_cs_size;
+
 /* XXX: Android has a messed up ioctl signature */
 int ioctl(int fd, int _request, ...)
 {
@@ -220,6 +223,16 @@ int ioctl(int fd, int _request, ...)
 		alloc_va_pages = args->inout.va_pages;
 #endif
 	}
+
+#ifdef dvalin
+        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_CS_QUEUE_REGISTER)) {
+                const struct mali_ioctl_cs_queue_register *args = ptr;
+
+                /* Record CS information for a future user IO mapping */
+                registered_cs_va = args->buffer_gpu_addr;
+                registered_cs_size = args->buffer_size;
+        }
+#endif
 
 	ret = orig_ioctl(fd, request, ptr);
 
