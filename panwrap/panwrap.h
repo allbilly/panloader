@@ -20,6 +20,7 @@
 #include <panloader-util.h>
 #include <time.h>
 #include "panwrap-mmap.h"
+#include "panwrap-user-page.h"
 
 #define PROLOG(func) 					\
 	static typeof(func) *orig_##func = NULL;	\
