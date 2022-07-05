@@ -196,7 +196,7 @@ int ioctl(int fd, int _request, ...)
 		ptr = NULL;
 	}
 
-	if (fd && fd != mali_fd)
+	if (!fd || fd != mali_fd)
 		return orig_ioctl(fd, request, ptr);
 
 	LOCK();
