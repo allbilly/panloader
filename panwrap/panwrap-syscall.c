@@ -97,8 +97,6 @@ ioctl_get_info(unsigned long int request)
 }
 
 static int mali_fd = 0;
-static LIST_HEAD(allocations);
-static LIST_HEAD(mmaps);
 
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
@@ -171,7 +169,6 @@ close(int fd)
 }
 
 /* HW version */
-static bool bifrost = false;
 static unsigned product_id;
 int allocation_number = 0;
 
@@ -245,9 +242,6 @@ int ioctl(int fd, int _request, ...)
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GPU_PROPS_REG_DUMP)) {
 		const struct mali_ioctl_gpu_props_reg_dump *dump = ptr;
 		product_id = dump->core.product_id;
-		/* based on mali_kbase_gpu_id.h and mali_kbase_hw.c */
-		if (product_id >> 12 == 6 && product_id != 0x6956 /* T60x */)
-			bifrost = true;
 	}
 #else
        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_GET_GPUPROPS)) {
@@ -256,11 +250,6 @@ int ioctl(int fd, int _request, ...)
                        u32 *buf = (u32 *)dump->buffer;
                        product_id = buf[1];
                        fprintf(stderr, "panwrap: Detected GPU ID %x\n", product_id);
-                       /* based on mali_kbase_gpu_id.h and mali_kbase_hw.c */
-		       if (product_id >> 12 == 6 && product_id != 0x6956 /* T60x */)
-                               bifrost = true;
-                       if (product_id >> 12 == 7)
-                               bifrost = true;
                 }
        }
 #endif
