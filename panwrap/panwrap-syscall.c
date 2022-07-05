@@ -45,8 +45,7 @@ static void __attribute__((constructor)) panloader_constructor(void) {
 	pthread_mutexattr_destroy(&mattr);
 }
 
-#define IOCTL_CASE(request) (_IOWR(_IOC_TYPE(request), _IOC_NR(request), \
-				   _IOC_SIZE(request)))
+#define IOCTL_CASE(request) (_IO(_IOC_TYPE(request), _IOC_NR(request)))
 
 struct ioctl_info {
 	const char *name;
