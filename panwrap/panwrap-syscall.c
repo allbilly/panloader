@@ -263,6 +263,11 @@ int ioctl(int fd, int _request, ...)
                        u32 *buf = (u32 *)dump->buffer;
                        product_id = buf[1];
                        fprintf(stderr, "panwrap: Detected GPU ID %x\n", product_id);
+
+                       /* watch user pages for CSF GPUs, there are no submit
+                        * ioctls */
+                       if (product_id >> 12 >= 10)
+                               panwrap_user_page_init();
                 }
        }
 #endif
@@ -286,6 +291,17 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 	switch (offset) { /* offset == gpu_va */
 	case MALI_MEM_MAP_TRACKING_HANDLE:
 		break;
+        case MALI_MEM_CSF_USER_IO_PAGES_HANDLE ...
+             MALI_MEM_COOKIE_BASE - 1:
+                if (length != 4096 * 3)
+                        fprintf(stderr, "Incorrect length 0x%zx for "
+                                "CSF user io pages\n", length);
+
+                ret = panwrap_proxy_user_page(ret,
+                                              registered_cs_va,
+                                              registered_cs_size,
+                                              product_id);
+                break;
 	default:
 		panwrap_track_mmap(offset, ret, length, prot, flags);
 		break;

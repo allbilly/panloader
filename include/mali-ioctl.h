@@ -80,6 +80,9 @@ enum mali_ioctl_mem_flags {
 	 MALI_MEM_DONT_NEED | MALI_MEM_IMPORT_SHARED)
 #define MALI_MEM_MAP_TRACKING_HANDLE (3ull << 12)
 
+#define MALI_MEM_CSF_USER_IO_PAGES_HANDLE (48ul << 12)
+#define MALI_MEM_COOKIE_BASE (64ul << 12)
+
 enum mali_ioctl_coherency_mode {
 	COHERENCY_ACE_LITE = 0,
 	COHERENCY_ACE      = 1,
