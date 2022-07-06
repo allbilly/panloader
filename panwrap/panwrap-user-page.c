@@ -29,8 +29,8 @@
 struct user_page {
         struct list list;
 
-        uint32_t *proxy_addr;
-        uint32_t *real_addr;
+        volatile uint32_t *proxy_addr;
+        volatile uint32_t *real_addr;
         unsigned decode_offset;
 
         mali_ptr cs_va;
@@ -61,20 +61,18 @@ panwrap_user_page_thread(void *data)
                          * about high words, who would need a >4GB ring buffer
                          * anyway? */
 
-                        uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
-                        uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
+                        volatile uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
+                        volatile uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
 
                         /* CS_ACTIVE */
-                        atomic_store(output_write + 2,
-                                     atomic_load(output_read + 2));
-                        /* CS_EXTRACT */
-                        atomic_store(output_write,
-                                     atomic_load(output_read));
+                        atomic_store(output_write + 2, output_read[2]);
+                        /* CS_EXTRACT_LO */
+                        atomic_store(output_write, output_read[0]);
 
                         /* Load the doorbell state before reading the input
                          * block */
-                        uint32_t *doorbell_read = u->proxy_addr + DOORBELL_OFFSET;
-                        uint32_t *doorbell_write = u->real_addr + DOORBELL_OFFSET;
+                        volatile uint32_t *doorbell_read = u->proxy_addr + DOORBELL_OFFSET;
+                        volatile uint32_t *doorbell_write = u->real_addr + DOORBELL_OFFSET;
 
                         unsigned doorbell = atomic_exchange(doorbell_read, 0);
 
@@ -82,13 +80,15 @@ panwrap_user_page_thread(void *data)
                          * so only CS_INSERT is copied to the real page.
                          * But first we decode command streams. */
 
-                        uint32_t *input_read = u->proxy_addr + INPUT_OFFSET;
-                        uint32_t *input_write = u->real_addr + INPUT_OFFSET;
+                        volatile uint32_t *input_read = u->proxy_addr + INPUT_OFFSET;
+                        volatile uint32_t *input_write = u->real_addr + INPUT_OFFSET;
 
+                        /* CS_EXTRACT_INIT_LO */
                         unsigned extract_init = atomic_load(input_read + 2);
                         if (extract_init)
                                 fprintf(stderr, "Extract offset is %i, expected zero\n", extract_init);
 
+                        /* CS_INSERT_LO */
                         unsigned insert = atomic_load(input_read);
 
                         /* If there was wrapping, we first have to decode up
@@ -112,11 +112,11 @@ panwrap_user_page_thread(void *data)
 
                         /* Decoding has finished, so it's safe to let the GPU
                          * have a go at the command stream */
-                        atomic_store(input_write, insert);
+                        input_write[0] = insert;
 
                         /* Finally, ring the doorbell if needed */
                         if (doorbell)
-                                atomic_store(doorbell_write, doorbell);
+                                doorbell_write[0] = doorbell;
                 }
 
                 pthread_mutex_unlock(&user_list_lock);
