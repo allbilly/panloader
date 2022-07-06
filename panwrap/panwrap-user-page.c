@@ -55,8 +55,16 @@ panwrap_user_page_thread(void *data)
 
                 pthread_mutex_lock(&user_list_lock);
 
+#ifdef __ARM_ARCH
+                /* Make sure that we see the latest writes to the proxy
+                 * pages... I'm not convinced this is necessary because we use
+                 * atomics loads, but this is here just in case. */
+                asm volatile ("dmb ish" ::: "memory");
+#endif
+
                 struct user_page *u;
                 list_for_each_entry(u, &user_pages, list) {
+
                         /* Start by proxying the output page back. Don't worry
                          * about high words, who would need a >4GB ring buffer
                          * anyway? */
@@ -90,6 +98,13 @@ panwrap_user_page_thread(void *data)
 
                         /* CS_INSERT_LO */
                         unsigned insert = atomic_load(input_read);
+
+#ifdef __ARM_ARCH
+                        /* If we will be decoding a command stream, make sure
+                         * that we see all writes from userspace. */
+                        if (insert != u->decode_offset)
+                                asm volatile ("dmb ish" ::: "memory");
+#endif
 
                         /* If there was wrapping, we first have to decode up
                          * to the end of the ring buffer. Note that register
