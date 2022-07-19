@@ -137,6 +137,8 @@ void panwrap_user_page_iter(void)
 #ifdef __ARM_ARCH
                 asm volatile ("dmb sy" ::: "memory");
 #endif
+
+                panwrap_kick_ioctl(u->cs_va);
         }
 
         pthread_mutex_unlock(&user_list_lock);

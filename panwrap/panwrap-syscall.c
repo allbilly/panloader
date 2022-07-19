@@ -232,11 +232,6 @@ int ioctl(int fd, int _request, ...)
                 registered_cs_va = args->buffer_gpu_addr;
                 registered_cs_size = args->buffer_size;
         }
-
-        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_CS_QUEUE_KICK)) {
-                /* Write to the real pages before doing the ioctl */
-                panwrap_user_page_iter();
-        }
 #endif
 
 	ret = orig_ioctl(fd, request, ptr);
@@ -279,6 +274,15 @@ int ioctl(int fd, int _request, ...)
 
 	UNLOCK();
 	return ret;
+}
+
+void panwrap_kick_ioctl(mali_ptr va)
+{
+        struct mali_ioctl_cs_queue_kick kick = {
+                .buffer_gpu_addr = registered_cs_va,
+        };
+
+        ioctl(mali_fd, MALI_IOCTL_CS_QUEUE_KICK, &kick);
 }
 
 static inline void *panwrap_mmap_wrap(mmap_func *func,
