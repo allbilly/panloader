@@ -47,103 +47,107 @@ static pthread_mutex_t user_list_lock;
 #define INPUT_OFFSET 1024
 #define OUTPUT_OFFSET 1024 * 2
 
+void panwrap_user_page_iter(void)
+{
+        pthread_mutex_lock(&user_list_lock);
+
+#ifdef __ARM_ARCH
+        /* Make sure that we see the latest writes to the proxy
+         * pages... I'm not convinced this is necessary because we use
+         * atomics loads, but this is here just in case. */
+        asm volatile ("dmb ish" ::: "memory");
+#endif
+
+        struct user_page *u;
+        list_for_each_entry(u, &user_pages, list) {
+
+                /* Start by proxying the output page back. Don't worry
+                 * about high words, who would need a >4GB ring buffer
+                 * anyway? */
+
+                volatile uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
+                volatile uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
+
+                /* CS_ACTIVE */
+                atomic_store(output_write + 2, output_read[2]);
+                /* CS_EXTRACT_LO */
+                atomic_store(output_write, output_read[0]);
+
+                /* Load the doorbell state before reading the input
+                 * block */
+                volatile uint32_t *doorbell_read = u->proxy_addr + DOORBELL_OFFSET;
+                volatile uint32_t *doorbell_write = u->real_addr + DOORBELL_OFFSET;
+
+                unsigned doorbell = atomic_exchange(doorbell_read, 0);
+
+                /* CS_EXTRACT_INIT seems to be touched by the kernel,
+                 * so only CS_INSERT is copied to the real page.
+                 * But first we decode command streams. */
+
+                volatile uint32_t *input_read = u->proxy_addr + INPUT_OFFSET;
+                volatile uint32_t *input_write = u->real_addr + INPUT_OFFSET;
+
+                /* CS_EXTRACT_INIT_LO */
+                unsigned extract_init = atomic_load(input_read + 2);
+                if (extract_init)
+                        fprintf(stderr, "Extract offset is %i, expected zero\n", extract_init);
+
+                /* CS_INSERT_LO */
+                unsigned insert = atomic_load(input_read);
+
+#ifdef __ARM_ARCH
+                /* If we will be decoding a command stream, make sure
+                 * that we see all writes from userspace. */
+                if (insert != u->decode_offset)
+                        asm volatile ("dmb ish" ::: "memory");
+#endif
+
+                /* If there was wrapping, we first have to decode up
+                 * to the end of the ring buffer. Note that register
+                 * contents are lost... I don't know if it's okay to
+                 * do that or not */
+
+                if (insert < u->decode_offset) {
+                        pandecode_cs(u->cs_va + u->decode_offset,
+                                     u->cs_size - u->decode_offset,
+                                     u->gpu_id);
+                        u->decode_offset = 0;
+                }
+
+                if (insert != u->decode_offset) {
+                        pandecode_cs(u->cs_va + u->decode_offset,
+                                     insert - u->decode_offset,
+                                     u->gpu_id);
+                        u->decode_offset = insert;
+                }
+
+                if (!doorbell)
+                        continue;
+
+                /* Decoding has finished, so it's safe to let the GPU
+                 * have a go at the command stream */
+                input_write[0] = insert;
+
+#ifdef __ARM_ARCH
+                asm volatile ("dmb sy" ::: "memory");
+#endif
+
+                doorbell_write[0] = doorbell;
+
+#ifdef __ARM_ARCH
+                asm volatile ("dmb sy" ::: "memory");
+#endif
+        }
+
+        pthread_mutex_unlock(&user_list_lock);
+}
+
 static void *
 panwrap_user_page_thread(void *data)
 {
         for (;;) {
                 usleep(10 * 1000);
-
-                pthread_mutex_lock(&user_list_lock);
-
-#ifdef __ARM_ARCH
-                /* Make sure that we see the latest writes to the proxy
-                 * pages... I'm not convinced this is necessary because we use
-                 * atomics loads, but this is here just in case. */
-                asm volatile ("dmb ish" ::: "memory");
-#endif
-
-                struct user_page *u;
-                list_for_each_entry(u, &user_pages, list) {
-
-                        /* Start by proxying the output page back. Don't worry
-                         * about high words, who would need a >4GB ring buffer
-                         * anyway? */
-
-                        volatile uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
-                        volatile uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
-
-                        /* CS_ACTIVE */
-                        atomic_store(output_write + 2, output_read[2]);
-                        /* CS_EXTRACT_LO */
-                        atomic_store(output_write, output_read[0]);
-
-                        /* Load the doorbell state before reading the input
-                         * block */
-                        volatile uint32_t *doorbell_read = u->proxy_addr + DOORBELL_OFFSET;
-                        volatile uint32_t *doorbell_write = u->real_addr + DOORBELL_OFFSET;
-
-                        unsigned doorbell = atomic_exchange(doorbell_read, 0);
-
-                        /* CS_EXTRACT_INIT seems to be touched by the kernel,
-                         * so only CS_INSERT is copied to the real page.
-                         * But first we decode command streams. */
-
-                        volatile uint32_t *input_read = u->proxy_addr + INPUT_OFFSET;
-                        volatile uint32_t *input_write = u->real_addr + INPUT_OFFSET;
-
-                        /* CS_EXTRACT_INIT_LO */
-                        unsigned extract_init = atomic_load(input_read + 2);
-                        if (extract_init)
-                                fprintf(stderr, "Extract offset is %i, expected zero\n", extract_init);
-
-                        /* CS_INSERT_LO */
-                        unsigned insert = atomic_load(input_read);
-
-#ifdef __ARM_ARCH
-                        /* If we will be decoding a command stream, make sure
-                         * that we see all writes from userspace. */
-                        if (insert != u->decode_offset)
-                                asm volatile ("dmb ish" ::: "memory");
-#endif
-
-                        /* If there was wrapping, we first have to decode up
-                         * to the end of the ring buffer. Note that register
-                         * contents are lost... I don't know if it's okay to
-                         * do that or not */
-
-                        if (insert < u->decode_offset) {
-                                pandecode_cs(u->cs_va + u->decode_offset,
-                                             u->cs_size - u->decode_offset,
-                                             u->gpu_id);
-                                u->decode_offset = 0;
-                        }
-
-                        if (insert != u->decode_offset) {
-                                pandecode_cs(u->cs_va + u->decode_offset,
-                                             insert - u->decode_offset,
-                                             u->gpu_id);
-                                u->decode_offset = insert;
-                        }
-
-                        if (!doorbell)
-                                continue;
-
-                        /* Decoding has finished, so it's safe to let the GPU
-                         * have a go at the command stream */
-                        input_write[0] = insert;
-
-#ifdef __ARM_ARCH
-                        asm volatile ("dmb sy" ::: "memory");
-#endif
-
-                        doorbell_write[0] = doorbell;
-
-#ifdef __ARM_ARCH
-                        asm volatile ("dmb sy" ::: "memory");
-#endif
-                }
-
-                pthread_mutex_unlock(&user_list_lock);
+                panwrap_user_page_iter();
         }
 
         return NULL;

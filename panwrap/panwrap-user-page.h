@@ -18,6 +18,9 @@
 void
 panwrap_user_page_init(void);
 
+void
+panwrap_user_page_iter(void);
+
 void *
 panwrap_proxy_user_page(void *ptr, mali_ptr cs_va, unsigned cs_size,
                         unsigned gpu_id);
