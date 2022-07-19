@@ -297,12 +297,12 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
                         fprintf(stderr, "Incorrect length 0x%zx for "
                                 "CSF user io pages\n", length);
 
-                panwrap_disable_unmap(ret);
-
                 ret = panwrap_proxy_user_page(ret,
                                               registered_cs_va,
                                               registered_cs_size,
                                               product_id);
+
+                panwrap_disable_unmap(ret);
 
                 /* The blob does a kick ioctl itself but for some
                  * reason this one is needed as well. */
