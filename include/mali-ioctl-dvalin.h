@@ -43,6 +43,10 @@ struct mali_ioctl_cs_queue_register {
 	u8 padding[3];
 };
 
+struct mali_ioctl_cs_queue_kick {
+        u64 buffer_gpu_addr;
+}
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
@@ -87,4 +91,5 @@ struct mali_ioctl_cs_queue_register {
 /// Begin TEST type region
 /// End TEST type region
 #define MALI_IOCTL_CS_QUEUE_REGISTER       ( _IOW(0x80, 36, struct mali_ioctl_cs_queue_register))
+#define MALI_IOCTL_CS_QUEUE_KICK           ( _IOW(0x80, 37, struct mali_ioctl_cs_queue_kick))
 #endif /* __MALI_IOCTL_DVALIN_H__ */

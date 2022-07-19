@@ -292,7 +292,7 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
 	case MALI_MEM_MAP_TRACKING_HANDLE:
 		break;
         case MALI_MEM_CSF_USER_IO_PAGES_HANDLE ...
-             MALI_MEM_COOKIE_BASE - 1:
+             MALI_MEM_COOKIE_BASE - 1: {
                 if (length != 4096 * 3)
                         fprintf(stderr, "Incorrect length 0x%zx for "
                                 "CSF user io pages\n", length);
@@ -301,7 +301,17 @@ static inline void *panwrap_mmap_wrap(mmap_func *func,
                                               registered_cs_va,
                                               registered_cs_size,
                                               product_id);
+
+                /* The blob does a kick ioctl itself but for some
+                 * reason this one is needed as well. */
+                struct mali_ioctl_cs_queue_kick kick = {
+                    .buffer_gpu_addr = registered_cs_va,
+                };
+
+                ioctl(mali_fd, MALI_IOCTL_CS_QUEUE_KICK, &kick);
+
                 break;
+        }
 	default:
 		panwrap_track_mmap(offset, ret, length, prot, flags);
 		break;
@@ -331,5 +341,15 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 #else
 	return mmap64(addr, length, prot, flags, fd, (loff_t) offset);
 #endif
+}
+
+int munmap(void *addr, size_t length)
+{
+        PROLOG(munmap);
+
+        if (panwrap_allow_unmap(addr))
+                return orig_munmap(addr, length);
+        else
+                return 0;
 }
 //#endif

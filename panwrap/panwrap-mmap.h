@@ -31,16 +31,7 @@ struct panwrap_allocated_memory {
 };
 
 struct panwrap_mapped_memory {
-	size_t length;
-
 	void *addr;
-	mali_ptr gpu_va;
-	int prot;
-        int flags;
-
-	int allocation_number;
-	char name[32];
-
 	struct list node;
 };
 
@@ -48,6 +39,6 @@ void panwrap_track_allocation(mali_ptr gpu_va, int flags, int number, size_t len
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
                         int prot, int flags);
 
-struct panwrap_mapped_memory *panwrap_find_mapped_mem(void *addr);
+bool panwrap_allow_unmap(void *addr);
 
 #endif /* __MMAP_TRACE_H__ */

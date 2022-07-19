@@ -125,13 +125,22 @@ panwrap_user_page_thread(void *data)
                                 u->decode_offset = insert;
                         }
 
+                        if (!doorbell)
+                                continue;
+
                         /* Decoding has finished, so it's safe to let the GPU
                          * have a go at the command stream */
                         input_write[0] = insert;
 
-                        /* Finally, ring the doorbell if needed */
-                        if (doorbell)
-                                doorbell_write[0] = doorbell;
+#ifdef __ARM_ARCH
+                        asm volatile ("dmb sy" ::: "memory");
+#endif
+
+                        doorbell_write[0] = doorbell;
+
+#ifdef __ARM_ARCH
+                        asm volatile ("dmb sy" ::: "memory");
+#endif
                 }
 
                 pthread_mutex_unlock(&user_list_lock);
