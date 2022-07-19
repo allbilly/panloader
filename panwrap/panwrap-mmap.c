@@ -103,9 +103,9 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 
 bool panwrap_allow_unmap(void *addr)
 {
-        struct panwrap_allocated_memory *pos;
+        struct panwrap_mapped_memory *pos;
 
-        list_for_each_entry(pos, &allocations, node) {
+        list_for_each_entry(pos, &mmaps, node) {
                 if (pos->addr == addr)
                         return false;
         }
