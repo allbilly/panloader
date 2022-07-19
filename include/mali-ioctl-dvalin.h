@@ -45,7 +45,7 @@ struct mali_ioctl_cs_queue_register {
 
 struct mali_ioctl_cs_queue_kick {
         u64 buffer_gpu_addr;
-}
+};
 
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
