@@ -95,7 +95,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	free(mem);
 }
 
-bool panwrap_disable_unmap(void *addr)
+void panwrap_disable_unmap(void *addr)
 {
         struct panwrap_addr_entry *a = malloc(sizeof(*a));
         a->addr = addr;
