@@ -30,7 +30,7 @@ struct panwrap_allocated_memory {
 	struct list node;
 };
 
-struct panwrap_mapped_memory {
+struct panwrap_addr_entry {
 	void *addr;
 	struct list node;
 };
@@ -39,6 +39,7 @@ void panwrap_track_allocation(mali_ptr gpu_va, int flags, int number, size_t len
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
                         int prot, int flags);
 
+void panwrap_disable_unmap(void *addr);
 bool panwrap_allow_unmap(void *addr);
 
 #endif /* __MMAP_TRACE_H__ */

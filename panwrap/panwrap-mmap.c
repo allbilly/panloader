@@ -31,7 +31,7 @@
 #include "wrap.h"
 
 static LIST_HEAD(allocations);
-static LIST_HEAD(mmaps);
+static LIST_HEAD(no_unmap);
 
 void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t length)
 {
@@ -55,7 +55,6 @@ void panwrap_track_allocation(mali_ptr addr, int flags, int number, size_t lengt
 void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 			int prot, int flags)
 {
-        struct panwrap_mapped_memory *mapped_mem = NULL;
 	struct panwrap_allocated_memory *pos, *mem = NULL;
 
 	/* Find the pending unmapped allocation for the memory */
@@ -70,13 +69,8 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 		return;
 	}
 
-        if (mem->flags & MALI_MEM_PROT_GPU_EX) {
-                mapped_mem = malloc(sizeof(*mapped_mem));
-                mapped_mem->addr = addr;
-                list_init(&mapped_mem->node);
-
-                list_add(&mapped_mem->node, &mmaps);
-        }
+        if (mem->flags & MALI_MEM_PROT_GPU_EX)
+                panwrap_disable_mmap(addr);
 
 	/* Try not to break other systems... there are so many configurations
 	 * of userspaces/kernels/architectures and none of them are compatible,
@@ -101,11 +95,20 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	free(mem);
 }
 
+bool panwrap_disable_unmap(void *addr)
+{
+        struct panwrap_addr_entry *a = malloc(sizeof(*a));
+        a->addr = addr;
+        list_init(&a->node);
+
+        list_add(&a->node, &no_unmap);
+}
+
 bool panwrap_allow_unmap(void *addr)
 {
-        struct panwrap_mapped_memory *pos;
+        struct panwrap_addr_entry *pos;
 
-        list_for_each_entry(pos, &mmaps, node) {
+        list_for_each_entry(pos, &no_unmap, node) {
                 if (pos->addr == addr)
                         return false;
         }
