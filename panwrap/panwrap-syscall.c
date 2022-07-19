@@ -287,7 +287,7 @@ void panwrap_kick_ioctl(mali_ptr va)
 
 void panwrap_event_ioctl(void)
 {
-        ioctl(mali_fd, MALI_IOCTL_CS_EVENT_SIGNAL, &kick);
+        ioctl(mali_fd, MALI_IOCTL_CS_EVENT_SIGNAL);
 }
 
 static inline void *panwrap_mmap_wrap(mmap_func *func,
