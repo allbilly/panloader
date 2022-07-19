@@ -32,6 +32,7 @@ struct user_page {
         volatile uint32_t *proxy_addr;
         volatile uint32_t *real_addr;
         unsigned decode_offset;
+        unsigned old_active;
 
         mali_ptr cs_va;
         unsigned cs_size;
@@ -68,10 +69,17 @@ void panwrap_user_page_iter(void)
                 volatile uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
                 volatile uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
 
+                uint32_t active = output_read[2];
+
                 /* CS_ACTIVE */
-                atomic_store(output_write + 2, output_read[2]);
+                atomic_store(output_write + 2, active);
                 /* CS_EXTRACT_LO */
                 atomic_store(output_write, output_read[0]);
+
+                if (active != u->old_active) {
+                        panwrap_event_ioctl();
+                        u->old_active = active;
+                }
 
                 /* Load the doorbell state before reading the input
                  * block */

@@ -285,6 +285,11 @@ void panwrap_kick_ioctl(mali_ptr va)
         ioctl(mali_fd, MALI_IOCTL_CS_QUEUE_KICK, &kick);
 }
 
+void panwrap_event_ioctl(void)
+{
+        ioctl(mali_fd, MALI_IOCTL_CS_EVENT_SIGNAL, &kick);
+}
+
 static inline void *panwrap_mmap_wrap(mmap_func *func,
 				      void *addr, size_t length, int prot,
 				      int flags, int fd, loff_t offset)

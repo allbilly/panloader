@@ -29,6 +29,7 @@
 
 void * __rd_dlsym_helper(const char *name);
 
+void panwrap_event_ioctl(void);
 void panwrap_kick_ioctl(mali_ptr va);
 
 #endif /* __WRAP_H__ */

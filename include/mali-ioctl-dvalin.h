@@ -92,4 +92,5 @@ struct mali_ioctl_cs_queue_kick {
 /// End TEST type region
 #define MALI_IOCTL_CS_QUEUE_REGISTER       ( _IOW(0x80, 36, struct mali_ioctl_cs_queue_register))
 #define MALI_IOCTL_CS_QUEUE_KICK           ( _IOW(0x80, 37, struct mali_ioctl_cs_queue_kick))
+#define MALI_IOCTL_CS_EVENT_SIGNAL         ( _IO(0x80, 44))
 #endif /* __MALI_IOCTL_DVALIN_H__ */
