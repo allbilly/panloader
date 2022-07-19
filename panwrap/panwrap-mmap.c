@@ -70,7 +70,7 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	}
 
         if (mem->flags & MALI_MEM_PROT_GPU_EX)
-                panwrap_disable_mmap(addr);
+                panwrap_disable_unmap(addr);
 
 	/* Try not to break other systems... there are so many configurations
 	 * of userspaces/kernels/architectures and none of them are compatible,
