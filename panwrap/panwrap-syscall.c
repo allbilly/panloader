@@ -236,7 +236,38 @@ int ioctl(int fd, int _request, ...)
         }
 #endif
 
-	ret = orig_ioctl(fd, request, ptr);
+        union mali_ioctl_cs_tiler_heap_init heap_init;
+
+        if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_CS_TILER_HEAP_INIT)) {
+                const union mali_ioctl_cs_tiler_heap_init *args = ptr;
+
+                heap_init = *args;
+        }
+
+        ret = orig_ioctl(fd, request, ptr);
+
+	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_CS_TILER_HEAP_INIT)) {
+		const union mali_ioctl_cs_tiler_heap_init *args = ptr;
+
+		fprintf(stderr, "va %lx chunk %lx size %i\n",
+			args->out.gpu_heap_va,
+			args->out.first_chunk_va,
+                        heap_init.in.chunk_size);
+
+                PROLOG(mmap);
+                void *cpu = orig_mmap(NULL, 4096, PROT_WRITE,
+                                      MAP_SHARED, fd, args->out.gpu_heap_va);
+
+                pandecode_inject_mmap(args->out.gpu_heap_va, cpu,
+                                      heap_init.in.chunk_size, "tiler_heap");
+
+                cpu = orig_mmap(NULL, heap_init.in.chunk_size, PROT_READ | PROT_WRITE,
+                                MAP_SHARED, fd, args->out.first_chunk_va);
+
+                pandecode_inject_mmap(args->out.first_chunk_va, cpu,
+                                      heap_init.in.chunk_size, "heap_chunk");
+	}
+
 
 	/* Track memory allocation if needed  */
 	if (IOCTL_CASE(request) == IOCTL_CASE(MALI_IOCTL_MEM_ALLOC)) {

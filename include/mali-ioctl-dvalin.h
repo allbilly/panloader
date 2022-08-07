@@ -47,6 +47,21 @@ struct mali_ioctl_cs_queue_kick {
         u64 buffer_gpu_addr;
 };
 
+union mali_ioctl_cs_tiler_heap_init {
+        struct {
+                u32 chunk_size;
+                u32 initial_chunks;
+                u32 max_chunks;
+                u16 target_in_flight;
+                u8 group_id;
+                u8 padding;
+        } in;
+        struct {
+                u64 gpu_heap_va;
+                u64 first_chunk_va;
+        } out;
+};
+
 #define MALI_IOCTL_TYPE_BASE  0x80
 #define MALI_IOCTL_TYPE_MAX   0x81
 
@@ -93,4 +108,5 @@ struct mali_ioctl_cs_queue_kick {
 #define MALI_IOCTL_CS_QUEUE_REGISTER       ( _IOW(0x80, 36, struct mali_ioctl_cs_queue_register))
 #define MALI_IOCTL_CS_QUEUE_KICK           ( _IOW(0x80, 37, struct mali_ioctl_cs_queue_kick))
 #define MALI_IOCTL_CS_EVENT_SIGNAL         ( _IO(0x80, 44))
+#define MALI_IOCTL_CS_TILER_HEAP_INIT      ( _IOWR(0x80, 48, union mali_ioctl_cs_tiler_heap_init))
 #endif /* __MALI_IOCTL_DVALIN_H__ */
