@@ -18,11 +18,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <list.h>
 
 #include "panwrap.h"
 #include "wrap.h"
+
+extern bool force_stderr;
+extern FILE *pandecode_dump_stream;
 
 /* Proxy memory accesses every 10 millisecnods */
 
@@ -32,21 +36,42 @@ struct user_page {
         volatile uint32_t *proxy_addr;
         volatile uint32_t *real_addr;
         unsigned decode_offset;
-        unsigned old_active;
+        unsigned old_extract;
 
         mali_ptr cs_va;
         unsigned cs_size;
 
         unsigned gpu_id;
+
+        unsigned cs_id;
 };
 
 static LIST_HEAD(user_pages);
+static unsigned cs_id;
 pthread_mutex_t user_list_lock;
 
 /* Offsets are in 32-bit units */
 #define DOORBELL_OFFSET 0
 #define INPUT_OFFSET 1024
 #define OUTPUT_OFFSET 1024 * 2
+
+static void
+panwrap_dump_mappings(unsigned queue, bool after)
+{
+        if (!getenv("PAN_DUMP"))
+                return;
+
+        mkdir("/tmp/d", 0777);
+        char buf[128] = {0};
+        sprintf(buf, "/tmp/d/dump-%i.%i", queue, after);
+        setenv("PANDECODE_DUMP_FILE", buf, 1);
+
+        force_stderr = false;
+        pandecode_dump_stream = NULL;
+        pandecode_dump_mappings();
+        force_stderr = true;
+        pandecode_dump_file_close();
+}
 
 void panwrap_user_page_iter(void)
 {
@@ -59,6 +84,8 @@ void panwrap_user_page_iter(void)
         asm volatile ("dmb ish" ::: "memory");
 #endif
 
+        bool decoded = false;
+
         struct user_page *u;
         list_for_each_entry_rev(u, &user_pages, list) {
 
@@ -69,24 +96,19 @@ void panwrap_user_page_iter(void)
                 volatile uint32_t *output_read = u->real_addr + OUTPUT_OFFSET;
                 volatile uint32_t *output_write = u->proxy_addr + OUTPUT_OFFSET;
 
-                uint32_t active = output_read[2];
+                uint32_t extract = output_read[0];
 
                 /* CS_ACTIVE */
-                atomic_store(output_write + 2, active);
+                atomic_store(output_write + 2, output_read[2]);
                 /* CS_EXTRACT_LO */
-                atomic_store(output_write, output_read[0]);
+                atomic_store(output_write, extract);
 
-                if (active != u->old_active) {
+                if (extract != u->old_extract) {
                         panwrap_event_ioctl();
-                        u->old_active = active;
+                        u->old_extract = extract;
                 }
 
-                /* Load the doorbell state before reading the input
-                 * block */
-                volatile uint32_t *doorbell_read = u->proxy_addr + DOORBELL_OFFSET;
                 volatile uint32_t *doorbell_write = u->real_addr + DOORBELL_OFFSET;
-
-                unsigned doorbell = atomic_exchange(doorbell_read, 0);
 
                 /* CS_EXTRACT_INIT seems to be touched by the kernel,
                  * so only CS_INSERT is copied to the real page.
@@ -103,17 +125,34 @@ void panwrap_user_page_iter(void)
                 /* CS_INSERT_LO */
                 unsigned insert = atomic_load(input_read);
 
+                unsigned doorbell = (insert == u->decode_offset) ? 0 : 1;
+
+                //printf("%p insert %i doorbell %i extract %i\n", u, insert, doorbell, extract);
+
+                /* Assumes that the doorbell is always used instead of the
+                 * kick ioctl */
+                if (!doorbell)
+                        continue;
+
 #ifdef __ARM_ARCH
-                /* If we will be decoding a command stream, make sure
-                 * that we see all writes from userspace. */
-                if (insert != u->decode_offset)
-                        asm volatile ("dmb ish" ::: "memory");
+                /* Make sure that we see all writes from userspace. */
+                asm volatile ("dmb ish" ::: "memory");
 #endif
+
+                unsigned old_offset = u->decode_offset;
+
+                if (!decoded)
+                        pandecode_next_frame();
+
+                panwrap_dump_mappings(u->cs_id, false);
 
                 /* If there was wrapping, we first have to decode up
                  * to the end of the ring buffer. Note that register
                  * contents are lost... I don't know if it's okay to
                  * do that or not */
+
+                if (insert != u->decode_offset)
+                        fprintf(stderr, "\nQUEUE %i\n", u->cs_id);
 
                 if (insert < u->decode_offset) {
                         pandecode_cs(u->cs_va + u->decode_offset,
@@ -128,9 +167,6 @@ void panwrap_user_page_iter(void)
                                      u->gpu_id);
                         u->decode_offset = insert;
                 }
-
-                if (!doorbell)
-                        continue;
 
                 /* Decoding has finished, so it's safe to let the GPU
                  * have a go at the command stream */
@@ -147,6 +183,23 @@ void panwrap_user_page_iter(void)
 #endif
 
                 panwrap_kick_ioctl(u->cs_va);
+
+                if (!getenv("PAN_WAIT"))
+                        continue;
+
+                sleep(1);
+
+#ifdef __ARM_ARCH
+                asm volatile ("dmb sy" ::: "memory");
+#endif
+
+                panwrap_dump_mappings(u->cs_id, true);
+
+                fprintf(stderr, "\x1b[90m");
+                pandecode_cs(u->cs_va + old_offset,
+                             insert - old_offset,
+                             u->gpu_id);
+                fprintf(stderr, "\x1b[39m");
         }
 
         pthread_mutex_unlock(&user_list_lock);
@@ -156,7 +209,7 @@ static void *
 panwrap_user_page_thread(void *data)
 {
         for (;;) {
-                usleep(10 * 1000);
+                usleep(100 * 1000);
                 panwrap_user_page_iter();
         }
 
@@ -197,6 +250,7 @@ panwrap_proxy_user_page(void *ptr, mali_ptr cs_va, unsigned cs_size,
         u->gpu_id = gpu_id;
 
         pthread_mutex_lock(&user_list_lock);
+        u->cs_id = cs_id++;
         list_add(&u->list, &user_pages);
         pthread_mutex_unlock(&user_list_lock);
 
