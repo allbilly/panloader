@@ -3,6 +3,7 @@ srcs = [
     'panwrap-util.c',
     'panwrap-mmap.c',
     'panwrap-user-page.c',
+    'egl_wrap.c',
 ]
 
 shared_library(
