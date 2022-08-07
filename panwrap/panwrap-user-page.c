@@ -41,7 +41,7 @@ struct user_page {
 };
 
 static LIST_HEAD(user_pages);
-static pthread_mutex_t user_list_lock;
+pthread_mutex_t user_list_lock;
 
 /* Offsets are in 32-bit units */
 #define DOORBELL_OFFSET 0

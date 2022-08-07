@@ -98,6 +98,8 @@ ioctl_get_info(unsigned long int request)
 
 static int mali_fd = 0;
 
+extern pthread_mutex_t user_list_lock;
+
 #define LOCK()   pthread_mutex_lock(&l);
 #define UNLOCK() pthread_mutex_unlock(&l)
 
@@ -362,6 +364,9 @@ void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset)
 int munmap(void *addr, size_t length)
 {
         PROLOG(munmap);
+
+	pthread_mutex_lock(&user_list_lock);
+	pthread_mutex_unlock(&user_list_lock);
 
         if (panwrap_allow_unmap(addr))
                 return orig_munmap(addr, length);
