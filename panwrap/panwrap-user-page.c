@@ -60,7 +60,7 @@ void panwrap_user_page_iter(void)
 #endif
 
         struct user_page *u;
-        list_for_each_entry(u, &user_pages, list) {
+        list_for_each_entry_rev(u, &user_pages, list) {
 
                 /* Start by proxying the output page back. Don't worry
                  * about high words, who would need a >4GB ring buffer

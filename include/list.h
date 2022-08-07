@@ -90,6 +90,11 @@ list_is_empty(struct list *head)
          &pos->member != (head);                                        \
          pos = (void*)container_of(pos->member.next, typeof(*pos), member))
 
+#define list_for_each_entry_rev(pos, head, member)                      \
+    for (pos = (void*)container_of((head)->prev, typeof(*pos), member); \
+         &pos->member != (head);                                        \
+         pos = (void*)container_of(pos->member.prev, typeof(*pos), member))
+
 #define list_for_each_entry_safe(pos, tmp, head, member)                    \
     for (pos = (void*)container_of((head)->next, typeof(*pos), member),     \
 	     tmp = (void*)container_of(pos->member.next, typeof(*pos), member); \
