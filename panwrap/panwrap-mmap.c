@@ -81,6 +81,8 @@ void panwrap_track_mmap(mali_ptr gpu_va, void *addr, size_t length,
 	if (mem->flags & MALI_MEM_SAME_VA && gpu_va == MEM_COOKIE_VA)
 		gpu_va = (mali_ptr) (uintptr_t) addr;
 
+	//printf("allocate va %lx - %lx flags 0x%x\n", gpu_va, gpu_va + length, mem->flags);
+
 	/* Generate somewhat semantic name for the region */
 	char name[512];
 
