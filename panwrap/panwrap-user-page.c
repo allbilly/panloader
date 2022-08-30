@@ -104,7 +104,7 @@ void panwrap_user_page_iter(void)
                 atomic_store(output_write, extract);
 
                 if (extract != u->old_extract) {
-                        panwrap_event_ioctl();
+                        //panwrap_event_ioctl();
                         u->old_extract = extract;
                 }
 
@@ -195,6 +195,7 @@ void panwrap_user_page_iter(void)
 
                 panwrap_dump_mappings(u->cs_id, true);
 
+                /* TODO: Fix this for if wrapping occurs */
                 fprintf(stderr, "\x1b[90m");
                 pandecode_cs(u->cs_va + old_offset,
                              insert - old_offset,
