@@ -1,0 +1,4 @@
+executable(
+  'pantrace',
+  'trace.c',
+)

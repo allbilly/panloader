@@ -98,3 +98,4 @@ inc = [
 
 subdir('include')
 subdir('panwrap')
+subdir('trace')
