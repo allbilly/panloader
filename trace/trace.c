@@ -140,16 +140,16 @@ read_eof(struct reader *r)
 }
 
 static void
-dump_timeline_tracepoints(struct reader *r)
+dump_timeline_header(struct reader *r, unsigned length)
 {
-        uint32_t mipe_w0 = read_u32(r);
-        uint32_t mipe_w1 = read_u32(r);
+        void *end = r->data + length;
+
         uint8_t protocol_version = read_u8(r);
         uint8_t pointer_size = read_u8(r);
         uint32_t tp_count = read_u32(r);
 
-        printf("tracepoints w0 0x%x w1 0x%x, ver %i, pointers are %i bytes:\n",
-               mipe_w0, mipe_w1, protocol_version, pointer_size);
+        printf("tracepoints ver %i, pointers are %i bytes:\n",
+               protocol_version, pointer_size);
 
         for (unsigned i = 0; i < tp_count; ++i) {
                 uint32_t name = read_u32(r);
@@ -161,14 +161,8 @@ dump_timeline_tracepoints(struct reader *r)
                 printf("  name %i s '%s' d '%s' a '%s' n '%s'\n",
                        name, string_name, desc, arg_types, arg_names);
         }
-        /* Check for overflow */
-        read_eof(r);
-}
 
-static void
-dump_timeline_enums(struct reader *r)
-{
-        while (!read_eof(r)) {
+        while (r->data < end) {
                 uint32_t msg_id = read_u32(r);
                 char *arg_name = read_sized_str(r);
                 uint32_t value = read_u32(r);
@@ -177,8 +171,104 @@ dump_timeline_enums(struct reader *r)
                 printf("  enum %i s '%s' v %i n '%s'\n",
                        msg_id, arg_name, value, value_str);
         }
+
+        if (r->data != end)
+                fprintf(stderr, "overflow reading timeline header\n");
 }
 
+/* Packet header - first word.
+ * These values must be defined according to MIPE documentation.
+ */
+#define PACKET_STREAMID_POS  0
+#define PACKET_STREAMID_LEN  8
+#define PACKET_RSVD1_POS     (PACKET_STREAMID_POS + PACKET_STREAMID_LEN)
+#define PACKET_RSVD1_LEN     8
+#define PACKET_TYPE_POS      (PACKET_RSVD1_POS + PACKET_RSVD1_LEN)
+#define PACKET_TYPE_LEN      3
+#define PACKET_CLASS_POS     (PACKET_TYPE_POS + PACKET_TYPE_LEN)
+#define PACKET_CLASS_LEN     7
+#define PACKET_FAMILY_POS    (PACKET_CLASS_POS + PACKET_CLASS_LEN)
+#define PACKET_FAMILY_LEN    6
+
+/* Packet header - second word
+ * These values must be defined according to MIPE documentation.
+ */
+#define PACKET_LENGTH_POS    0
+#define PACKET_LENGTH_LEN    24
+#define PACKET_SEQBIT_POS    (PACKET_LENGTH_POS + PACKET_LENGTH_LEN)
+#define PACKET_SEQBIT_LEN    1
+#define PACKET_RSVD2_POS     (PACKET_SEQBIT_POS + PACKET_SEQBIT_LEN)
+#define PACKET_RSVD2_LEN     7
+
+#define FLD2VAL(field, value) ((((uint32_t)(value)) >> field ## _POS) & ((1 << field ## _LEN) - 1))
+
+/* Timeline packet family ids.
+ * Values are significant! Check MIPE documentation.
+ */
+enum tl_packet_family {
+	TL_PACKET_FAMILY_CTRL = 0, /* control packets */
+	TL_PACKET_FAMILY_TL = 1,   /* timeline packets */
+	TL_PACKET_FAMILY_COUNT
+};
+
+/* Packet classes used in timeline streams.
+ * Values are significant! Check MIPE documentation.
+ */
+enum tl_packet_class {
+	TL_PACKET_CLASS_OBJ = 0, /* timeline objects packet */
+	TL_PACKET_CLASS_AUX = 1, /* auxiliary events packet */
+};
+
+/* Packet types used in timeline streams.
+ * Values are significant! Check MIPE documentation.
+ */
+enum tl_packet_type {
+	TL_PACKET_TYPE_HEADER = 0,  /* stream's header/directory */
+	TL_PACKET_TYPE_BODY = 1,    /* stream's body */
+	TL_PACKET_TYPE_SUMMARY = 2, /* stream's summary */
+};
+
+/* Stream ID types (timeline family). */
+enum tl_stream_id {
+	TL_STREAM_ID_USER = 0, /* User-space driver Timeline stream. */
+	TL_STREAM_ID_KERNEL = 1, /* Kernel-space driver Timeline stream. */
+	TL_STREAM_ID_CSFFW = 2, /* CSF firmware driver Timeline stream. */
+};
+
+static void
+dump_timeline_packet(struct reader *r)
+{
+        uint32_t w0 = read_u32(r);
+        uint32_t w1 = read_u32(r);
+
+        enum tl_stream_id streamid = FLD2VAL(PACKET_STREAMID, w0);
+        enum tl_packet_type type = FLD2VAL(PACKET_TYPE, w0);
+        enum tl_packet_class class = FLD2VAL(PACKET_CLASS, w0);
+        enum tl_packet_family family = FLD2VAL(PACKET_FAMILY, w0);
+        unsigned rsvd1 = FLD2VAL(PACKET_RSVD1, w0);
+
+        unsigned length = FLD2VAL(PACKET_LENGTH, w1);
+        unsigned seqbit = FLD2VAL(PACKET_SEQBIT, w1);
+        unsigned rsvd2 = FLD2VAL(PACKET_RSVD2, w1);
+
+        printf("P(%zi) %i %i %i %i %i | %i %i %i\n",
+               r->end - r->data,
+               streamid, rsvd1, type, class, family,
+               length, seqbit, rsvd2);
+
+        void *data = r->data;
+
+        if (type == TL_PACKET_TYPE_HEADER) {
+                dump_timeline_header(r, length);
+        } else {
+                read_str(r, length);
+        }
+
+        if (r->data != data + length) {
+                fprintf(stderr, "read %zi bytes, expected %i\n",
+                        r->data - data, length);
+        }
+}
 
 #define DEVNAME "mali0"
 #define DEVICE "/sys/class/misc/"DEVNAME"/device"
@@ -206,8 +296,6 @@ main(void)
                 .end = buf + sz,
         };
 
-        dump_timeline_tracepoints(&r);
-        dump_timeline_tracepoints(&r);
-        dump_timeline_tracepoints(&r);
-        dump_timeline_enums(&r);
+        while (!read_eof(&r))
+                dump_timeline_packet(&r);
 }
