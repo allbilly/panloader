@@ -559,11 +559,8 @@ dump_timeline_packet(struct timeline_ctx *ctx, struct reader *r)
 
         void *data = r->data;
 
-        // todo: use switch
         if (type == TL_PACKET_TYPE_HEADER) {
                 dump_timeline_header(r, length, &stream->tps);
-        } else if (type == TL_PACKET_TYPE_SUMMARY) {
-                read_str(r, length);
         } else {
                 struct reader sub = read_sub(r, length);
                 dump_timeline_data(ctx, stream, &sub);
