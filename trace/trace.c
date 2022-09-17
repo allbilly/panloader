@@ -1,4 +1,4 @@
-#define _GNU_SOURCE
+#define _GNU_SOURCE /* strchrnul, memrchr */
 
 #include <fcntl.h>
 #include <inttypes.h>
@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 void
@@ -254,7 +256,7 @@ set_tracepoint_name(struct tracepoint *tp,
 
 static void
 dump_timeline_header(struct reader *r, unsigned length,
-                     struct tp_set *tps)
+                     struct tp_set *tps, bool verbose)
 {
         void *end = r->data + length;
 
@@ -262,8 +264,9 @@ dump_timeline_header(struct reader *r, unsigned length,
         uint8_t pointer_size = read_u8(r);
         uint32_t tp_count = read_u32(r);
 
-        printf("tracepoints ver %i, pointers are %i bytes:\n",
-               protocol_version, pointer_size);
+        if (verbose)
+                printf("tracepoints ver %i, pointers are %i bytes:\n",
+                       protocol_version, pointer_size);
 
         struct tracepoint *tracepoints =
                 calloc(tp_count, sizeof(*tracepoints));
@@ -282,8 +285,9 @@ dump_timeline_header(struct reader *r, unsigned length,
                 char *arg_types = read_sized_str(r);
                 char *arg_names = read_sized_str(r);
 
-                printf("  name %i s '%s' d '%s' a '%s' n '%s'\n",
-                       name, string_name, desc, arg_types, arg_names);
+                if (verbose)
+                        printf("  name %i s '%s' d '%s' a '%s' n '%s'\n",
+                               name, string_name, desc, arg_types, arg_names);
 
                 bool timestamp = (arg_types[0] == '@');
                 if (timestamp)
@@ -343,8 +347,9 @@ dump_timeline_header(struct reader *r, unsigned length,
                 if (r < num_enums)
                         arg_name = enums[r].to;
 
-                printf("  enum %i s '%s' v %i n '%s'\n",
-                       msg_id, arg_name, value, value_str);
+                if (verbose)
+                        printf("  enum %i s '%s' v %i n '%s'\n",
+                               msg_id, arg_name, value, value_str);
 
                 if (r == num_enums) {
                         fprintf(stderr, "unknown enum, skipping\n");
@@ -441,17 +446,21 @@ struct stream {
 
 struct timeline_ctx {
         struct stream normal, aux, csf;
+        FILE *fp;
+        bool verbose;
 };
 
 static void
 dump_timeline_data(struct timeline_ctx *ctx, struct stream *stream,
                    struct reader *r)
 {
+        FILE *fp = ctx->fp;
+
         while (!read_eof(r)) {
                 uint32_t msg_id = read_u32(r);
 
                 if (msg_id > stream->tps.tp_count) {
-                        printf("unknown tracepoint %u\n", msg_id);
+                        fprintf(fp, "unknown tracepoint %u\n", msg_id);
                         return;
                 }
 
@@ -459,10 +468,10 @@ dump_timeline_data(struct timeline_ctx *ctx, struct stream *stream,
 
                 uint64_t timestamp = tp->timestamp ? read_u64(r) : 0;
 
-                printf("%"PRIu64"\t%s(", timestamp, tp->name);
+                fprintf(fp, "%"PRIu64"\t%s(", timestamp, tp->name);
 
                 for (unsigned arg = 0; arg < tp->num_args; ++arg) {
-                        printf("%s%s=", arg ? ", " : "", tp->arg_names[arg]);
+                        fprintf(fp, "%s%s=", arg ? ", " : "", tp->arg_names[arg]);
 
                         char type = tp->arg_types[arg];
 
@@ -476,13 +485,13 @@ dump_timeline_data(struct timeline_ctx *ctx, struct stream *stream,
                                         value = read_u32(r);
                                         break;
                                 default:
-                                        printf("unk enum '%c'", type);
+                                        fprintf(fp, "unk enum '%c'", type);
                                 }
 
                                 if (value < e->num_values)
-                                        printf("%s", e->value_names[value]);
+                                        fprintf(fp, "%s", e->value_names[value]);
                                 else
-                                        printf("unk <0x%"PRIx64">");
+                                        fprintf(fp, "unk <0x%"PRIx64">", value);
                                 continue;
                         }
 
@@ -492,27 +501,27 @@ dump_timeline_data(struct timeline_ctx *ctx, struct stream *stream,
                         switch (type) {
                         case 'i':
                                 u32 = read_u32(r);
-                                printf("%i", u32);
+                                fprintf(fp, "%i", u32);
                                 break;
                         case 'l':
                                 u64 = read_u64(r);
-                                printf("%"PRIi64, u64);
+                                fprintf(fp, "%"PRIi64, u64);
                                 break;
                         case 'I':
                                 u32 = read_u32(r);
-                                printf("0x%x", u32);
+                                fprintf(fp, "0x%x", u32);
                                 break;
                         case 'L':
                         case 'p':
                                 u64 = read_u64(r);
-                                printf("0x%"PRIx64, u64);
+                                fprintf(fp, "0x%"PRIx64, u64);
                                 break;
                         default:
-                                printf("unk '%c'", type);
+                                fprintf(fp, "unk '%c'", type);
                         }
                 }
 
-                printf(") -- %s\n", tp->desc);
+                fprintf(fp, ") -- %s\n", tp->desc);
         }
 }
 
@@ -534,10 +543,11 @@ dump_timeline_packet(struct timeline_ctx *ctx, struct reader *r)
         unsigned length = FLD2VAL(PACKET_LENGTH, w1) - (numbered ? 4 : 0);
         unsigned rsvd2 = FLD2VAL(PACKET_RSVD2, w1);
 
-        printf("P(%zi) %i %i %i %i %i | %i %i num %i\n",
-               r->end - r->data,
-               streamid, rsvd1, type, class, family,
-               length, rsvd2, packet_number);
+        if (ctx->verbose)
+                printf("P(%zi) %i %i %i %i %i | %i %i num %i\n",
+                       r->end - r->data,
+                       streamid, rsvd1, type, class, family,
+                       length, rsvd2, packet_number);
 
         struct stream null_stream = {0}, *stream;
         switch (streamid) {
@@ -560,7 +570,7 @@ dump_timeline_packet(struct timeline_ctx *ctx, struct reader *r)
         void *data = r->data;
 
         if (type == TL_PACKET_TYPE_HEADER) {
-                dump_timeline_header(r, length, &stream->tps);
+                dump_timeline_header(r, length, &stream->tps, ctx->verbose);
         } else {
                 struct reader sub = read_sub(r, length);
                 dump_timeline_data(ctx, stream, &sub);
@@ -572,6 +582,17 @@ dump_timeline_packet(struct timeline_ctx *ctx, struct reader *r)
         }
 }
 
+static bool
+fd_ready(int fd)
+{
+        struct pollfd pollfd = {
+                .fd = fd,
+                .events = POLLIN,
+        };
+
+        return poll(&pollfd, 1, 0) == 1;
+}
+
 #define DEVNAME "mali0"
 #define DEVICE "/sys/class/misc/"DEVNAME"/device"
 #define DEBUGFS "/sys/kernel/debug/"DEVNAME
@@ -580,29 +601,85 @@ dump_timeline_packet(struct timeline_ctx *ctx, struct reader *r)
 int
 main(void)
 {
+        /* This tool must be run as root, but other users may want to
+         * move its log files about. */
+        umask(0);
+
+        mkdir("/tmp/pantrace-log", 0777);
+
         write_file(DEVICE"/firmware_config/Log verbosity/cur", "3");
         write_file(DEBUGFS"/fw_trace_enable_mask", "0xffffffffffffffff");
 
         int fw_traces = xopen(DEBUGFS"/fw_traces", O_RDONLY);
-        int mali_trace = xopen(DEBUGFS"/mali_trace", O_RDONLY);
         int mali_fd = xopen(DEVFILE, O_RDWR);
         setup_mali_fd(mali_fd);
         int trace_fd = get_trace_fd(mali_fd);
 
-        //sleep(2);
-
         unsigned size = 32 * 1024 * 1024;
         char *buf = malloc(size);
-        int sz = read(trace_fd, buf, size);
-        printf("read %i bytes\n", sz);
 
         struct timeline_ctx ctx = {0};
 
-        struct reader r = {
-                .data = buf,
-                .end = buf + sz,
-        };
+        char *last_trace = NULL;
 
-        while (!read_eof(&r))
-                dump_timeline_packet(&ctx, &r);
+        for (;;) {
+                int sz, read_sz;
+
+                usleep(1000);
+
+                FILE *out_file = fopen("/tmp/pantrace-log/current", "a");
+
+                /* Dump mali_trace */
+                int mali_trace = xopen(DEBUGFS"/mali_trace", O_RDONLY);
+                sz = 0;
+                while ((read_sz = read(mali_trace, buf + sz, size - sz)))
+                        sz += read_sz;
+                close(mali_trace);
+                buf[sz] = '\0';
+
+                char *match = last_trace ? strstr(buf, last_trace) : NULL;
+                char *start = match ? strchr(match + 1, '\n') : NULL;
+                char *trace_buf = start ? start + 1 : buf;
+
+                if (*trace_buf) {
+                        struct timespec raw, real;
+                        clock_gettime(CLOCK_MONOTONIC_RAW, &raw);
+                        clock_gettime(CLOCK_REALTIME, &real);
+
+                        long sec = real.tv_sec - raw.tv_sec;
+                        int ns = real.tv_nsec - raw.tv_nsec;
+                        if (ns < 0) {
+                                ns += 1000000000;
+                                sec -= 1;
+                        }
+
+                        fprintf(out_file, "time delta: %li.%09i\n", sec, ns);
+                }
+
+                fputs(trace_buf, out_file);
+
+                free(last_trace);
+                last_trace = strdup(memrchr(buf, '\n', sz - 1));
+
+                /* Dump firmware trace */
+                sz = read(fw_traces, buf, size);
+                /* TODO: Handle partial messages? */
+                fwrite(buf, sz, 1, out_file);
+
+                if (fd_ready(trace_fd)) {
+                        /* Dump timelines */
+                        ctx.fp = out_file;
+                        sz = read(trace_fd, buf, size);
+                        struct reader r = {
+                                .data = buf,
+                                .end = buf + sz,
+                        };
+
+                        while (!read_eof(&r))
+                                dump_timeline_packet(&ctx, &r);
+                }
+
+                ctx.fp = NULL;
+                fclose(out_file);
+        }
 }
