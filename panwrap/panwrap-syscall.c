@@ -315,12 +315,14 @@ void panwrap_kick_ioctl(mali_ptr va)
                 .buffer_gpu_addr = registered_cs_va,
         };
 
-        ioctl(mali_fd, MALI_IOCTL_CS_QUEUE_KICK, &kick);
+	PROLOG(ioctl);
+        orig_ioctl(mali_fd, MALI_IOCTL_CS_QUEUE_KICK, &kick);
 }
 
 void panwrap_event_ioctl(void)
 {
-        ioctl(mali_fd, MALI_IOCTL_CS_EVENT_SIGNAL);
+	PROLOG(ioctl);
+        orig_ioctl(mali_fd, MALI_IOCTL_CS_EVENT_SIGNAL);
 }
 
 static inline void *panwrap_mmap_wrap(mmap_func *func,
